@@ -83,6 +83,13 @@ test('reconoce la voz dentro del ZIP por el nombre', () => {
   assert.deepEqual(v('Drums.mp3', 'Backing Vocals.mp3', 'Vocals.mp3', 'Bass.mp3'), [false, true, true, false]);
   assert.equal(v('1.wav', '2.wav'), null);
 });
+test('distingue las segundas voces de la voz principal', () => {
+  const c = (...n) => plain(ctx.karChoirs(n));
+  assert.deepEqual(c('Drums.wav', 'Backing Vocals.wav', 'Vocals.wav'), [false, true, false]);
+  assert.deepEqual(c('Mi coro (Backing_Vocals).wav', 'Mi coro (Instrumental).wav'), [true, false]);
+  assert.deepEqual(c('Coros.mp3', 'Voz.mp3', 'Pista.mp3'), [true, false, false]);
+  assert.deepEqual(c('Corona - Backing Track.wav', 'Armonica.wav', 'segundas voces.wav'), [false, false, true]);
+});
 test('saca el título del ZIP o de los dos audios', () => {
   assert.equal(ctx.karTitleOf(['Pura Candela Stems.zip']), 'Pura Candela');
   assert.equal(ctx.karTitleOf(['Dale dale (Vocals).wav', 'Dale dale (Instrumental).wav']), 'Dale dale');

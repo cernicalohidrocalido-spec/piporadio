@@ -302,3 +302,4 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-busy.bad{border-color:#e5484d}.kar-busy.bad svg,.kar-busy.bad i{display:none}
 @media(max-width:1000px){.kar-grid{grid-template-columns:minmax(0,1fr)}.kar-side{position:static}}
 @media(max-width:560px){.kar-row{flex-wrap:wrap}.kar-row .kar-text{flex-basis:70%}.kar-pick{flex-wrap:wrap}}
+.kar-choir{margin-top:14px;padding-top:14px;border-top:1px solid var(--border2)}
