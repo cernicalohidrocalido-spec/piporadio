@@ -572,6 +572,11 @@ button,input,select,textarea{font-family:inherit}
 .mst-ver-meta{margin-left:auto;font-size:12px;color:var(--txt3)}
 .mst-ver-wave{position:relative;height:64px;border-radius:6px;overflow:hidden;background:var(--tint);cursor:pointer}
 .mst-head{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--txt1);pointer-events:none}
+.mst-pills{display:flex;flex-wrap:wrap;gap:6px}
+.mst-pill{padding:8px 16px;border-radius:99px;border:1px solid var(--border);background:var(--bg3);color:var(--txt1);font-family:var(--fb);font-size:13.5px;font-weight:600;cursor:pointer}
+.mst-pill.on{background:var(--grad);border-color:transparent;color:var(--on-accent)}
+.mst-hint{font-size:12.5px;color:var(--txt2);line-height:1.5;margin:6px 0 14px}
+.mst-ref{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:var(--rs)}
 .mst-ver-empty{display:none;font-size:13px;color:var(--txt2);line-height:1.5}
 .mst-ver.sin-master .mst-ver-wave{display:none}
 .mst-ver.sin-master .mst-ver-empty{display:block}
@@ -1575,6 +1580,11 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <span id="masterCurTime">0:00</span>
         <span id="masterDuration">0:00</span>
       </div>
+      <div style="display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:10px">
+        <span style="font-size:13px;color:var(--txt2)">Cómo sonaría en</span>
+        <div class="mst-pills" id="masterDevices"><button class="mst-pill" data-v="studio" onclick="masterSetDevice('studio')">Sin simular</button><button class="mst-pill" data-v="phone" onclick="masterSetDevice('phone')">Celular</button><button class="mst-pill" data-v="car" onclick="masterSetDevice('car')">Auto</button><button class="mst-pill" data-v="headphones" onclick="masterSetDevice('headphones')">Audífonos</button><button class="mst-pill" data-v="speaker" onclick="masterSetDevice('speaker')">Bocina pequeña</button></div>
+      </div>
+      <div class="mst-hint" id="masterDeviceHint" style="margin:6px 0 0"></div>
     </div>
   </div>
 
@@ -1604,6 +1614,18 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         </div>
       </div>
 
+      <div class="mst-pills" role="group" aria-label="Modo" id="masterModes" style="margin-bottom:14px"><button class="mst-pill" data-v="easy" onclick="masterSetMode('easy')">Fácil</button><button class="mst-pill" data-v="advanced" onclick="masterSetMode('advanced')">Avanzado</button></div>
+
+      <div id="masterEasy">
+        <div class="lbl">Tono</div>
+        <div class="mst-pills" id="masterTones"><button class="mst-pill" data-v="warm" onclick="masterSetTone('warm')">Cálido</button><button class="mst-pill" data-v="balanced" onclick="masterSetTone('balanced')">Balanceado</button><button class="mst-pill" data-v="bright" onclick="masterSetTone('bright')">Brillante</button></div>
+        <div class="mst-hint" id="masterToneHint"></div>
+        <div class="lbl">Intensidad</div>
+        <div class="mst-pills" id="masterLevels"><button class="mst-pill" data-v="low" onclick="masterSetLevel('low')">Baja</button><button class="mst-pill" data-v="medium" onclick="masterSetLevel('medium')">Media</button><button class="mst-pill" data-v="high" onclick="masterSetLevel('high')">Alta</button></div>
+        <div class="mst-hint" id="masterLevelHint"></div>
+      </div>
+
+      <div id="masterAdvanced" style="display:none">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
         <div>
           <div class="lbl">Género / Estilo</div>
@@ -1750,6 +1772,18 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
           <button class="btn btn-sm" onclick="masterApplyPreset('broadcast')">📡 Broadcast radio</button>
           <button class="btn btn-sm" onclick="masterApplyPreset('punchy')">💥 Punch & Impact</button>
         </div>
+      </div>
+      </div>
+
+      <!-- REFERENCIA -->
+      <div class="mst-ref">
+        <div style="flex:1;min-width:200px">
+          <div style="font-size:13.5px;font-weight:600;color:var(--txt1)">Masterizar con referencia <span style="font-weight:400;color:var(--txt3)">(opcional)</span></div>
+          <div class="mst-hint" id="masterRefInfo" style="margin:2px 0 0"></div>
+        </div>
+        <button class="btn btn-sm" id="masterRefBtn" onclick="document.getElementById('masterRefInput').click()"><i class="fas fa-music"></i> <span>Elegir canción</span></button>
+        <button class="btn btn-sm" id="masterRefClear" onclick="masterSetReference(null)" style="display:none"><i class="fas fa-xmark"></i> Quitar</button>
+        <input type="file" id="masterRefInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" style="display:none" onchange="masterLoadReference(this.files[0])">
       </div>
     </div>
   </div>
@@ -6454,7 +6488,8 @@ async function masterLoadFile(file) {
 
     // Auto-apply genre preset
     const genre = document.getElementById('masterGenre').value;
-    masterApplyPreset(GENRE_PRESETS[genre] || 'balanced', true);
+    if (masterMode === 'easy') masterSetEasy('balanced', 'medium');
+    else masterApplyPreset(GENRE_PRESETS[genre] || 'balanced', true);
     masterHistoryStart();
 
     toast('✅ Audio cargado — listo para masterizar');
@@ -6597,7 +6632,7 @@ function masterPlay(mode, offset) {
   g.gain.value = gain;
   masterSourceNode = ctx.createBufferSource();
   masterSourceNode.buffer = buf;
-  masterSourceNode.connect(g); g.connect(ctx.destination);
+  masterSourceNode.connect(g); masterConnectOutput(ctx, g);
   masterSourceNode.onended = masterRewind;
   masterSourceNode.start(0, masterOffset);
   masterStartedAt = ctx.currentTime;
@@ -6645,6 +6680,7 @@ function masterSnapshot() {
     settings: JSON.stringify([
       MASTER_FIELDS.map(id => document.getElementById(id).value),
       MASTER_SWITCHES.map(id => document.getElementById('mst-sw-' + id).classList.contains('on')),
+      masterReference,
     ]),
     result: masterResult,
   };
@@ -6656,6 +6692,7 @@ function masterHistoryUI() {
   on('masterRedoBtn', masterHistoryPos < masterHistory.length - 1);
   const now = masterHistory[masterHistoryPos];
   on('masterResetBtn', now && (now.result || now.settings !== masterInitial));
+  masterEasyUI(); // cada cambio de ajustes pasa por aquí
 }
 
 let masterInitial = null;
@@ -6687,14 +6724,16 @@ function masterCommit() {
 }
 
 function masterRestore(state) {
-  const [values, switches] = JSON.parse(state.settings);
+  const [values, switches, reference] = JSON.parse(state.settings);
   MASTER_FIELDS.forEach((id, i) => {
     const el = document.getElementById(id);
     el.value = values[i];
     el.dispatchEvent(new Event('input')); // actualiza la etiqueta del control
   });
   MASTER_SWITCHES.forEach((id, i) => document.getElementById('mst-sw-' + id).classList.toggle('on', switches[i]));
+  masterReference = reference;
   masterTargetUI();
+  masterReferenceUI();
   if (state.result !== masterResult) masterShowResult(state.result);
 }
 
@@ -6732,6 +6771,17 @@ function masterExpandModule(name) {
 function masterApplyPreset(name, keepTarget) {
   const p = MASTER_PRESETS[name];
   if (!p) return;
+  masterSetControls(p);
+  if (p.target && !keepTarget) {
+    document.getElementById('masterTarget').value = p.target;
+    masterTargetUI();
+  }
+  masterCommit();
+  toast('🎯 Ajuste "' + p.label + '" aplicado');
+}
+
+/** Lleva los valores de un ajuste a los controles de la pantalla. */
+function masterSetControls(p) {
   const el = id => document.getElementById(id);
   const sw = (id, on) => el('mst-sw-' + id).classList.toggle('on', on);
 
@@ -6747,12 +6797,150 @@ function masterApplyPreset(name, keepTarget) {
 
   sw('auto', true); sw('eq', p.eq.some(v => v !== 0)); sw('comp', true);
   sw('stereo', true); sw('sat', p.sat > 0); sw('lim', true);
-  if (p.target && !keepTarget) {
-    el('masterTarget').value = p.target;
-    el('masterTarget').dispatchEvent(new Event('change'));
-  }
+}
+
+// ── Modo Fácil: dos opciones que mueven los mismos controles del modo Avanzado ──
+const MASTER_TONES = {
+  warm:     { eq: [1, 2, -1, -3],   hint: 'Más cuerpo en los graves y agudos suaves.' },
+  balanced: { eq: [0, 0, 0, 0],     hint: 'Graves, medios y agudos parejos. Va bien con casi todo.' },
+  bright:   { eq: [-0.5, -1.5, 1.5, 3.5], hint: 'Más claridad en la voz y brillo en los agudos.' },
+};
+const MASTER_LEVELS = {
+  low:    { comp: [20, 1.5], sat: 5,  lufs: -14, hint: 'Conserva la dinámica. Es el volumen al que Spotify reproduce las canciones.' },
+  medium: { comp: [35, 2],   sat: 12, lufs: -11, hint: 'Más presencia y fuerza, sin que suene apretado.' },
+  high:   { comp: [55, 2.5], sat: 20, lufs: -9,  hint: 'Lo más fuerte, con menos diferencia entre partes suaves y fuertes.' },
+};
+let masterMode = 'easy';
+try { if (localStorage.getItem('pipoMasterMode') === 'advanced') masterMode = 'advanced'; } catch (e) {}
+
+function masterSetMode(mode) {
+  masterMode = mode;
+  try { localStorage.setItem('pipoMasterMode', mode); } catch (e) {}
+  masterEasyUI();
+}
+
+/** Qué opciones del modo Fácil corresponden a los controles actuales (null si se tocaron a mano). */
+function masterEasyState() {
+  const o = masterReadOptions(), eq = o.eq || [0, 0, 0, 0];
+  const find = (list, ok) => Object.keys(list).find(k => ok(list[k])) || null;
+  return {
+    tone: find(MASTER_TONES, t => t.eq.every((v, i) => v === eq[i])),
+    level: find(MASTER_LEVELS, l => o.comp && o.comp.ratio === l.comp[1] && Math.round(o.comp.amount * 100) === l.comp[0]
+      && Math.round(o.sat * 100) === l.sat && masterChosenLufs() === l.lufs),
+  };
+}
+
+function masterSetEasy(tone, level) {
+  const t = MASTER_TONES[tone], l = MASTER_LEVELS[level];
+  masterSetControls({ auto: 60, eq: t.eq, comp: l.comp, stereo: 1.05, sat: l.sat, lim: -1 });
+  const range = document.getElementById('masterLufsRange');
+  range.value = l.lufs;
+  range.dispatchEvent(new Event('input'));
+  document.getElementById('masterTarget').value = l.lufs === -14 ? 'streaming' : l.lufs === -9 ? 'cd' : 'custom';
+  masterTargetUI();
   masterCommit();
-  toast('🎯 Ajuste "' + p.label + '" aplicado');
+}
+function masterSetTone(tone) { masterSetEasy(tone, masterEasyState().level || 'medium'); }
+function masterSetLevel(level) { masterSetEasy(masterEasyState().tone || 'balanced', level); }
+
+function masterPills(id, value) {
+  document.querySelectorAll('#' + id + ' .mst-pill').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === value);
+    b.setAttribute('aria-pressed', b.dataset.v === value);
+  });
+}
+
+function masterEasyUI() {
+  const el = id => document.getElementById(id), { tone, level } = masterEasyState();
+  masterPills('masterModes', masterMode);
+  el('masterEasy').style.display = masterMode === 'easy' ? '' : 'none';
+  el('masterAdvanced').style.display = masterMode === 'easy' ? 'none' : '';
+  masterPills('masterTones', tone);
+  masterPills('masterLevels', level);
+  const own = 'Ajustado a mano en Avanzado. Elige una opción para cambiarlo.';
+  el('masterToneHint').textContent = tone ? MASTER_TONES[tone].hint : own;
+  el('masterLevelHint').textContent = (level ? MASTER_LEVELS[level].hint : own)
+    + (masterReference ? ' El volumen final lo marca la canción de referencia.' : '');
+}
+
+// ── Referencia: se guarda solo su tono y su volumen, no el audio ──
+let masterReference = null;
+
+function masterSetReference(ref) {
+  masterReference = ref;
+  masterReferenceUI();
+  masterCommit();
+  toast(ref ? '🎧 Referencia lista: ' + ref.name : 'Referencia quitada');
+}
+
+function masterReferenceUI() {
+  const el = id => document.getElementById(id), ref = masterReference;
+  el('masterRefInfo').textContent = ref
+    ? '“' + ref.name + '” (' + ref.lufs.toFixed(1) + ' LUFS). El máster se acercará a su tono y su volumen.'
+    : 'Elige una canción profesional que te guste y la tuya se acercará a su tono y su volumen.';
+  el('masterRefBtn').querySelector('span').textContent = ref ? 'Cambiar' : 'Elegir canción';
+  el('masterRefClear').style.display = ref ? '' : 'none';
+}
+
+async function masterLoadReference(file) {
+  if (!file) return;
+  const btn = document.getElementById('masterRefBtn'), src = masterSourceBuffer;
+  btn.disabled = true;
+  document.getElementById('masterRefInfo').textContent = 'Escuchando “' + file.name + '”...';
+  try {
+    const buffer = await masterGetCtx().decodeAudioData(await file.arrayBuffer());
+    const p = await masterJob('profile', buffer);
+    if (masterSourceBuffer === src) masterSetReference({ name: file.name.replace(/\.[^.]+$/, ''), ...p });
+  } catch (e) {
+    toast('⚠️ No se pudo usar esa canción: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    document.getElementById('masterRefInput').value = '';
+    masterReferenceUI();
+  }
+}
+
+// ── Simulación de dispositivos: solo cambia lo que se escucha aquí, nunca el archivo ──
+// Filtros [tipo, frecuencia, ganancia dB, Q]; valores orientativos, no medidos en un equipo concreto.
+const MASTER_DEVICES = {
+  studio:     { hint: 'Se escucha tal como es, en tu propio equipo.' },
+  phone:      { mono: true, trim: 0, fx: [['highpass', 380, 0, .7], ['highpass', 380, 0, .7], ['peaking', 2800, 5, 1], ['lowpass', 11000, 0, .7]],
+                hint: 'Casi sin graves y en mono: comprueba que la voz y el ritmo se entiendan.' },
+  car:        { trim: -5, fx: [['lowshelf', 90, 6, .7], ['peaking', 400, -3, 1], ['peaking', 2500, -2, 1], ['highshelf', 9000, -3, .7]],
+                hint: 'Graves reforzados: comprueba que no tapen la voz.' },
+  headphones: { trim: -4, fx: [['lowshelf', 110, 4, .7], ['peaking', 3000, 3, 1], ['highshelf', 9000, 2, .7]],
+                hint: 'Graves y agudos realzados, como en muchos audífonos: comprueba que los agudos no cansen.' },
+  speaker:    { mono: true, trim: -3, fx: [['highpass', 130, 0, .9], ['highpass', 130, 0, .7], ['peaking', 220, 3, 1], ['lowpass', 14000, 0, .7]],
+                hint: 'Bocina Bluetooth chica, en mono y sin graves profundos.' },
+};
+let masterDevice = 'studio';
+
+function masterDeviceUI() {
+  masterPills('masterDevices', masterDevice);
+  document.getElementById('masterDeviceHint').textContent = MASTER_DEVICES[masterDevice].hint
+    + (masterDevice === 'studio' ? '' : ' Es una aproximación y no cambia tu archivo.');
+}
+
+function masterSetDevice(name) {
+  masterDevice = name;
+  masterDeviceUI();
+  if (masterIsPlaying) masterPlay(masterCurrentMode, masterPosition());
+}
+
+/** Conecta node a la salida pasando por el dispositivo elegido. */
+function masterConnectOutput(ctx, node) {
+  const d = MASTER_DEVICES[masterDevice];
+  const g = ctx.createGain();
+  g.gain.value = Math.pow(10, (d.trim || 0) / 20);
+  if (d.mono) { g.channelCount = 1; g.channelCountMode = 'explicit'; }
+  node.connect(g);
+  let last = g;
+  for (const [type, f, gain, q] of d.fx || []) {
+    const b = ctx.createBiquadFilter();
+    b.type = type; b.frequency.value = f; b.gain.value = gain; b.Q.value = q;
+    last.connect(b); last = b;
+  }
+  last.connect(ctx.destination);
 }
 
 function updateMasterEQ() {
@@ -6774,19 +6962,26 @@ document.addEventListener('DOMContentLoaded', () => {
   if (genre) genre.addEventListener('change', () => {
     masterApplyPreset(GENRE_PRESETS[genre.value] || 'balanced', true);
   });
+  masterEasyUI();
+  masterReferenceUI();
+  masterDeviceUI();
   // Al soltar cualquier control se guarda un paso para poder deshacerlo.
   document.getElementById('masterConfigWrap')?.addEventListener('change', masterCommit);
 });
 
+function masterChosenLufs() {
+  const target = document.getElementById('masterTarget').value;
+  return target === 'custom' ? parseFloat(document.getElementById('masterLufsRange').value) : TARGET_LUFS[target];
+}
+
 function masterReadOptions() {
   const on = id => document.getElementById('mst-sw-' + id).classList.contains('on');
   const num = id => parseFloat(document.getElementById(id).value);
-  const target = document.getElementById('masterTarget').value;
   return {
     genre: document.getElementById('masterGenre').value,
-    targetLufs: target === 'custom'
-      ? parseFloat(document.getElementById('masterLufsRange').value)
-      : TARGET_LUFS[target],
+    reference: masterReference,
+    // Con referencia manda su volumen, dentro de lo razonable
+    targetLufs: masterReference ? Math.min(-7.5, Math.max(-18, masterReference.lufs)) : masterChosenLufs(),
     autoEq: on('auto') ? num('auto-amt') / 100 : 0,
     eq: on('eq') ? [num('eq-sub'), num('eq-bass'), num('eq-mid'), num('eq-air')] : null,
     comp: on('comp') ? { amount: num('comp-amt') / 100, ratio: num('comp-rat') } : null,
@@ -6800,6 +6995,10 @@ function masterReadOptions() {
 /** Explica en palabras qué se le hizo a la canción. */
 function masterExplain(r, o) {
   const out = [], rep = r.report;
+  if (rep.toneGap) {
+    const [a, b] = rep.toneGap;
+    out.push('🎧 Referencia “' + o.reference.name + '”: la diferencia de tono ' + (b < a ? 'bajó' : 'pasó') + ' de ' + a.toFixed(1) + ' a ' + b.toFixed(1) + ' dB de media.');
+  }
   if (rep.tone) {
     const zone = (a, b) => rep.tone.slice(a, b).reduce((x, y) => x + y, 0) / (b - a);
     const t = [['graves', zone(1, 3)], ['medios graves', zone(3, 5)], ['medios', zone(5, 7)], ['agudos', zone(7, 9)]]
@@ -6834,7 +7033,7 @@ function masterShowResult(result) {
 }
 
 function masterBtnLabel() {
-  document.getElementById('masterBtn').innerHTML = '<i class="fas fa-sparkles"></i> ' + (masterResultBuffer ? 'Masterizar de nuevo' : 'Masterizar ahora');
+  document.getElementById('masterBtn').innerHTML = '<i class="fas fa-compact-disc"></i> ' + (masterResultBuffer ? 'Masterizar de nuevo' : 'Masterizar ahora');
 }
 
 async function runMastering() {
