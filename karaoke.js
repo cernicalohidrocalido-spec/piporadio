@@ -302,7 +302,7 @@ async function openKaraoke(song) {
   karStop(); karFlush();
   const mine = kar = { song, at: 0, inst: null, voc: null, env: null, orig: null, image: null, cor: null,
     set: { title: song.name, artist: store.get('pr_kar_artist', ''), theme: 'noche', guide: 0, choir: true, choirVol: 1, master: true, lyrics: song.lyrics || '', lines: null, ...song.karaoke } };
-  nav('karaoke');
+  nav('karaoke'); $('karHist').open = false;
   $('karVideo').hidden = true;
   for (const [id, k] of [['karTitle', 'title'], ['karArtist', 'artist'], ['karLyrics', 'lyrics']]) $(id).value = mine.set[k];
   $('karGuide').value = mine.set.guide * 100; $('karMaster').checked = mine.set.master;
@@ -354,7 +354,104 @@ async function karMix(tracks, len = Math.max(...tracks.map(([b]) => b.length))) 
 // Se guarda solo, con los datos de la canción.
 function karSave() { clearTimeout(karSaving); const k = kar; karSaving = setTimeout(() => { karSaving = 0; karWrite(k); }, 500); }
 function karFlush() { if (karSaving && kar) { clearTimeout(karSaving); karSaving = 0; karWrite(kar); } }
-function karWrite(k) { k.song.karaoke = { ...k.set }; if (isKept(k.song)) saveMeta(k.song); }
+// at: última edición. uid: identifica el karaoke también en otra computadora (song.id es solo de este navegador).
+function karWrite(k) { k.set.at = Date.now(); k.set.uid ||= crypto.randomUUID(); k.song.karaoke = { ...k.set }; if (isKept(k.song)) saveMeta(k.song); }
+
+// ── Mis karaokes ──
+// Todo lo que tiene algo de karaoke guardado, lo último primero. Se abre tal como quedó.
+let karHistWait = 0;
+function karHistory() { clearTimeout(karHistWait); karHistWait = setTimeout(karHistoryNow, 150); }
+async function karHistoryNow() {
+  await karReady;
+  const keys = new Set(karDB ? await idbRun(karDB, 'cosas', 'readonly', st => st.getAllKeys()).catch(() => []) : []);
+  const list = S.songs.filter(s => s.karaoke).sort((a, b) => (b.karaoke.at || 0) - (a.karaoke.at || 0));
+  $('karHist').hidden = !list.length; $('karHistN').textContent = list.length;
+  const html = list.map(s => {
+    const k = s.karaoke, has = x => keys.has(s.id + '/' + x), open = kar?.song === s;
+    const when = k.at ? dayName({ createdAt: k.at }) + ', ' + new Date(k.at).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }) : '';
+    const parts = [has('pistas') ? 'pista' : '', has('coros') ? 'segundas voces' : '', k.lines?.length ? 'letra sincronizada' : k.lyrics ? 'letra sin sincronizar' : '', k.made ? 'video creado' : ''].filter(Boolean).join(', ');
+    return `<div class="kar-hist${open ? ' on' : ''}" data-id="${s.id}"><div><b>${esc(k.title || s.name)}</b><small>${esc([when, parts].filter(Boolean).join(' · '))}</small></div>
+      <button class="st-chip sm" data-k="open"${open ? ' disabled' : ''}>${open ? 'Abierto' : 'Abrir'}</button><button class="st-chip sm" data-k="copy" aria-label="Descargar una copia de ${esc(k.title || s.name)}"><i class="fas fa-download"></i> Copia</button></div>`;
+  }).join('');
+  if ($('karHistList').dataset.html !== html) { $('karHistList').innerHTML = html; $('karHistList').dataset.html = html; }
+}
+// ZIP sin comprimir: el audio ya no encoge.
+const KAR_CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? n >>> 1 ^ 0xEDB88320 : n >>> 1; return n; });
+async function karZip(files) { // [{ name, blob }]
+  const out = [], dir = []; let at = 0, size = 0;
+  for (const f of files) {
+    const data = new Uint8Array(await f.blob.arrayBuffer()), name = new TextEncoder().encode(f.name);
+    let crc = -1; for (let i = 0; i < data.length; i++) crc = crc >>> 8 ^ KAR_CRC[(crc ^ data[i]) & 255];
+    const rec = (central) => {
+      const v = new DataView(new ArrayBuffer(central ? 46 : 30)), o = central ? 2 : 0;
+      v.setUint32(0, central ? 0x02014b50 : 0x04034b50, true); v.setUint16(4, 20, true); if (central) v.setUint16(6, 20, true);
+      v.setUint16(6 + o, 0x800, true); v.setUint16(12 + o, 0x21, true); // nombres en UTF-8; fecha mínima válida
+      v.setUint32(14 + o, ~crc >>> 0, true); v.setUint32(18 + o, data.length, true); v.setUint32(22 + o, data.length, true); v.setUint16(26 + o, name.length, true);
+      if (central) v.setUint32(42, at, true);
+      return v;
+    };
+    out.push(rec(false), name, f.blob); dir.push(rec(true), name);
+    at += 30 + name.length + data.length; size += 46 + name.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
+  return new Blob([...out, ...dir, end], { type: 'application/zip' });
+}
+// Reúne en un ZIP todo lo de un karaoke. karUnpack hace lo contrario. Ninguna de las dos toca la pantalla.
+async function karPack(song) {
+  if (kar?.song === song) karFlush();
+  if (song.karaoke && !song.karaoke.uid) { song.karaoke.uid = crypto.randomUUID(); if (kar?.song === song) kar.set.uid = song.karaoke.uid; await saveMeta(song); }
+  const file = await songFile(song); if (!file) throw new Error('«' + song.name + '» no tiene audio guardado');
+  const [tracks, cor, pic] = await Promise.all(['/pistas', '/coros', '/fondo'].map(x => karGet(song.id + x)));
+  const info = { piporadio: 'karaoke', version: 1, name: song.name, genre: song.genre, set: song.karaoke, tracks: (tracks || []).map(f => f.name), coros: cor ? { zip: !!cor.zip, shift: cor.shift || 0 } : null };
+  return karZip([{ name: 'karaoke.json', blob: new Blob([JSON.stringify(info)], { type: 'application/json' }) }, { name: 'cancion.' + karExt(file.name), blob: file },
+    ...(tracks || []).map((f, i) => ({ name: 'pista-' + i, blob: f.blob })), ...(cor ? [{ name: 'coros', blob: cor.blob }] : []), ...(pic ? [{ name: 'fondo', blob: pic }] : [])]);
+}
+async function karBackup(song) {
+  toast('📦 Preparando la copia...', 60000);
+  try {
+    triggerDownload(await karPack(song), song.name.replace(/[\\/:*?"<>|]/g, '_') + ' (copia de karaoke).zip');
+    toast('✅ Copia descargada. Para recuperarla, súbela con «Subir canción o ZIP»', 7000);
+  } catch (e) { console.error('Copia:', e); toast('⚠️ No se pudo crear la copia: ' + e.message, 10000); }
+}
+// Nuestras copias empiezan siempre por karaoke.json.
+async function karIsBackup(f) { return new TextDecoder().decode(await f.slice(30, 42).arrayBuffer().catch(() => new ArrayBuffer(0))) === 'karaoke.json'; }
+// Lo que llega de un archivo no se da por bueno: se toma solo lo conocido.
+function karCleanSet(x) {
+  x = x && typeof x === 'object' ? x : {};
+  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', num = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
+  const lines = (Array.isArray(x.lines) ? x.lines : []).slice(0, 2000).map(l => (Array.isArray(l?.w) ? l.w : []).filter(w => Array.isArray(w) && typeof w[0] === 'string' && w[0] && Number.isFinite(w[1]) && Number.isFinite(w[2])).map(w => [w[0].slice(0, 200), w[1], w[2]])).filter(w => w.length).map(karLine);
+  return { title: str(x.title, 80), artist: str(x.artist, 80), lyrics: str(x.lyrics, 20000), lines: lines.length ? lines : null, theme: Object.hasOwn(KAR.THEMES, x.theme) ? x.theme : 'noche',
+    guide: num(x.guide, 0, 0.6, 0), choir: x.choir !== false, choirVol: num(x.choirVol, 0, 1.5, 1), master: x.master !== false, shift: num(x.shift, -3, 3, 0),
+    uid: /^[\w-]{8,64}$/.test(x.uid) ? x.uid : crypto.randomUUID(), at: num(x.at, 0, Date.now(), Date.now()), ...(x.made ? { made: num(x.made, 0, Date.now(), 1) } : {}) };
+}
+// Añade a la Librería un karaoke empaquetado, siempre como canción nueva. kept: false si no cupo todo.
+async function karUnpack(blob) {
+  const files = await unzip(await blob.arrayBuffer()), get = re => files.find(f => re.test(f.name));
+  let info; try { info = JSON.parse(new TextDecoder().decode(get(/^karaoke\.json$/).data)); } catch (e) { throw new Error('La copia está dañada'); }
+  const main = get(/^cancion\./); if (!main) throw new Error('La copia está dañada: falta la canción');
+  const audioBlob = new Blob([main.data], { type: KAR_TYPES[karExt(main.name)] || 'audio/mpeg' }), buffer = await decode(audioBlob), set = karCleanSet(info.set);
+  if ([...S.songs, ...S.trash].some(s => s.karaoke?.uid === set.uid)) set.uid = crypto.randomUUID(); // ya está aquí: entra como copia y no pisa nada
+  const name = typeof info.name === 'string' && info.name.slice(0, 120) || 'Canción';
+  const song = { id: Date.now(), name, genre: typeof info.genre === 'string' ? info.genre.slice(0, 40) : 'Audio', orchStyle: 'pop', bpm: null, key: '—', duration: Math.round(buffer.duration),
+    prompt: '', lyrics: set.lyrics, artSeed: Math.random() * 10000 | 0, ws: $('songWs').value, createdAt: new Date().toISOString(), source: 'upload', buffer, audioBlob, karaoke: set };
+  const tracks = (Array.isArray(info.tracks) ? info.tracks : []).map((n, i) => ({ name: String(n).slice(0, 200), data: files.find(f => f.name === 'pista-' + i)?.data })).filter(t => t.data).map(t => ({ name: t.name, blob: new Blob([t.data], { type: KAR_TYPES[karExt(t.name)] || '' }) }));
+  const cor = get(/^coros$/), pic = get(/^fondo$/);
+  addSong(song);
+  const put = (x, v) => karPut(song.id + '/' + x, v);
+  const kept = [!tracks.length || await put('pistas', tracks), !cor || await put('coros', { blob: new Blob([cor.data]), zip: !!info.coros?.zip, shift: Number.isFinite(info.coros?.shift) ? Math.min(3, Math.max(-3, info.coros.shift)) : 0 }), !pic || await put('fondo', new Blob([pic.data]))].every(Boolean);
+  const res = await saveDB(song);
+  return { song, kept: kept && res === 'ok' };
+}
+async function karRestore(file) {
+  if (kar?.busy) { toast('⏳ Espera a que termine lo que está en marcha'); return; }
+  toast('📦 Recuperando el karaoke...', 60000);
+  try {
+    const { song, kept } = await karUnpack(file);
+    await openKaraoke(song);
+    toast(kept ? '✅ «' + song.name + '» recuperado' : '⚠️ No hay espacio en el navegador para guardar todo. Borra canciones que no uses y vuelve a intentarlo', kept ? 4000 : 10000);
+  } catch (e) { console.error('Copia:', e); toast('⚠️ ' + e.message, 10000); }
+}
 
 // Un trabajo largo cada vez, con su texto de avance.
 async function karWork(text, fn) {
@@ -460,6 +557,7 @@ async function karFromZip(files) { // un ZIP, o sus dos audios sueltos
     await openKaraoke(song);
     if (rec && !kar.cor) { await karLoadChoir(kar, rec); karSync(); }
     if (!kar.inst) { await karLoad(kar, list); karSync(); karRefresh(); } // no cupo en el navegador
+    karSave();
     toast(kept && res === 'ok' ? '✅ Voz y pista listas. Ahora pega la letra' : '⚠️ Voz y pista listas, pero no hay espacio para guardarlas. Termina el video sin cerrar la página', kept && res === 'ok' ? 5000 : 10000);
   } catch (e) { console.error('ZIP:', e); toast('⚠️ ' + e.message, 10000); }
 }
@@ -519,9 +617,9 @@ function karMoveChoir(sec) { // sec > 0: entran antes
   const k = kar, go = !!k.src; karStop();
   const rec = { ...k.cor.rec, shift: karR(k.cor.rec.shift + sec) };
   k.cor = { rec, raw: k.cor.raw, buf: rec.shift ? karSlide(k.cor.raw, rec.shift) : k.cor.raw }; k.out = null;
-  karPut(k.song.id + '/coros', rec); karSync(); if (go) karPlay();
+  karPut(k.song.id + '/coros', rec); karSave(); karSync(); if (go) karPlay();
 }
-function karDropChoir() { const k = kar; karStop(); k.cor = null; k.out = null; karPut(k.song.id + '/coros'); karSync(); }
+function karDropChoir() { const k = kar; karStop(); k.cor = null; k.out = null; karPut(k.song.id + '/coros'); karSave(); karSync(); }
 
 // ── 2. Sincronizar ──
 function karTexts() {
@@ -664,6 +762,7 @@ async function karRefresh() {
 }
 function karSync() {
   const k = kar, busy = !!k?.busy;
+  karHistory();
   $('karWork').hidden = !k; $('karEmpty').hidden = !!k;
   const sel = $('karSong'), list = S.songs.filter(s => !s.instrumental || s.karaoke);
   sel.innerHTML = '<option value="">Elige una canción</option>' + list.map(s => `<option value="${s.id}">${esc(s.name)}${list.some(o => o !== s && o.name === s.name) && s.duration ? ' (' + fmtT(s.duration) + ')' : ''}</option>`).join('');
@@ -757,7 +856,7 @@ function karMakeVideo() {
     if (a.src) URL.revokeObjectURL(a.src);
     a.src = URL.createObjectURL(blob); $('karVideo').hidden = false; $('karSize').textContent = name + ' · ' + (blob.size / 1e6).toFixed(0) + ' MB';
     $('karDown').onclick = () => triggerDownload(blob, name);
-    triggerDownload(blob, name);
+    triggerDownload(blob, name); k.set.made = Date.now(); karSave();
     toast('🎬 Video descargado, listo para subir a YouTube', 6000);
   });
 }
@@ -780,6 +879,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <div class="sec-hdr"><div><div class="sec-title">Karaoke</div><div class="sec-sub">Quita la voz, sincroniza la letra y crea un video para YouTube</div></div></div>
   <div class="kar-h kar-top"><label class="lbl" for="karSong">Canción con voz</label><span id="karSongState"></span></div>
   <div class="kar-pick"><select class="inp" id="karSong"></select><label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> Subir canción o ZIP<input type="file" id="karUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label></div>
+  <details class="card kar-card" id="karHist" open hidden><summary>Mis karaokes <span id="karHistN"></span></summary><div id="karHistList"></div>
+    <div class="opt-note">Se guardan solos en este navegador. «Copia» descarga un ZIP con todo, para recuperarlo o abrirlo en otra computadora.</div></details>
   <div class="empty" id="karEmpty"><i class="fas fa-closed-captioning"></i><p>Sube el ZIP que te da Suno al separar la voz. Ya trae todo el audio y solo faltará la letra.<br>También puedes subir la canción con voz, y después la pista sin voz.</p></div>
   <div class="kar-grid" id="karWork" hidden>
     <div>
@@ -819,8 +920,8 @@ document.addEventListener('DOMContentLoaded', () => {
   <div class="kar-busy" id="karBusy" hidden><i class="fas fa-spinner fa-spin"></i><span id="karMsg" role="status"></span><button class="btn" id="karStop">Cancelar</button></div>`;
   $('page-master').after(page);
   const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
-  on('karSong', 'change', e => { const s = songById(+e.target.value); if (s) openKaraoke(s); else { karStop(); karFlush(); kar = null; karSync(); } });
-  on('karUp', 'change', async e => { const files = [...e.target.files], zip = files.find(karIsZip); if (zip || files.length > 1) { e.target.value = ''; return karFromZip(zip ? [zip] : files); } const had = new Set(S.songs); await uploadAudio(e.target); const s = S.songs.find(x => !had.has(x)); if (s) openKaraoke(s); });
+  on('karSong', 'change', e => { const s = songById(+e.target.value); if (s) openKaraoke(s); else { karStop(); karFlush(); kar = null; $('karHist').open = true; karSync(); } });
+  on('karUp', 'change', async e => { const files = [...e.target.files], zip = files.find(karIsZip); if (zip && await karIsBackup(zip)) { e.target.value = ''; return karRestore(zip); } if (zip || files.length > 1) { e.target.value = ''; return karFromZip(zip ? [zip] : files); } const had = new Set(S.songs); await uploadAudio(e.target); const s = S.songs.find(x => !had.has(x)); if (s) openKaraoke(s); });
   on('karSplit', 'click', karRemoveVoice); on('karTrack', 'change', e => karUploadTrack(e.target)); on('karSwap', 'click', karSwap);
   on('karAuto', 'click', karAuto); on('karHand', 'click', karTapStart);
   on('karTapGo', 'pointerdown', e => { e.preventDefault(); $('karTapGo').focus(); karTapHit(); });
@@ -836,6 +937,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const row = e => +e.target.closest('.kar-row')?.dataset.i;
   on('karRows', 'click', e => { const b = e.target.closest('button'); if (b) { const i = row(e), act = b.dataset.k; karRowAct(i, act); if (act !== 'play') $('karRows').children[i]?.querySelector(`[data-k="${act}"]`)?.focus({ preventScroll: true }); } });
   on('karRows', 'change', e => karRowAct(row(e), e.target.dataset.k, e.target.value));
+  on('karHistList', 'click', e => { const b = e.target.closest('button'), s = b && songById(+b.closest('.kar-hist').dataset.id); if (s) b.dataset.k === 'open' ? openKaraoke(s) : karBackup(s); });
   on('karPlay', 'click', karPlay);
   on('karSeek', 'input', e => { const go = !!kar.src; karStop(); kar.at = e.target.value / 1000 * karTotal(); if (go) karPlay(); else karPaint(); });
   on('karThemes', 'click', async e => {
@@ -846,7 +948,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   on('karImage', 'change', async e => {
     const f = e.target.files[0], k = kar; e.target.value = ''; if (!f) return;
-    try { k.image = await createImageBitmap(f); karPut(k.song.id + '/fondo', f); } catch (err) { toast('⚠️ No se pudo leer la imagen. Prueba con JPG o PNG'); }
+    try { k.image = await createImageBitmap(f); karPut(k.song.id + '/fondo', f); karSave(); } catch (err) { toast('⚠️ No se pudo leer la imagen. Prueba con JPG o PNG'); }
     if (kar === k) { karSync(); karRefresh(); }
   });
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; karLevels(); karSave(); karSync(); });
