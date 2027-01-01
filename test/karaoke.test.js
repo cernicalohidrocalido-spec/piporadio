@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ctx = vm.createContext({ document: { addEventListener() {} }, console, indexedDB: undefined });
-vm.runInContext(fs.readFileSync(path.join(__dirname, '../karaoke.js'), 'utf8'), ctx);
+for (const f of ['voice.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 // Respuesta de ElevenLabs con una palabra cada medio segundo
 const reply = (text, at = w => w * 0.5) => {
@@ -74,4 +74,12 @@ test('mide cuánto se adelanta o atrasa la pista sin voz, aunque el ritmo sea pa
   for (const d of [0.3, -0.45, 0]) { const o = ctx.karOffset(song, move(d), sr); assert.ok(Math.abs(o.lag - d) < 0.001 && o.r > 0.3, d + ': ' + JSON.stringify(o)); }
   assert.ok(ctx.karOffset(song, Float32Array.from(beat, rnd), sr).r < 0.2);
   assert.ok(ctx.karOffset(song, song, sr).r > 0.995);
+});
+test('reconoce la voz dentro del ZIP por el nombre', () => {
+  const v = (...n) => plain(ctx.karVoices(n));
+  assert.deepEqual(v('Pura Candela (Vocals).wav', 'Pura Candela (Instrumental).wav'), [true, false]);
+  assert.deepEqual(v('Mi voz - Other.wav', 'Mi voz - Vocals.wav'), [false, true]);
+  assert.deepEqual(v('x/No Vocals.wav', 'x/Vocals.wav'), [false, true]);
+  assert.deepEqual(v('Drums.mp3', 'Backing Vocals.mp3', 'Vocals.mp3', 'Bass.mp3'), [false, true, true, false]);
+  assert.equal(v('1.wav', '2.wav'), null);
 });

@@ -140,6 +140,15 @@ function karOffset(song, track, sr) {
   for (let l = -max; l <= max; l++) { const v = Math.abs(a[(l + n) % n]); if (v > top) { top = v; best = l; } }
   return { lag: best / rate, r: top / size };
 }
+// Cuáles de estos archivos son de voz, por el nombre (sin lo que tienen en común, que
+// suele ser el título). null si los nombres no lo dejan claro.
+function karVoices(names) {
+  const low = names.map(n => n.split('/').pop().replace(/\.[^.]+$/, ''));
+  let p = 0; while (low.length > 1 && low.every(n => p < n.length && n[p] === low[0][p])) p++;
+  while (p && /[\p{L}\p{N}]/u.test(low[0][p - 1])) p--; // sin partir palabras: «Vocals» y «Voz»
+  const is = low.map(n => isVocalStem(n.slice(p))), k = is.filter(Boolean).length;
+  return k && k < names.length ? is : null;
+}
 // Un renglón dudoso: se canta demasiado deprisa o demasiado despacio para ser cierto.
 function karOdd(l) { const n = l.w.reduce((s, w) => s + w[0].length, 0), sec = l.b - l.a; return sec < n * 0.025 || sec > 3 + n * 0.7; }
 
@@ -307,6 +316,7 @@ async function karLoad(k, files) {
   k.inst = bufs.length === 1 ? bufs[0] : await karMix(bufs.map(b => [b, 1]));
   k.voc = voc ? await decode(voc.blob) : null;
   if (k.set.shift) { k.inst = karSlide(k.inst, k.set.shift); if (k.voc) k.voc = karSlide(k.voc, k.set.shift); }
+  k.pair = !!voc && files.length === 2;
   k.env = k.voc ? envelope(toMono(k.voc), k.voc.sampleRate) : null;
   k.out = null;
 }
@@ -354,18 +364,73 @@ function karRemoveVoice() {
     } finally { S.singing = null; renderStudio(); }
   });
 }
+// De archivos sueltos o un ZIP de Suno a [pista] o [pista, voz], con nombres fijos.
+const KAR_TYPES = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', flac: 'audio/flac', ogg: 'audio/ogg' };
+const karExt = n => /\.(\w+)$/.exec(n)?.[1].toLowerCase();
+const karIsZip = f => karExt(f.name) === 'zip' || /zip/.test(f.type);
+async function karImport(files) {
+  let list = [];
+  for (const f of files) {
+    if (!karIsZip(f)) { list.push({ name: f.name, blob: f }); continue; }
+    const inside = await unzip(await f.arrayBuffer()).catch(e => { console.warn('ZIP:', e); throw new Error('No se pudo abrir el ZIP. Descárgalo otra vez de Suno, o descomprímelo y sube los audios'); });
+    const songs = inside.filter(x => KAR_TYPES[karExt(x.name)] && !/(^|\/)(__MACOSX\/|\.)/.test(x.name));
+    if (!songs.length) throw new Error('El ZIP no trae audios');
+    list.push(...songs.map(x => ({ name: x.name, blob: new Blob([x.data], { type: KAR_TYPES[karExt(x.name)] }) })));
+  }
+  const named = (kind, x) => ({ name: kind + '.' + (karExt(x.name) || 'mp3'), blob: x.blob });
+  if (list.length === 1) {
+    if (isVocalStem(list[0].name)) throw new Error('Ese archivo parece ser la voz sola. Sube la pista sin voz, o las dos juntas');
+    return [named('instrumental', list[0])];
+  }
+  const bufs = await Promise.all(list.map(x => decode(x.blob))).catch(() => { throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); });
+  let is = karVoices(list.map(x => x.name));
+  if (!is) {
+    if (list.length > 2) throw new Error('No sé cuál de los ' + list.length + ' audios es la voz. Ponle «vocals» o «voz» en el nombre');
+    // La voz calla en las partes sin canto; la música casi nunca.
+    const quiet = bufs.map(b => { const e = envelope(toMono(b), b.sampleRate), g = e.reduce((m, v) => Math.max(m, v), 0) * 0.03; return e.filter(v => v <= g).length / (e.length || 1); });
+    is = [quiet[0] > quiet[1], quiet[0] <= quiet[1]];
+  }
+  if (list.length === 2) return [named('instrumental', list[is[0] ? 1 : 0]), named('voz', list[is[0] ? 0 : 1])];
+  const join = async v => ({ blob: await bufferToWAV(await karMix(bufs.filter((_, i) => is[i] === v).map(b => [b, 1]))) }); // muchas pistas: se juntan en dos
+  return [{ name: 'instrumental.wav', ...await join(false) }, { name: 'voz.wav', ...await join(true) }];
+}
+// El ZIP trae la voz y la música: sumadas son la canción completa.
+async function karFromZip(file) {
+  if (kar?.busy) { toast('⏳ Espera a que termine lo que está en marcha'); return; }
+  toast('📦 Abriendo «' + file.name + '»...', 60000);
+  try {
+    const list = await karImport([file]);
+    if (list.length < 2) throw new Error('El ZIP trae un solo audio. Sube primero la canción con voz y después ese ZIP como pista');
+    const buffer = await karMix(await Promise.all(list.map(async x => [await decode(x.blob), 1])));
+    const song = { id: Date.now(), name: file.name.replace(/\.zip$/i, '').replace(/[ _-]*\(?stems?\)?$/i, '') || 'Canción', genre: 'Audio', orchStyle: 'pop', bpm: null, key: '—', duration: Math.round(buffer.duration),
+      prompt: '', lyrics: '', artSeed: Math.random() * 10000 | 0, ws: $('songWs').value, createdAt: new Date().toISOString(), source: 'upload', buffer,
+      audioBlob: await masterJob('mp3', buffer).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; }) };
+    addSong(song); // antes de guardar nada: aquí se decide su número definitivo
+    const kept = await karPut(song.id + '/pistas', list);
+    const res = await saveDB(song);
+    await openKaraoke(song);
+    if (!kar.inst) { await karLoad(kar, list); karSync(); karRefresh(); } // no cupo en el navegador
+    toast(kept && res === 'ok' ? '✅ Voz y pista listas. Ahora pega la letra' : '⚠️ Voz y pista listas, pero no hay espacio para guardarlas. Termina el video sin cerrar la página', kept && res === 'ok' ? 5000 : 10000);
+  } catch (e) { console.error('ZIP:', e); toast('⚠️ ' + e.message, 10000); }
+}
+function karSwap() {
+  const k = kar;
+  return karWork('Intercambiando la voz y la pista', async () => {
+    const files = await karGet(k.song.id + '/pistas'); if (files?.length !== 2) throw new Error('Las pistas no están guardadas. Súbelas otra vez');
+    const list = files.map(f => ({ name: (isVocalStem(f.name) ? 'instrumental.' : 'voz.') + (karExt(f.name) || 'mp3'), blob: f.blob }));
+    await karLoad(k, list); await karPut(k.song.id + '/pistas', list);
+    toast('🔁 Listo. Escucha si ahora la pista suena sin voz', 5000);
+  });
+}
 function karUploadTrack(input) {
   const files = [...input.files]; input.value = ''; if (!files.length) return;
   const k = kar;
-  return karWork('Leyendo la pista', async () => {
-    // Si vienen las dos pistas de Suno, la de voz se reconoce por el nombre
-    let list = files.map(f => ({ name: f.name, blob: f }));
-    if (list.length === 1) list[0].name = 'instrumental';
-    else if (list.length > 2 || list.filter(f => isVocalStem(f.name)).length !== 1) throw new Error('Elige solo la pista sin voz, o esa y la de voz (con «vocals» o «voz» en el nombre)');
+  return karWork(files.some(karIsZip) ? 'Abriendo el ZIP' : 'Leyendo la pista', async () => {
+    const list = await karImport(files);
     const before = { inst: k.inst, voc: k.voc, env: k.env, shift: k.set.shift };
     k.set.shift = 0;
     try { await karLoad(k, list); } catch (e) { Object.assign(k, { inst: before.inst, voc: before.voc, env: before.env }); k.set.shift = before.shift; throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); }
-    let msg = '✅ Pista sin voz lista', ms = 3200;
+    let msg = k.voc ? '✅ Voz y pista listas' : '✅ Pista sin voz lista', ms = 3200;
     if (await loadSongAudio(k.song) && k.song.buffer) { // las dos deben empezar a la vez, o la letra iría corrida
       const { lag, r } = karOffset(toMono(k.song.buffer), toMono(k.inst), k.inst.sampleRate);
       if (r > 0.995) { msg = '⚠️ Esa pista parece ser la canción con voz. Comprueba que subiste la que no tiene voz'; ms = 10000; }
@@ -390,7 +455,8 @@ function karAuto() {
   if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs, o marca la letra a mano', 7000); return; }
   return karWork('Escuchando dónde se canta cada palabra', async (say, signal) => {
     const voc = k.voc && (await karGet(k.song.id + '/pistas'))?.find(f => isVocalStem(f.name));
-    const file = voc ? new File([voc.blob], voc.name.split('/').pop(), { type: voc.blob.type || 'audio/mpeg' }) : await songFile(k.song);
+    let file = voc ? new File([voc.blob], voc.name.split('/').pop(), { type: voc.blob.type || 'audio/mpeg' }) : await songFile(k.song);
+    if (voc && voc.blob.size > 15e6) file = await masterJob('mp3', k.voc).then(p => new File(p, 'voz.mp3', { type: 'audio/mpeg' })).catch(() => file); // un WAV tarda mucho en subir
     if (!file) return;
     const form = new FormData(); form.append('file', file, file.name); form.append('text', texts.join('\n'));
     let res;
@@ -523,7 +589,7 @@ function karSync() {
   $('karBusy').hidden = !busy;
   $('karVoiceState').textContent = k.inst ? (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
   $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
-  $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
+  $('karSwapBox').hidden = !k.pair; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
   $('karLineState').textContent = lines ? lines + ' renglones' : 'Pendiente';
   const same = lines && karLyrics($('karLyrics').value).join(' ') === set.lines.map(l => l.w.map(w => w[0]).join(' ')).join(' ');
   $('karStale').hidden = !lines || same;
@@ -619,13 +685,14 @@ document.addEventListener('DOMContentLoaded', () => {
   page.innerHTML = `
   <div class="sec-hdr"><div><div class="sec-title">Karaoke</div><div class="sec-sub">Quita la voz, sincroniza la letra y crea un video para YouTube</div></div></div>
   <label class="lbl" for="karSong">Canción con voz</label>
-  <div class="kar-pick"><select class="inp" id="karSong"></select><label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> Subir canción<input type="file" id="karUp" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label></div>
-  <div class="empty" id="karEmpty"><i class="fas fa-closed-captioning"></i><p>Trae tres cosas de suno.com: la canción con voz, la pista sin voz y la letra.<br>Empieza por subir la canción con voz.</p></div>
+  <div class="kar-pick"><select class="inp" id="karSong"></select><label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> Subir canción o ZIP<input type="file" id="karUp" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label></div>
+  <div class="empty" id="karEmpty"><i class="fas fa-closed-captioning"></i><p>Sube el ZIP que te da Suno al separar la voz. Ya trae todo el audio y solo faltará la letra.<br>También puedes subir la canción con voz, y después la pista sin voz.</p></div>
   <div class="kar-grid" id="karWork" hidden>
     <div>
       <div class="card kar-card"><div class="kar-h"><b>1. Pista sin voz</b><span id="karVoiceState"></span></div>
-        <div class="ed-tools"><label class="st-up" id="karTrackBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karTrackTxt"></span><input type="file" id="karTrack" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label><button class="btn" id="karSplit"><i class="fas fa-microphone-slash"></i> No la tengo: quitar la voz</button></div>
-        <div class="opt-note" id="karVoiceNote">Sube la pista que te da Suno con Get Stems. Si también tienes la voz sola, elige las dos a la vez y la letra saldrá más exacta. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div></div>
+        <div class="ed-tools"><label class="st-up" id="karTrackBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karTrackTxt"></span><input type="file" id="karTrack" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label><button class="btn" id="karSplit"><i class="fas fa-microphone-slash"></i> No la tengo: quitar la voz</button></div>
+        <div class="opt-note" id="karSwapBox">¿Se oye la voz en lugar de la música? <button class="st-chip sm" id="karSwap">Intercambiar</button></div>
+        <div class="opt-note" id="karVoiceNote">Sube el ZIP de Get Stems de Suno tal como se descarga, o solo la pista sin voz. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
           <div class="opt-note" id="karStale" hidden>La letra cambió. Sincronízala otra vez para que el video la use.</div>
@@ -652,8 +719,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('page-master').after(page);
   const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
   on('karSong', 'change', e => { const s = songById(+e.target.value); if (s) openKaraoke(s); else { karStop(); karFlush(); kar = null; karSync(); } });
-  on('karUp', 'change', async e => { const had = new Set(S.songs); await uploadAudio(e.target); const s = S.songs.find(x => !had.has(x)); if (s) openKaraoke(s); });
-  on('karSplit', 'click', karRemoveVoice); on('karTrack', 'change', e => karUploadTrack(e.target));
+  on('karUp', 'change', async e => { const zip = [...e.target.files].find(karIsZip); if (zip) { e.target.value = ''; return karFromZip(zip); } const had = new Set(S.songs); await uploadAudio(e.target); const s = S.songs.find(x => !had.has(x)); if (s) openKaraoke(s); });
+  on('karSplit', 'click', karRemoveVoice); on('karTrack', 'change', e => karUploadTrack(e.target)); on('karSwap', 'click', karSwap);
   on('karAuto', 'click', karAuto); on('karHand', 'click', karTapStart);
   on('karTapGo', 'pointerdown', e => { e.preventDefault(); $('karTapGo').focus(); karTapHit(); });
   on('karTapBack', 'click', karTapBack); on('karTapNo', 'click', karTapEnd);
