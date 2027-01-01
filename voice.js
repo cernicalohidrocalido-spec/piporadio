@@ -66,19 +66,44 @@ async function elevenAudio(path, form, opts) {
 }
 
 // ── Lector de ZIP (ElevenLabs entrega las pistas en uno) ──
+// Entiende ZIP64, que usan muchos servidores aunque el archivo sea pequeño: los tamaños
+// y posiciones van a 0xFFFFFFFF y el valor real está en un campo aparte.
 async function unzip(ab) {
-  const v = new DataView(ab), files = [];
+  const v = new DataView(ab), files = [], FULL = 0xFFFFFFFF, big = p => Number(v.getBigUint64(p, true));
+  const sig = (p, s) => p >= 0 && p + 4 <= ab.byteLength && v.getUint32(p, true) === s;
+  const fail = m => { throw Object.assign(new Error(m), { zip: true }); };
   let end = ab.byteLength - 22;
-  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
-  if (end < 0) throw new Error('ElevenLabs no devolvió las pistas separadas');
-  for (let n = v.getUint16(end + 10, true), p = v.getUint32(end + 16, true); n--;) {
-    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nameLen = v.getUint16(p + 28, true), at = v.getUint32(p + 42, true);
+  while (end >= 0 && !sig(end, 0x06054b50)) end--;
+  if (end < 0) fail(sig(0, 0x04034b50) ? 'El ZIP está incompleto: la descarga se cortó. Descárgalo otra vez' : 'El archivo no es un ZIP');
+  let count = v.getUint16(end + 10, true), size = v.getUint32(end + 12, true), dir = v.getUint32(end + 16, true), top = end;
+  if (sig(end - 20, 0x07064b50)) {
+    let p = big(end - 12); if (!sig(p, 0x06064b50)) p = end - 20 - 56; // con datos delante, está justo antes
+    if (sig(p, 0x06064b50)) { count = big(p + 32); size = big(p + 40); dir = big(p + 48); top = p; }
+  }
+  const shift = top - size - dir; // datos añadidos delante del ZIP
+  for (let p = dir + shift; count--;) {
+    if (!sig(p, 0x02014b50)) fail('El índice del ZIP está dañado');
+    const flags = v.getUint16(p + 8, true), method = v.getUint16(p + 10, true), nameLen = v.getUint16(p + 28, true), extra = v.getUint16(p + 30, true);
+    let pack = v.getUint32(p + 20, true), at = v.getUint32(p + 42, true);
     const name = new TextDecoder().decode(new Uint8Array(ab, p + 46, nameLen));
+    for (let x = p + 46 + nameLen, stop = x + extra; x + 4 <= stop; x += 4 + v.getUint16(x + 2, true)) {
+      if (v.getUint16(x, true) !== 1) continue;
+      let q = x + 4; // solo trae los valores que no cupieron, en este orden
+      if (v.getUint32(p + 24, true) === FULL) q += 8;
+      if (pack === FULL) { pack = big(q); q += 8; }
+      if (at === FULL) at = big(q);
+    }
+    p += 46 + nameLen + extra + v.getUint16(p + 32, true);
+    if (!pack || name.endsWith('/')) continue;
+    at += shift;
+    if (flags & 1) fail('El ZIP tiene contraseña');
+    if (method !== 0 && method !== 8) fail('El ZIP usa una compresión que el navegador no entiende (tipo ' + method + ')');
+    if (!sig(at, 0x04034b50)) fail('El ZIP está dañado en «' + name + '»');
     const from = at + 30 + v.getUint16(at + 26, true) + v.getUint16(at + 28, true);
-    let data = ab.slice(from, from + size);
-    if (method === 8) data = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    if (from + pack > ab.byteLength) fail('El ZIP está incompleto: la descarga se cortó. Descárgalo otra vez');
+    let data = ab.slice(from, from + pack);
+    if (method === 8) data = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer().catch(() => fail('El ZIP está dañado en «' + name + '»'));
     if (data.byteLength) files.push({ name, data });
-    p += 46 + nameLen + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
   }
   return files;
 }
