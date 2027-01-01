@@ -559,6 +559,22 @@ button,input,select,textarea{font-family:inherit}
 
 /* ── Masterizar ── */
 .master-module{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:12px}
+/* Masterizar: original y masterizada, una sobre otra */
+.mst-ver{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--border);border-radius:var(--rs);margin-top:8px}
+.mst-ver.on{border-color:var(--gold)}
+.mst-ver-play{width:44px;height:44px;flex-shrink:0;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--txt1);font-size:15px;cursor:pointer}
+.mst-ver.on .mst-ver-play{background:var(--grad);border-color:transparent;color:var(--on-accent)}
+.mst-ver-play:disabled{opacity:.4;cursor:not-allowed}
+.mst-ver-body{flex:1;min-width:0}
+.mst-ver-head{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin-bottom:6px;font-size:13.5px;color:var(--txt1)}
+.mst-ver-now{display:none;font-size:11.5px;font-weight:600;color:var(--gold)}
+.mst-ver.playing .mst-ver-now{display:inline}
+.mst-ver-meta{margin-left:auto;font-size:12px;color:var(--txt3)}
+.mst-ver-wave{position:relative;height:64px;border-radius:6px;overflow:hidden;background:var(--tint);cursor:pointer}
+.mst-head{position:absolute;top:0;bottom:0;left:0;width:2px;background:var(--txt1);pointer-events:none}
+.mst-ver-empty{display:none;font-size:13px;color:var(--txt2);line-height:1.5}
+.mst-ver.sin-master .mst-ver-wave{display:none}
+.mst-ver.sin-master .mst-ver-empty{display:block}
 .stat-box{background:var(--bg3);border-radius:var(--rs);padding:12px;text-align:center}
 .stat-val{font-family:var(--fd);font-size:20px;font-weight:700}
 .stat-lbl{font-size:12px;color:var(--txt3)}
@@ -1532,14 +1548,26 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
     <div class="card" style="padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
         <span style="font-size:13.5px;font-weight:700;color:var(--txt1)" id="masterTrackName">—</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="btn" id="masterPlayBtn" onclick="masterTogglePlay()" style="min-width:96px"><i class="fas fa-play"></i> Reproducir</button>
-          <button class="btn" id="masterStopBtn" onclick="masterRewind()" title="Detener y volver al inicio"><i class="fas fa-stop"></i> Detener</button>
-          <button class="btn" onclick="masterCompare()" id="masterCmpBtn" style="display:none"><i class="fas fa-arrows-left-right"></i> A/B</button>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <label id="masterMatchWrap" title="Compara el sonido sin que gane el que suena más fuerte" style="display:none;align-items:center;gap:5px;font-size:12.5px;color:var(--txt2);cursor:pointer"><input type="checkbox" id="masterMatch" checked onchange="masterSwitch(masterCurrentMode)"> Igualar volumen</label>
+          <button class="btn" id="masterStopBtn" onclick="masterRewind()" title="Detener y volver al inicio"><i class="fas fa-stop"></i> Detener</button>
         </div>
       </div>
-      <div id="masterWave" style="height:64px;border-radius:6px;overflow:hidden;background:var(--tint)"></div>
+      <div class="mst-ver" id="mstVer-source">
+        <button class="mst-ver-play" id="masterPlayBtn" onclick="masterPlayVersion('source')"><i class="fas fa-play"></i></button>
+        <div class="mst-ver-body">
+          <div class="mst-ver-head"><strong>Original, sin masterizar</strong><span class="mst-ver-now">Sonando</span><span class="mst-ver-meta" id="mstMeta-source"></span></div>
+          <div class="mst-ver-wave" onclick="masterSeek('source',event)" title="Toca un punto para escuchar desde ahí"><div id="masterWave"></div><span class="mst-head"></span></div>
+        </div>
+      </div>
+      <div class="mst-ver" id="mstVer-result">
+        <button class="mst-ver-play" id="masterCmpBtn" onclick="masterPlayVersion('result')"><i class="fas fa-play"></i></button>
+        <div class="mst-ver-body">
+          <div class="mst-ver-head"><strong>Masterizada</strong><span class="mst-ver-now">Sonando</span><span class="mst-ver-meta" id="mstMeta-result"></span></div>
+          <div class="mst-ver-wave" onclick="masterSeek('result',event)" title="Toca un punto para escuchar desde ahí"><div id="masterResultWave"></div><span class="mst-head"></span></div>
+          <div class="mst-ver-empty">Aún no hay versión masterizada. Pulsa <b>Masterizar ahora</b>, más abajo, y aparecerá aquí para compararlas.</div>
+        </div>
+      </div>
       <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--txt3)">
         <span id="masterCurTime">0:00</span>
         <span id="masterDuration">0:00</span>
@@ -1740,7 +1768,6 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <div id="masterResultWrap" style="display:none">
     <div class="card" style="padding:12px 14px;border-color:rgba(232,150,0,.3)">
       <div style="font-size:12.5px;font-weight:700;color:var(--gold);margin-bottom:10px">✅ Masterización completa</div>
-      <div id="masterResultWave" style="height:64px;border-radius:6px;overflow:hidden;background:var(--tint);margin-bottom:10px"></div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-lufs" style="color:var(--gold)">—</div><div class="stat-lbl">LUFS</div></div>
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-peak" style="color:var(--gold)">—</div><div class="stat-lbl">Pico real dBTP</div></div>
@@ -1749,7 +1776,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       </div>
       <div id="masterReport" style="margin-bottom:12px;padding:8px 10px;border-radius:7px;background:var(--tint);font-size:13px;color:var(--txt2);line-height:1.6"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn-pri" id="masterResultPlayBtn" onclick="masterPlayResult()" style="flex:1"><i class="fas fa-play"></i> Reproducir</button>
+        <button class="btn" id="masterResultSrcBtn" onclick="masterPlayVersion('source')" style="flex:1"><i class="fas fa-play"></i> Original</button>
+        <button class="btn-pri" id="masterResultPlayBtn" onclick="masterPlayVersion('result')" style="flex:1"><i class="fas fa-play"></i> Masterizada</button>
         <button class="btn" onclick="masterDownload('wav')" style="flex:1"><i class="fas fa-download"></i> WAV 24-bit</button>
         <button class="btn" onclick="masterDownload('mp3')" style="flex:1"><i class="fas fa-download"></i> MP3 320k</button>
         <button class="btn" onclick="masterAddToLibrary()" style="flex:1"><i class="fas fa-plus"></i> Librería</button>
@@ -6376,6 +6404,7 @@ async function masterLoadFile(file) {
     const ab = await file.arrayBuffer();
     const decoded = await ctx.decodeAudioData(ab);
     masterSourceBuffer = decoded;
+    masterSourceStats = null;
     masterHistory = []; // los pasos de la canción anterior ya no valen
     masterHistoryPos = -1;
     masterHistoryUI();
@@ -6424,11 +6453,9 @@ function masterDrawWaveform(buffer, containerId) {
   const step = Math.ceil(data.length / canvas.width);
   const h2 = canvas.height / 2;
 
-  ctx.fillStyle = 'rgba(184,112,0,0.08)';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+  // Gris para la original y ámbar para la masterizada
   ctx.beginPath();
-  ctx.strokeStyle = 'rgba(184,112,0,0.9)';
+  ctx.strokeStyle = containerId === 'masterWave' ? 'rgba(128,134,150,0.95)' : 'rgba(200,125,0,0.95)';
   ctx.lineWidth = 1;
 
   for (let i = 0; i < canvas.width; i++) {
@@ -6458,6 +6485,7 @@ async function masterShowAnalysis(buffer) {
   const a = await masterJob('analyze', buffer);
   if (masterSourceBuffer !== buffer) return;
   masterSourceStats = a;
+  masterPlayerUI();
   set('ma-lufs', masterDb(a.lufs));
   set('ma-peak', masterDb(a.truePeak));
   set('ma-dr', a.lra.toFixed(1) + ' LU');
@@ -6490,15 +6518,30 @@ function masterStop() {
 
 /** Botones y tiempo según lo que esté sonando. */
 function masterPlayerUI() {
-  const label = on => on ? '<i class="fas fa-pause"></i> Pausa' : '<i class="fas fa-play"></i> ' + (masterOffset > 0 ? 'Continuar' : 'Reproducir');
-  document.getElementById('masterPlayBtn').innerHTML = label(masterIsPlaying);
-  document.getElementById('masterResultPlayBtn').innerHTML = label(masterIsPlaying && masterCurrentMode === 'result');
+  const el = id => document.getElementById(id);
+  const icon = on => '<i class="fas fa-' + (on ? 'pause' : 'play') + '"></i>';
+  for (const [mode, name, main, extra] of [['source', 'Original', 'masterPlayBtn', 'masterResultSrcBtn'],
+                                           ['result', 'Masterizada', 'masterCmpBtn', 'masterResultPlayBtn']]) {
+    const has = mode === 'source' || !!masterResultBuffer, on = has && masterCurrentMode === mode, playing = on && masterIsPlaying;
+    const row = el('mstVer-' + mode);
+    row.classList.toggle('on', on);
+    row.classList.toggle('playing', playing);
+    row.classList.toggle('sin-master', !has);
+    el(main).disabled = !has;
+    el(main).innerHTML = icon(playing);
+    el(main).setAttribute('aria-label', (playing ? 'Pausar ' : 'Escuchar ') + name.toLowerCase());
+    el(extra).innerHTML = icon(playing) + ' ' + name;
+    const st = mode === 'source' ? masterSourceStats : masterResultStats;
+    el('mstMeta-' + mode).textContent = st ? masterDb(st.lufs) + ' LUFS' : '';
+  }
   masterTimeUI();
 }
 
 function masterTimeUI() {
   const t = masterPosition();
   document.getElementById('masterCurTime').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  const pct = masterSourceBuffer ? Math.min(100, 100 * t / masterSourceBuffer.duration) : 0;
+  document.querySelectorAll('.mst-head').forEach(h => { h.style.left = pct + '%'; });
 }
 
 function masterPause() {
@@ -6539,15 +6582,22 @@ function masterPlay(mode, offset) {
 
 function masterSwitch(mode) {
   masterCurrentMode = mode;
-  document.getElementById('masterCmpBtn').textContent = mode === 'result' ? '🟡 Masterizado' : '⚪ Original';
   if (masterIsPlaying) masterPlay(mode, masterPosition());
   else masterPlayerUI();
 }
 
-function masterTogglePlay() {
+/** Botón de cada versión: pausa si es la que suena; si no, cambia a ella en el mismo punto. */
+function masterPlayVersion(mode) {
+  if (mode === 'result' ? !masterResultBuffer : !masterSourceBuffer) return;
+  if (masterIsPlaying && masterCurrentMode === mode) masterPause();
+  else masterPlay(mode, masterPosition());
+}
+
+/** Tocar la onda: escuchar esa versión desde ese punto. */
+function masterSeek(mode, e) {
   if (!masterSourceBuffer) return;
-  if (masterIsPlaying) masterPause();
-  else masterPlay(masterCurrentMode, masterOffset);
+  const box = e.currentTarget.getBoundingClientRect();
+  masterPlay(mode, (e.clientX - box.left) / box.width * masterSourceBuffer.duration);
 }
 
 function masterToggleModule(name, sw) {
@@ -6742,7 +6792,6 @@ function masterShowResult(result) {
   masterResultBuffer = result && result.buffer;
   masterResultStats = result && result.after;
   el('masterResultWrap').style.display = result ? '' : 'none';
-  el('masterCmpBtn').style.display = result ? '' : 'none';
   el('masterMatchWrap').style.display = result ? 'flex' : 'none';
   if (!el('masterBtn').disabled) masterBtnLabel();
   if (result) {
@@ -6753,9 +6802,9 @@ function masterShowResult(result) {
     el('mr-dr').textContent = after.lra.toFixed(1) + ' LU';
     el('mr-gain').textContent = (change >= 0 ? '+' : '') + change.toFixed(1) + ' dB';
     el('masterReport').textContent = result.text;
-    masterDrawWaveform(result.buffer, 'masterResultWave');
   }
   masterSwitch(result ? 'result' : 'source');
+  if (result) masterDrawWaveform(result.buffer, 'masterResultWave'); // ya visible: se dibuja a su ancho real
 }
 
 function masterBtnLabel() {
@@ -6793,17 +6842,6 @@ async function runMastering() {
     btn.disabled = false;
     masterBtnLabel();
   }
-}
-
-function masterPlayResult() {
-  if (!masterResultBuffer) return;
-  if (masterIsPlaying && masterCurrentMode === 'result') { masterPause(); return; }
-  masterSwitch('result');
-  if (!masterIsPlaying) masterPlay('result', masterOffset);
-}
-
-function masterCompare() {
-  masterSwitch(masterCurrentMode === 'source' ? 'result' : 'source');
 }
 
 async function masterDownload(fmt) {
