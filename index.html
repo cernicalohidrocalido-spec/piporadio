@@ -657,6 +657,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   <div class="nav-sec">Cuenta</div>
   <div class="nav-item" onclick="nav('settings')"><i class="fas fa-gear"></i> <span>Ajustes & API</span></div>
 
+  <button class="nav-item theme-btn" id="cloudBtn" style="display:none"></button>
   <button class="nav-item theme-btn" onclick="toggleTheme()"><i class="fas fa-circle-half-stroke"></i> <span id="themeLbl">Fondo oscuro</span></button>
 
   <div class="nav-sec" style="margin-top:10px">Mis canciones</div>
@@ -1834,6 +1835,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   </div>
   <div style="max-width:680px">
 
+    <div class="card" id="cloudCard" style="margin-bottom:14px"></div>
+
     <!-- API STATUS DASHBOARD -->
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:18px" id="apiStatusGrid">
       <div class="api-status-card" id="status-anthropic" onclick="nav('settings');document.getElementById('anthropicKey').focus()">
@@ -2251,6 +2254,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="remix.js"></script>
 <script src="editor.js"></script>
 <script src="karaoke.js"></script>
+<script src="cloud.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════
@@ -2371,7 +2375,8 @@ function songRecord(s){
 
 const isKept = song => S.songs.includes(song) || S.trash.includes(song);
 // Guarda los datos y el audio. Devuelve 'ok', 'lleno', 'sin-audio' o 'error'.
-async function saveDB(song){
+async function saveDB(song){ const res = await saveLocal(song); cloudTouch(); return res; }
+async function saveLocal(song){
   const isFull = e => e?.name === 'QuotaExceededError';
   saveLS();
   try{
@@ -2418,6 +2423,7 @@ async function loadSongAudio(song){
     try{ blob = (await idbRun(audioDB,'audio','readonly',st=>st.get(song.id)))?.blob; }
     catch(e){ console.warn('No se pudo leer el audio:', e); }
   }
+  if(!blob) blob = await cloudAudio(song.id);
   if(!blob) return false;
   try{ song.buffer = await getCtx().decodeAudioData(await blob.arrayBuffer()); }
   catch(e){ song.blobUrl = URL.createObjectURL(blob); } // lo intenta el reproductor nativo
@@ -3208,6 +3214,8 @@ async function playSong(idx){
     playBuffer(song.buffer);
   } else if(song.blobUrl || song.audioUrl) {
     playExternalUrl(song.blobUrl || song.audioUrl);
+  } else if(cloudHas(song.id,'audio')) {
+    return; // no se pudo traer de la nube; ya se avisó
   } else {
     // Canción guardada sin audio (versiones anteriores): se sintetiza algo parecido
     toast('ℹ️ "'+song.name+'" no tiene audio guardado: suena una versión aproximada');
@@ -4388,7 +4396,7 @@ function renderGrid(id, songs){
           <span class="sgenre">${s.genre||'Pop'}</span>
           <span>${s.bpm?s.bpm+' BPM':'—'}</span>
           ${s.lyrics?'<span class="slyr">♪ letra</span>':''}
-          ${audioListReady&&!audioSizes.has(s.id)?'<span class="snoaudio" title="El audio de esta canción no está guardado en este navegador">⚠ sin audio</span>':''}
+          ${audioListReady&&!audioSizes.has(s.id)&&!cloudHas(s.id,'audio')?'<span class="snoaudio" title="El audio de esta canción no está guardado en este navegador">⚠ sin audio</span>':''}
         </div>
         <div class="sact">
           <button class="btn" onclick="event.stopPropagation();saveSong(${i})" title="Guardar">
@@ -4415,7 +4423,8 @@ function saveSong(idx){
 function deleteSong(idx){ if(S.songs[idx]) trashSong(S.songs[idx].id); }
 
 function clearLib(){
-  if(!confirm('¿Eliminar para siempre todas las canciones, también las de la papelera?')) return;
+  if(!confirm('¿Eliminar para siempre todas las canciones, también las de la papelera'+(cloud.on?' y las de la nube':'')+'?')) return;
+  cloudRemove([...S.songs,...S.trash].map(s=>s.id));
   stopPlayback(); updatePP(); S.currentIdx=-1; S.buffer=null;
   S.songs=[]; S.trash=[];
   if(db){const tx=db.transaction('songs','readwrite');tx.objectStore('songs').clear();}

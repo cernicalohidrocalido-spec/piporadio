@@ -38,9 +38,14 @@ Después de crearlas o cambiarlas hay que volver a publicar (**Redeploy**). Camb
 
 ---
 
-## ☁️ Almacén para covers de canciones subidas
+## ☁️ Nube: tus proyectos en cualquier computadora
 
-Suno baja la canción original desde una dirección pública. Las hechas en PipoRadio usan el enlace de Suno mientras dura; para las demás se sube una copia temporal a Vercel Blob, que se borra al terminar y caduca en un día. Se activa una vez en **Vercel → Storage → Create Storage → Blob → Public**, marcando **Add a read-write token env var to this connection**, y después **Redeploy**.
+Con un almacén **privado** de Vercel Blob, las canciones y los karaokes se guardan solos y aparecen en cualquier computadora donde entres con tu usuario y contraseña (`cloud.js`, `api/cloud.js`). Se activa una vez en **Vercel → Storage → Create Storage → Blob → Private**, conectado al proyecto, y después **Redeploy**. El mismo almacén sirve para la copia temporal que necesitan los covers de canciones subidas.
+
+- Los audios WAV y FLAC van en MP3 de 256 kbps; el original se queda en el navegador donde se creó.
+- Las claves de Suno, ElevenLabs y Anthropic no se suben.
+- Si cambias la letra o el karaoke en dos computadoras a la vez, se conservan las dos versiones.
+- La app se detiene en 900 MB y 1700 escrituras al mes, antes del [límite gratis](https://vercel.com/docs/vercel-blob/usage-and-pricing).
 
 ---
 

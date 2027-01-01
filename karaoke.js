@@ -278,8 +278,11 @@ const karReady = new Promise(done => {
     q.onerror = () => done();
   } catch (e) { done(); }
 });
-async function karGet(key) { await karReady; return karDB ? idbRun(karDB, 'cosas', 'readonly', st => st.get(key)).catch(() => null) : null; }
-async function karPut(key, value) {
+// La nube (cloud.js) trae aquí lo que falte y se entera de lo que cambia.
+async function karGet(key) { await cloudFetch(key); return karRead(key); }
+async function karRead(key) { await karReady; return karDB ? idbRun(karDB, 'cosas', 'readonly', st => st.get(key)).catch(() => null) : null; }
+async function karPut(key, value) { const ok = await karStore(key, value); if (ok) cloudDirty(key); return ok; }
+async function karStore(key, value) {
   await karReady;
   try { if (!karDB) throw new Error('sin base de datos'); await idbRun(karDB, 'cosas', 'readwrite', st => value ? st.put(value, key) : st.delete(key)); return true; }
   catch (e) { console.warn('Karaoke sin guardar:', e); return false; }
@@ -367,7 +370,7 @@ async function karHistoryNow() {
   const list = S.songs.filter(s => s.karaoke).sort((a, b) => (b.karaoke.at || 0) - (a.karaoke.at || 0));
   $('karHist').hidden = !list.length; $('karHistN').textContent = list.length;
   const html = list.map(s => {
-    const k = s.karaoke, has = x => keys.has(s.id + '/' + x), open = kar?.song === s;
+    const k = s.karaoke, has = x => keys.has(s.id + '/' + x) || cloudHas(s.id, x), open = kar?.song === s;
     const when = k.at ? dayName({ createdAt: k.at }) + ', ' + new Date(k.at).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }) : '';
     const parts = [has('pistas') ? 'pista' : '', has('coros') ? 'segundas voces' : '', k.lines?.length ? 'letra sincronizada' : k.lyrics ? 'letra sin sincronizar' : '', k.made ? 'video creado' : ''].filter(Boolean).join(', ');
     return `<div class="kar-hist${open ? ' on' : ''}" data-id="${s.id}"><div><b>${esc(k.title || s.name)}</b><small>${esc([when, parts].filter(Boolean).join(' · '))}</small></div>
@@ -880,7 +883,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <div class="kar-h kar-top"><label class="lbl" for="karSong">Canción con voz</label><span id="karSongState"></span></div>
   <div class="kar-pick"><select class="inp" id="karSong"></select><label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> Subir canción o ZIP<input type="file" id="karUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label></div>
   <details class="card kar-card" id="karHist" open hidden><summary>Mis karaokes <span id="karHistN"></span></summary><div id="karHistList"></div>
-    <div class="opt-note">Se guardan solos en este navegador. «Copia» descarga un ZIP con todo, para recuperarlo o abrirlo en otra computadora.</div></details>
+    <div class="opt-note"><span id="karCloud">Se guardan solos en este navegador.</span> «Copia» descarga un ZIP con todo, para guardarlo donde quieras.</div></details>
   <div class="empty" id="karEmpty"><i class="fas fa-closed-captioning"></i><p>Sube el ZIP que te da Suno al separar la voz. Ya trae todo el audio y solo faltará la letra.<br>También puedes subir la canción con voz, y después la pista sin voz.</p></div>
   <div class="kar-grid" id="karWork" hidden>
     <div>
