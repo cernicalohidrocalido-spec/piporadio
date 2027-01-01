@@ -11,7 +11,11 @@
 const ELEVEN = 'https://api.elevenlabs.io';
 const VOICE_MODEL = 'eleven_voice_changer_v2';
 const VOICE_USD_MIN = 0.12;  // cambiador de voz por API, https://elevenlabs.io/pricing/api
-const VOICE_MAX_SEC = 285;   // ElevenLabs acepta 5 minutos por envío
+// La voz se envía en partes cortas: una canción entera en un solo envío tardaba más
+// de 5 minutos sin dar señales, y si fallaba se perdía todo lo cobrado.
+const VOICE_PART_SEC = 30;
+const VOICE_AT_ONCE = 3;
+let voiceTimeout = { part: 180e3, split: 420e3 }; // milisegundos
 const isMyVoice = v => v.category !== 'premade';
 
 // ════════════════════════════════════════════
@@ -23,6 +27,7 @@ function elevenError(status, text) {
   const all = (code + ' ' + msg).toLowerCase();
   const err = m => Object.assign(new Error(m), { status, all });
   if (/quota|credit/.test(all)) return err('No te quedan créditos en ElevenLabs, o la clave llegó a su límite de créditos');
+  if (/copyright/.test(all)) return err('ElevenLabs cree que esta canción tiene derechos de autor y no quiere cambiar la voz');
   if (/permission/.test(all)) {
     const p = all.match(/speech_to_speech|music_generation|voices_read|create_instant_voice_clone|voices_write/)?.[0];
     const name = { speech_to_speech: 'Voice Changer', music_generation: 'Música', voices_read: 'Voces (lectura)', voices_write: 'Voces (escritura)', create_instant_voice_clone: 'crear clones de voz' }[p];
@@ -32,21 +37,30 @@ function elevenError(status, text) {
   if (status === 429) return err('ElevenLabs está ocupado. Prueba en un minuto');
   return err('ElevenLabs respondió con un error ' + status + (msg ? ': ' + msg.slice(0, 160) : ''));
 }
-async function elevenCall(path, body) {
+async function elevenCall(path, body, { timeout = 60e3, signal } = {}) {
   const key = getAPIKey('eleven');
   if (!key) throw new Error('Falta tu clave de ElevenLabs. Pégala en Ajustes');
   for (let i = 0; ; i++) {
-    let res;
-    try { res = await fetch(ELEVEN + path, { method: body ? 'POST' : 'GET', headers: { 'xi-api-key': key }, body }); }
-    catch (e) { throw new Error('No se pudo conectar con ElevenLabs. Revisa tu conexión'); }
-    if (res.ok) return res;
-    if (res.status === 429 && i < 2) { await sleep(5000 * (i + 1)); continue; } // solo se repite lo que no se cobró
-    throw elevenError(res.status, await res.text().catch(() => ''));
+    signal?.throwIfAborted();
+    const ctl = new AbortController(), stop = () => ctl.abort(), timer = setTimeout(stop, timeout);
+    signal?.addEventListener('abort', stop);
+    let res, text;
+    try {
+      res = await fetch(ELEVEN + path, { method: body ? 'POST' : 'GET', headers: { 'xi-api-key': key }, body, signal: ctl.signal });
+      if (res.ok) return new Response(await res.blob()); // el límite de tiempo incluye la descarga
+      text = await res.text();
+    } catch (e) {
+      signal?.throwIfAborted();
+      throw Object.assign(new Error(ctl.signal.aborted ? 'ElevenLabs tardó demasiado en responder' : 'Se cortó la conexión con ElevenLabs. Revisa tu internet'), { retry: true });
+    } finally { clearTimeout(timer); signal?.removeEventListener('abort', stop); }
+    const e = elevenError(res.status, text);
+    if (res.status === 429 && i < 4 && !/quota|credit/.test(e.all)) { await sleep(4000 * (i + 1)); continue; }
+    throw Object.assign(e, { retry: res.status >= 500 });
   }
 }
 // MP3 a 192 kbps pide plan Creator; con planes menores se baja a 128.
-async function elevenAudio(path, form) {
-  const go = q => elevenCall(path + '?output_format=mp3_44100_' + q, form);
+async function elevenAudio(path, form, opts) {
+  const go = q => elevenCall(path + '?output_format=mp3_44100_' + q, form, opts);
   try { return await go(192); }
   catch (e) { if (e.status < 500 && /output_format|192|tier|subscription/.test(e.all || '')) return go(128); throw e; }
 }
@@ -84,25 +98,31 @@ function envelope(x, sr) {
   for (let i = 0; i < out.length; i++) { let s = 0; for (let j = i * hop; j < (i + 1) * hop; j++) s += x[j] * x[j]; out[i] = Math.sqrt(s / hop); }
   return out;
 }
-// Trozos [inicio, fin) que se envían: sin el silencio de los extremos, que también
-// se cobra, y cortados en el punto más callado si no caben en un solo envío.
-function vocalSpans(env, maxSec = VOICE_MAX_SEC) {
-  const R = 200, top = env.reduce((a, b) => Math.max(a, b), 0);
+// Partes [inicio, fin) que se envían, en segundos: sin los silencios largos, que también
+// se cobran, y cortadas en el punto más callado para que no se note la unión.
+function vocalSpans(env, maxSec = VOICE_PART_SEC) {
+  const R = 200, top = env.reduce((a, b) => Math.max(a, b), 0), gate = top * 0.03, pad = R / 2, gap = 4 * R;
   if (top < 0.005) return [];
-  let a = 0, b = env.length;
-  while (env[a] < top * 0.03) a++;
-  while (env[b - 1] < top * 0.03) b--;
-  a = Math.max(0, a - R / 2); b = Math.min(env.length, b + R / 2);
-  const spans = [], max = maxSec * R, win = 40; // ventana de 0,2 s
-  while (b - a > max) {
-    let cut = a + max, low = Infinity;
-    for (let i = a + Math.floor(max * 0.7); i + win <= a + max; i += 10) {
-      let s = 0; for (let j = i; j < i + win; j++) s += env[j];
-      if (s <= low) { low = s; cut = i + win / 2; }
-    }
-    spans.push([a / R, cut / R]); a = cut;
+  const sung = [];
+  for (let i = 0; i < env.length; i++) {
+    if (env[i] < gate) continue;
+    const last = sung[sung.length - 1];
+    if (last && i - last[1] < gap) last[1] = i + 1; else sung.push([i, i + 1]);
   }
-  spans.push([a / R, b / R]);
+  const spans = [], max = maxSec * R, win = 40; // ventana de 0,2 s
+  for (let [a, b] of sung) {
+    a = Math.max(0, a - pad); b = Math.min(env.length, Math.max(b + pad, a + 3 * R)); // nada de menos de 3 s
+    while (b - a > max) {
+      let cut = a + max, low = Infinity;
+      const end = Math.min(a + max, b - 3 * R);
+      for (let i = a + Math.floor(max * 0.5); i + win <= end; i += 10) {
+        let s = 0; for (let j = i; j < i + win; j++) s += env[j];
+        if (s <= low) { low = s; cut = i + win / 2; }
+      }
+      spans.push([a / R, cut / R]); a = cut;
+    }
+    spans.push([a / R, b / R]);
+  }
   return spans;
 }
 // Cuánto se retrasó la voz nueva respecto a la original, en segundos (máx. 0,25).
@@ -126,34 +146,93 @@ function sungLevel(env) {
 }
 const decode = async blob => getCtx().decodeAudioData(await blob.arrayBuffer());
 
-async function splitSong(file, say) {
-  say('Separando la voz de la música…');
-  const form = new FormData(); form.append('file', file, file.name);
-  form.append('stem_variation_id', 'two_stems_v1');
-  const files = await unzip(await (await elevenAudio('/v1/music/stem-separation', form)).arrayBuffer());
+// ── Lo que ElevenLabs ya cobró ──
+// Se guarda al recibirlo, para seguir donde se quedó tras un fallo o una recarga.
+// Solo se conserva la última canción. Claves: «id/pistas» e «id/voz/octava/parte».
+const workMem = new Map();
+let workDB = null;
+const workReady = new Promise(done => {
+  try {
+    const q = indexedDB.open('PipoRadioVoz', 1);
+    q.onupgradeneeded = e => e.target.result.createObjectStore('partes');
+    q.onsuccess = e => { workDB = e.target.result; done(); };
+    q.onerror = () => done();
+  } catch (e) { done(); }
+});
+async function workGet(key) {
+  if (workMem.has(key)) return workMem.get(key);
+  await workReady;
+  return workDB ? idbRun(workDB, 'partes', 'readonly', st => st.get(key)).catch(() => null) : null;
+}
+async function workPut(key, value) {
+  workMem.set(key, value); await workReady;
+  if (workDB) await idbRun(workDB, 'partes', 'readwrite', st => st.put(value, key)).catch(e => console.warn('No se pudo guardar el avance:', e));
+}
+async function workKeep(id) {
+  const old = k => !String(k).startsWith(id + '/');
+  for (const k of [...workMem.keys()]) if (old(k)) workMem.delete(k);
+  await workReady; if (!workDB) return;
+  const keys = await idbRun(workDB, 'partes', 'readonly', st => st.getAllKeys()).catch(() => []);
+  for (const k of keys.filter(old)) await idbRun(workDB, 'partes', 'readwrite', st => st.delete(k)).catch(() => {});
+}
+
+async function splitSong(song, say, signal) {
+  const key = song.id + '/pistas';
+  let files = await workGet(key);
+  if (!files) {
+    const file = await songFile(song); if (!file) return null;
+    say('Paso 1 de 3: separando la voz de la música');
+    const form = new FormData(); form.append('file', file, file.name);
+    form.append('stem_variation_id', 'two_stems_v1');
+    const zip = await elevenAudio('/v1/music/stem-separation', form, { timeout: voiceTimeout.split, signal });
+    files = (await unzip(await zip.arrayBuffer())).map(f => ({ name: f.name, blob: new Blob([f.data]) }));
+    await workKeep(song.id);
+    await workPut(key, files);
+  }
   const voc = files.filter(f => isVocalStem(f.name)), rest = files.filter(f => !isVocalStem(f.name));
   if (voc.length !== 1 || !rest.length) throw new Error('No reconozco las pistas que devolvió ElevenLabs: ' + files.map(f => f.name).join(', '));
-  const [vocal, ...inst] = await Promise.all([...voc, ...rest].map(f => getCtx().decodeAudioData(f.data)));
+  const [vocal, ...inst] = await Promise.all([...voc, ...rest].map(f => decode(f.blob)));
   return { vocal, inst };
 }
+async function convertPart(x, sr, voiceId, octave, signal) {
+  const piece = getCtx().createBuffer(1, x.length, sr); piece.copyToChannel(x, 0);
+  // En MP3 a 320 pesa menos de la mitad y sube antes.
+  const audio = await masterJob('mp3', piece).then(p => new File(p, 'voz.mp3', { type: 'audio/mpeg' }))
+    .catch(async () => new File([await bufferToWAV(piece)], 'voz.wav', { type: 'audio/wav' }));
+  const form = new FormData();
+  form.append('audio', audio);
+  form.append('model_id', VOICE_MODEL);
+  form.append('voice_changer_mode', 'singing');
+  form.append('seed', '7'); // la misma en todas, para que las partes se parezcan
+  if (octave) form.append('pitch_shift_semitones', String(octave));
+  for (let i = 0; ; i++) {
+    try { return await (await elevenAudio('/v1/speech-to-speech/' + encodeURIComponent(voiceId), form, { timeout: voiceTimeout.part, signal })).blob(); }
+    catch (e) { if (!e.retry || i) throw e; }
+  }
+}
 // Devuelve la voz nueva en piezas: { buffer, at (s), skip (s), gain }.
-async function convertVocal(vocal, voiceId, octave, say) {
+async function convertVocal(id, vocal, voiceId, octave, say, signal) {
   const sr = vocal.sampleRate, mono = toMono(vocal), spans = vocalSpans(envelope(mono, sr)), parts = [];
   if (!spans.length) throw new Error('Esta canción no tiene voz que cambiar');
-  for (const [i, [a, b]] of spans.entries()) {
-    say('Cantando con tu voz' + (spans.length > 1 ? ' (' + (i + 1) + ' de ' + spans.length + ')' : '') + '…');
-    const x = mono.subarray(Math.round(a * sr), Math.round(b * sr));
-    const piece = getCtx().createBuffer(1, x.length, sr); piece.copyToChannel(x, 0);
-    const form = new FormData();
-    form.append('audio', await bufferToWAV(piece), 'voz.wav');
-    form.append('model_id', VOICE_MODEL);
-    form.append('voice_changer_mode', 'singing');
-    if (octave) form.append('pitch_shift_semitones', String(octave));
-    const buffer = await decode(await (await elevenAudio('/v1/speech-to-speech/' + encodeURIComponent(voiceId), form)).blob());
-    const eo = envelope(x, sr), ec = envelope(toMono(buffer), sr), lag = findLag(eo, ec);
-    if (Math.abs(buffer.duration - x.length / sr) > 0.5) console.warn('La voz nueva no dura lo mismo:', buffer.duration, x.length / sr);
-    parts.push({ buffer, at: a + Math.max(0, -lag), skip: Math.max(0, lag), gain: Math.min(4, Math.max(0.25, sungLevel(eo) / (sungLevel(ec) || 1))) });
-  }
+  let next = 0, ready = 0, failed = null;
+  const tell = () => say('Paso 2 de 3: cantando con tu voz, ' + ready + ' de ' + spans.length + ' partes');
+  const worker = async () => {
+    while (next < spans.length && !failed) {
+      const i = next++, [a, b] = spans[i], key = [id, voiceId, octave, a.toFixed(2) + '-' + b.toFixed(2)].join('/');
+      try {
+        const x = mono.slice(Math.round(a * sr), Math.round(b * sr));
+        let blob = await workGet(key);
+        if (!blob) { blob = await convertPart(x, sr, voiceId, octave, signal); await workPut(key, blob); }
+        const buffer = await decode(blob), eo = envelope(x, sr), ec = envelope(toMono(buffer), sr), lag = findLag(eo, ec);
+        if (Math.abs(buffer.duration - x.length / sr) > 0.5) console.warn('La voz nueva no dura lo mismo:', buffer.duration, x.length / sr);
+        parts[i] = { buffer, at: a + Math.max(0, -lag), skip: Math.max(0, lag), gain: Math.min(4, Math.max(0.25, sungLevel(eo) / (sungLevel(ec) || 1))) };
+        ready++; tell();
+      } catch (e) { failed = failed || e; }
+    }
+  };
+  tell();
+  await Promise.all(Array.from({ length: VOICE_AT_ONCE }, worker)); // tras un fallo, las que ya iban terminan y se guardan
+  if (failed) throw Object.assign(failed, { saved: ready, total: spans.length });
   return parts;
 }
 async function mixVoice(inst, parts, volume) {
@@ -161,9 +240,14 @@ async function mixVoice(inst, parts, volume) {
   const add = (buffer, gain, at = 0, skip = 0) => {
     const s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = buffer; g.gain.value = gain; s.connect(g).connect(ctx.destination); s.start(at, skip);
+    return g.gain;
   };
   inst.forEach(b => add(b, 1));
-  parts.forEach(p => add(p.buffer, p.gain * volume, p.at, p.skip));
+  parts.forEach(p => {
+    const g = add(p.buffer, p.gain * volume, p.at, p.skip), v = p.gain * volume, end = p.at + p.buffer.duration - p.skip;
+    g.setValueAtTime(0, p.at); g.linearRampToValueAtTime(v, p.at + 0.01); // sin chasquidos en las uniones
+    g.setValueAtTime(v, Math.max(p.at + 0.01, end - 0.01)); g.linearRampToValueAtTime(0, end);
+  });
   const out = await ctx.startRendering();
   let peak = 0;
   for (const c of [0, 1]) for (const v of out.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
@@ -176,24 +260,24 @@ async function mixVoice(inst, parts, volume) {
 // ════════════════════════════════════════════
 const myVoice = () => store.get('pr_voice', null);
 const voiceCost = s => '$' + (VOICE_USD_MIN * (s.duration || 180) / 60).toFixed(2);
-// Lo último que se pagó, para cambiar el volumen o de voz sin volver a pagar lo ya hecho.
-let voiceCache = null;
-
 async function singWithMyVoice(song, { volume = 1, octave = 0 } = {}) {
   const voice = myVoice();
   if (S.singing) { toast('⏳ Espera a que termine «' + S.singing.name + '»'); return; }
   if (!getAPIKey('eleven') || !voice) { toast('🎤 Elige primero la voz con la que quieres cantar'); nav('voiceseed'); return; }
-  const say = text => { S.singing = { name: song.name + ' (mi voz)', text }; renderStudio(); };
-  say('Preparando la canción…');
+  const ctl = new AbortController(), t0 = Date.now();
+  let step = 'Preparando la canción';
+  const show = () => { // solo cambia el texto: redibujar la lista cada segundo estorbaría
+    S.singing = { name: song.name + ' (mi voz)', text: step + ' · ' + fmtT((Date.now() - t0) / 1000), ctl };
+    if ($('singState')) $('singState').textContent = S.singing.text;
+  };
+  const say = text => { step = text; show(); };
+  show(); renderStudio();
+  const clock = setInterval(show, 1000);
   try {
-    if (voiceCache?.id !== song.id) {
-      const file = await songFile(song); if (!file) return;
-      voiceCache = { id: song.id, takes: {}, ...await splitSong(file, say) };
-    }
-    const c = voiceCache, take = voice.id + octave;
-    c.takes[take] = c.takes[take] || await convertVocal(c.vocal, voice.id, octave, say);
-    say('Mezclando…');
-    const buffer = await mixVoice(c.inst, c.takes[take], volume);
+    const split = await splitSong(song, say, ctl.signal); if (!split) return;
+    const parts = await convertVocal(song.id, split.vocal, voice.id, octave, say, ctl.signal);
+    say('Paso 3 de 3: mezclando');
+    const buffer = await mixVoice(split.inst, parts, volume);
     const { audioUrl, blobUrl, audioBlob, stems, stemBuffers, vote, trashed, approx, sunoClipId, ...rest } = song;
     const fresh = { ...rest, id: Date.now(), name: song.name + ' (mi voz)', createdAt: new Date().toISOString(), buffer,
       duration: Math.round(buffer.duration), voiceOf: voice.name,
@@ -202,10 +286,12 @@ async function singWithMyVoice(song, { volume = 1, octave = 0 } = {}) {
     addSong(fresh);
     await saveAndTell(fresh, '🎤 «' + fresh.name + '» está lista');
   } catch (e) {
-    console.error('Cantar con mi voz:', e);
-    toast('⚠️ ' + e.message, 9000);
-  } finally { S.singing = null; renderStudio(); }
+    const kept = workMem.has(song.id + '/pistas') ? '. Lo que ya se hizo quedó guardado: pulsa otra vez «Cantar con mi voz» para seguir sin volver a pagarlo' : '';
+    if (ctl.signal.aborted) toast('Cancelado' + kept, 9000);
+    else { console.error('Cantar con mi voz:', e); toast('⚠️ ' + e.message + (e.total ? ' (' + e.saved + ' de ' + e.total + ' partes listas)' : '') + kept, 15000); }
+  } finally { clearInterval(clock); S.singing = null; renderStudio(); }
 }
+function cancelSing() { S.singing?.ctl.abort(); }
 
 function openSing(song) {
   if (song.instrumental) { toast('🎸 «' + song.name + '» es instrumental: no hay voz que cambiar'); return; }
@@ -214,10 +300,10 @@ function openSing(song) {
   $('singModal')._song = song;
   $('singName').textContent = song.name;
   $('singVoice').textContent = v.name;
-  const paid = voiceCache?.id === song.id;
-  $('singCost').textContent = paid
-    ? 'La voz ya está separada. Si solo cambias el volumen, no se gasta nada más.'
-    : 'Cambiar la voz cuesta hasta ' + voiceCost(song) + ' de tu saldo de ElevenLabs. Separar la voz de la música se cobra aparte.';
+  $('singCost').textContent = 'Cambiar la voz cuesta hasta ' + voiceCost(song) + ' de tu saldo de ElevenLabs. Separar la voz de la música se cobra aparte.';
+  workGet(song.id + '/pistas').then(done => {
+    if (done && $('singModal')._song === song) $('singCost').textContent = 'La voz ya está separada. Solo se cobran las partes que falten con esta voz y altura; cambiar el volumen no cuesta.';
+  });
   $('singModal').classList.add('on');
   $('singGo').focus();
 }
@@ -405,4 +491,5 @@ document.addEventListener('DOMContentLoaded', () => {
   $('singGo').addEventListener('click', () => { close(); singWithMyVoice($('singModal')._song, { volume: $('singVol').value / 100, octave: +$('singOct').value }); });
   renderVoices();
   loadVoices(true);
+  addEventListener('beforeunload', e => { if (S.singing) e.preventDefault(); });
 });
