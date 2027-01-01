@@ -46,6 +46,11 @@ test('pasan las llamadas que usa la app', async () => {
     ['POST', 'udio', '/api/v2/generate', 'udioapi.pro', '{"title":"Canción"}'],
     ['GET', 'udio', '/api/feed?workId=abc-123', 'udioapi.pro'],
     ['GET', 'udio', '/api/v2/credits', 'udioapi.pro'],
+    ['POST', 'udio', '/api/v2/extend', 'udioapi.pro', '{}'],
+    ['POST', 'udio', '/api/v2/replace-section', 'udioapi.pro', '{}'],
+    ['POST', 'udio', '/api/v2/upload-cover/generate', 'udioapi.pro', '{}'],
+    ['GET', 'udio', '/api/v2/upload-cover/status?task_id=abc', 'udioapi.pro'],
+    ['GET', 'udio', '/api/v2/feed?workId=abc-123', 'udioapi.pro'],
     ['GET', 'udio', '/api/query-credits', 'udioapi.pro'],
     ['POST', 'anthropic', '/v1/messages', 'api.anthropic.com', '{"max_tokens":10}'],
   ];

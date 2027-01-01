@@ -213,3 +213,38 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .vc-check{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--txt2);cursor:pointer}
 .vc-check input{margin-top:3px;flex-shrink:0}
 @media (prefers-reduced-motion:reduce){.vc-dot{animation:none}}
+
+/* ── Cover ── */
+#cvBar{background:var(--accent-soft);border-radius:14px;padding:12px 14px 6px;margin-bottom:10px}
+#cvBar[hidden],.covering .st-tabs,.covering #stMode,.covering .opt:has(#songDur),.covering #optLyricNote{display:none!important}
+#cvBar .vc-av{background:var(--bg1)}
+.cv-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.cv-t{flex:1;min-width:0}
+.cv-t small{display:block;font-size:12.5px;color:var(--txt2)}
+.cv-t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cvBar .opt-note{color:var(--txt)}
+.covering .lyrics-ta{min-height:300px}
+
+/* ── Ventana de la onda ── */
+.modal.ed{max-width:640px;width:94%;max-height:calc(100dvh - 24px);overflow-y:auto}
+.ed [data-for]{display:none}
+[data-mode=edit] [data-for=edit],[data-mode=replace] [data-for=replace],[data-mode=extend] [data-for=extend]{display:block}
+[data-mode=edit] .ed-send,[data-mode=extend] .ed-sel{display:none!important}
+.ed-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+#edName{font-size:13.5px;color:var(--txt2)}
+#edWave{display:block;width:100%;height:112px;background:var(--bg3);border-radius:12px;cursor:text;touch-action:pan-y}
+.ed-row{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:10px 0;font-size:13.5px;color:var(--txt2)}
+.ed-row label{display:flex;align-items:center;gap:8px;font-weight:600}
+.ed-row .inp{width:84px;text-align:center}
+.ed-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ed-tools .btn{flex:1;justify-content:center;white-space:nowrap}
+.ed-tools .vc-check{flex:1;align-self:center}
+.ed .btn:disabled,.ed .btn-pri:disabled{opacity:.45;cursor:not-allowed}
+.ed .opt{background:var(--bg3)}
+.ed .lbl{display:block;margin:12px 0 6px}
+.ed-more{margin-top:12px;font-size:13.5px}
+.ed-more summary{cursor:pointer;color:var(--txt2);font-weight:600;margin-bottom:8px}
+.ed-foot{display:flex;gap:8px;margin-top:6px}
+.ed-foot .btn-pri{flex:1;justify-content:center}
+.ed-foot small{font-size:12px;font-weight:600;opacity:.75}
+.ed-send{margin-top:12px}

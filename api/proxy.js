@@ -7,7 +7,12 @@ const SERVICES = {
     base: 'https://udioapi.pro',
     routes: {
       '/api/v2/generate':   { method: 'POST', params: [] },
+      '/api/v2/extend':     { method: 'POST', params: [] },
+      '/api/v2/replace-section':       { method: 'POST', params: [] },
+      '/api/v2/upload-cover/generate': { method: 'POST', params: [] },
+      '/api/v2/upload-cover/status':   { method: 'GET',  params: ['task_id'] },
       '/api/feed':          { method: 'GET',  params: ['workId'] },
+      '/api/v2/feed':       { method: 'GET',  params: ['workId'] },
       '/api/v2/credits':    { method: 'GET',  params: [] },
       '/api/query-credits': { method: 'GET',  params: [] },
     },
@@ -127,3 +132,4 @@ module.exports = function handler(req, res) {
     upstream.end();
   });
 };
+module.exports.isSameSite = isSameSite;

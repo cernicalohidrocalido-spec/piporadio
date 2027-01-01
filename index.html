@@ -2181,6 +2181,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="studio.js"></script>
 <script src="suno-audio.js"></script>
 <script src="voice.js"></script>
+<script src="remix.js"></script>
+<script src="editor.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════
@@ -5076,6 +5078,7 @@ function nav(p){
 async function generateSong() {
   const btn = document.getElementById('genBtn');
   if (btn && btn.disabled) return;
+  if (S.cover) return createCover();
   const useSuno = sunoOn();
   const form = createForm();
   if (useSuno && !form.prompt && !form.lyrics && !form.orchKnown) { toast('✍️ Describe tu canción o elige una plantilla'); return; }
@@ -6060,7 +6063,6 @@ async function generateWithSuno(form, base) {
   const songTitle = form.name;
   const model     = document.getElementById('sunoModel')?.value || 'chirp-v6-1';
   const sunoStyle = buildSunoPrompt(form);
-  const buildUrl  = sunoUrl;
 
   addLog('🎵 Enviando a Suno (' + model + ') via udioapi.pro...');
   addLog('🎼 ' + sunoStyle.substring(0, 80) + '...');
@@ -6068,35 +6070,8 @@ async function generateWithSuno(form, base) {
   const body = sunoBody(form, model, sunoStyle);
   addLog(body.prompt ? '📝 Con letra (' + body.prompt.length + ' caracteres)' : '💡 Modo inspiración...');
 
-  // ── Step 1: Submit generation ──
   addLog('📡 Enviando petición...');
-  const genRes = await fetch(buildUrl('/api/v2/generate'), {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-
-  const genText = await genRes.text();
-  addLog('📥 HTTP ' + genRes.status + ': ' + genText.substring(0, 120));
-
-  if (!genRes.ok) {
-    if (genRes.status === 402) throw new Error('SIN_CREDITOS');
-    if (genRes.status === 401) throw new Error('API key inválida — ve a Ajustes & API');
-    throw new Error('Error ' + genRes.status + ': ' + genText.substring(0, 100));
-  }
-
-  let genData;
-  try { genData = JSON.parse(genText); } catch(e) { throw new Error('Respuesta inválida: ' + genText.substring(0,80)); }
-
-  // ── Step 2: Get workId and poll ──
-  const workId = genData?.workId || genData?.work_id || genData?.id
-               || genData?.taskId || genData?.task_id
-               || genData?.data?.workId || genData?.data?.task_id || genData?.data?.id;
-
-  if (!workId) {
-    addLog('⚠️ Respuesta completa: ' + JSON.stringify(genData).substring(0, 300));
-    throw new Error('Sin workId en respuesta de udioapi.pro');
-  }
+  const workId = await submitSuno('/api/v2/generate', body, addLog);
 
   // Desde aquí está pagada: se apunta para poder recuperarla si algo falla o se cierra la página
   sunoPending.add(workId, { ...base, model });
