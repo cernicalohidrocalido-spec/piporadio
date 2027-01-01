@@ -426,6 +426,7 @@ const SONG_ACTIONS = {
   sing: ['fa-microphone', 'Cantar con mi voz', s => openSing(s)],
   mix: ['fa-sliders', 'Abrir en Mixer', s => mixSong(s)],
   master: ['fa-gauge-high', 'Masterizar', async s => { const f = await songFile(s); if (f) { nav('master'); masterLoadFile(f); } }],
+  karaoke: ['fa-closed-captioning', 'Hacer karaoke', s => openKaraoke(s)],
   rename: ['fa-pen', 'Cambiar nombre', s => renameSong(s)],
   move: ['fa-folder', 'Mover a otro espacio', s => openMove(s)],
   save: ['fa-floppy-disk', 'Guardar audio', s => saveSong(S.songs.indexOf(s))],

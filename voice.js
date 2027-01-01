@@ -176,9 +176,10 @@ async function workKeep(id) {
   for (const k of keys.filter(old)) await idbRun(workDB, 'partes', 'readwrite', st => st.delete(k)).catch(() => {});
 }
 
-async function splitSong(song, say, signal) {
+// Archivos de las pistas. Si ya se pagaron, aquí o en Karaoke, no se piden otra vez.
+async function stemFiles(song, say, signal) {
   const key = song.id + '/pistas';
-  let files = await workGet(key);
+  let files = await workGet(key) || await karStems(song.id);
   if (!files) {
     const file = await songFile(song); if (!file) return null;
     say('Paso 1 de 3: separando la voz de la música');
@@ -189,6 +190,10 @@ async function splitSong(song, say, signal) {
     await workKeep(song.id);
     await workPut(key, files);
   }
+  return files;
+}
+async function splitSong(song, say, signal) {
+  const files = await stemFiles(song, say, signal); if (!files) return null;
   const voc = files.filter(f => isVocalStem(f.name)), rest = files.filter(f => !isVocalStem(f.name));
   if (voc.length !== 1 || !rest.length) throw new Error('No reconozco las pistas que devolvió ElevenLabs: ' + files.map(f => f.name).join(', '));
   const [vocal, ...inst] = await Promise.all([...voc, ...rest].map(f => decode(f.blob)));
