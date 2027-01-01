@@ -1825,6 +1825,14 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         </select>
       </div>
 
+      <div class="ig" style="margin-bottom:12px">
+        <div class="lbl">Recuperar una canción ya pagada</div>
+        <div style="display:flex;gap:8px">
+          <input class="inp" id="sunoWorkId" placeholder="WorkId que aparece en el registro" aria-label="WorkId de la canción" style="flex:1;font-family:var(--fm)">
+          <button class="btn" onclick="recoverSuno(document.getElementById('sunoWorkId').value)" style="white-space:nowrap">Recuperar</button>
+        </div>
+      </div>
+
       <div class="tog" id="tog-suno-enabled">
         <div class="tog-lbl"><i class="fas fa-wand-magic-sparkles" style="color:var(--gold)"></i> Usar udioapi.pro para generación (audio real)</div>
         <div class="sw" id="sw-suno" onclick="toggleSunoMode(this)"></div>
@@ -2171,6 +2179,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <div class="toast" id="toast"></div>
 
 <script src="studio.js"></script>
+<script src="suno-audio.js"></script>
 <script src="voice.js"></script>
 <script>
 'use strict';
@@ -2326,6 +2335,7 @@ async function saveAndTell(song, okMsg){
     'sin-audio': '⚠️ "'+song.name+'" está en la librería, pero no tiene audio que guardar',
     error: '⚠️ El navegador no pudo guardar el audio de "'+song.name+'". Descárgala para no perderla',
   }[res], res==='ok' ? 3200 : 9000);
+  return res;
 }
 
 // Recupera el audio guardado. Devuelve true si la canción ya se puede reproducir.
@@ -5099,12 +5109,12 @@ async function generateSong() {
   const bpm   = Math.min(250, Math.max(50, bpmVal || S_DNA.bpm || style.tempoHint || 120));
 
   // Timeout guard: abort after 60 seconds
-  let _genAborted = false;
+  let _genAborted = false, failed = false;
   const _genTimeout = setTimeout(() => {
     _genAborted = true;
     setCreateBusy(null);
     toast(useSuno ? '⚠️ Suno está tardando demasiado' : '⚠️ Está tardando demasiado: prueba con una duración más corta');
-  }, useSuno ? 780000 : 480000); // Suno puede tardar hasta 12 minutos
+  }, useSuno ? 1800000 : 480000); // Suno puede tardar hasta 12 minutos, más la descarga
 
   try {
     // ── STEP 1: Análisis ──
@@ -5121,27 +5131,17 @@ async function generateSong() {
     // Use Suno if mode active and key configured
     if (useSuno) {
       addLog('🎵 Usando Suno API — generando audio profesional real...');
-      const sunoResult = await generateWithSuno({...form, bpm});
-      setStep(3); setStep(4); setStep(5);
-      addLog('✅ Audio Suno recibido: ' + sunoResult.name);
-      const song = {
-        id: Date.now(), name: sunoResult.name || nameVal || genName(),
-        genre: songGenre(form), orchStyle, bpm, key: keyVal,
-        duration: Math.round(sunoResult.buffer?.duration || sunoResult.duration || durVal),
-        prompt, lyrics, ...formMeta(form), model: sunoResult.model, artSeed: Math.random()*10000|0,
-        buffer: sunoResult.buffer, stemBuffers: null,
-        dna: dnaForSong(), createdAt: new Date().toISOString(),
-        source: 'suno', sunoClipId: sunoResult.sunoClipId,
-        audioBlob: sunoResult.audioBlob, audioUrl: sunoResult.audioUrl,
+      const base = {
+        name: form.name, genre: songGenre(form), orchStyle, bpm, key: keyVal, duration: durVal,
+        prompt, lyrics, ...formMeta(form),
       };
-      addSong(song);
-      // Suno puede entregar más de una versión por el mismo pedido
-      await addVersions(song, sunoResult.extras);
-      clearTimeout(_genTimeout);
-      setTimeout(() => playSong(S.songs.indexOf(song)), 300);
-      loadCredits();
-      const saved = saveAndTell(song, '🎵 "'+song.name+'" generada con Suno — calidad profesional real');
-      if (form.myVoice) saved.then(() => singWithMyVoice(song));
+      const { workId, tracks, model } = await generateWithSuno({...form, bpm}, base);
+      setStep(3);
+      await deliverSuno(workId, tracks, { ...base, model, dna: dnaForSong() }, m => addLog(esc(m)), (song, saving) => {
+        setStep(4); setStep(5);
+        setTimeout(() => playSong(S.songs.indexOf(song)), 300);
+        if (form.myVoice) saving.then(() => singWithMyVoice(song));
+      });
       return; // Exit early, skip local synthesis
     }
 
@@ -5249,14 +5249,17 @@ async function generateSong() {
         toast('⚠️ Error: ' + e2.message);
       }
     } else {
-      addLog('⚠️ Error: '+err.message);
-      toast('⚠️ ' + err.message);
+      failed = true;
+      addLog('⚠️ Error: '+esc(err.message));
+      toast('⚠️ ' + err.message, 9000);
       console.error('generateSong error:', err);
     }
   } finally {
     clearTimeout(_genTimeout);
     setCreateBusy(null);
-    setTimeout(() => { if (prog && !btn.disabled) prog.classList.remove('on'); }, 4000);
+    if (useSuno) loadCredits();
+    // Si falló, el registro se queda a la vista para poder leer la causa
+    if (!failed) setTimeout(() => { if (prog && !btn.disabled) prog.classList.remove('on'); }, 4000);
   }
 }
 
@@ -6044,7 +6047,7 @@ function toggleSunoMode(sw) {
   updateFusionBar();
 }
 
-async function generateWithSuno(form) {
+async function generateWithSuno(form, base) {
   const apiKey = getAPIKey('suno');
   if (!apiKey) throw new Error('No udioapi.pro API key configurada — ve a Ajustes & API');
 
@@ -6058,29 +6061,6 @@ async function generateWithSuno(form) {
   const model     = document.getElementById('sunoModel')?.value || 'chirp-v6-1';
   const sunoStyle = buildSunoPrompt(form);
   const buildUrl  = sunoUrl;
-
-  // Extract audio URL from any udioapi.pro response shape
-  const findAudio = (d) => {
-    if (!d) return null;
-    // Flatten all possible containers
-    const candidates = [];
-    if (Array.isArray(d)) candidates.push(...d);
-    else candidates.push(d);
-    if (d && typeof d === 'object') {
-      ['data','clips','songs','output','result','tracks'].forEach(k => {
-        if (Array.isArray(d[k])) candidates.push(...d[k]);
-        else if (d[k] && typeof d[k] === 'object') candidates.push(d[k]);
-      });
-    }
-    for (const c of candidates) {
-      if (!c || typeof c !== 'object') continue;
-      const url = c.audio_url || c.audioUrl || c.audio || c.url || c.output_url || c.mp3_url || c.song_url || c.file_url;
-      if (url && typeof url === 'string' && (url.startsWith('http') || url.startsWith('/'))) {
-        return { url, name: c.title || c.name || songTitle };
-      }
-    }
-    return null;
-  };
 
   addLog('🎵 Enviando a Suno (' + model + ') via udioapi.pro...');
   addLog('🎼 ' + sunoStyle.substring(0, 80) + '...');
@@ -6108,145 +6088,26 @@ async function generateWithSuno(form) {
   let genData;
   try { genData = JSON.parse(genText); } catch(e) { throw new Error('Respuesta inválida: ' + genText.substring(0,80)); }
 
-  // Check if audio came directly
-  const direct = findAudio(genData);
-  if (direct) {
-    addLog('✅ Audio directo: ' + direct.name);
-    return { ...await _downloadDecode(direct.url, direct.name), model };
-  }
-
   // ── Step 2: Get workId and poll ──
   const workId = genData?.workId || genData?.work_id || genData?.id
                || genData?.taskId || genData?.task_id
-               || genData?.data?.workId || genData?.data?.id;
+               || genData?.data?.workId || genData?.data?.task_id || genData?.data?.id;
 
   if (!workId) {
     addLog('⚠️ Respuesta completa: ' + JSON.stringify(genData).substring(0, 300));
     throw new Error('Sin workId en respuesta de udioapi.pro');
   }
 
-  addLog('⏳ WorkId: ' + workId + ' — sondeando cada 8s...');
-
-  // Poll up to 90 times × 8s = 12 minutes max
-  for (let i = 0; i < 90; i++) {
-    await sleep(8000);
-    const elapsed = ((i + 1) * 8);
-    if (i % 3 === 0) addLog('⏳ ' + elapsed + 's — Suno procesando...');
-
-    try {
-      const feedPath = '/api/feed?workId=' + workId;
-      const feedUrl = buildUrl(feedPath);
-
-      const pr = await fetch(feedUrl, { headers: { 'Authorization': 'Bearer ' + apiKey } });
-      if (!pr.ok) { addLog('Feed HTTP ' + pr.status + ' — reintentando...'); continue; }
-
-      const pd = await pr.json();
-      const pdStr = JSON.stringify(pd);
-      if (i % 3 === 0) addLog('📡 Feed: ' + pdStr.substring(0, 200));
-
-      // udioapi.pro real response structure (confirmed):
-      // {"code":200,"data":{"type":"SUCCESS","response_data":[{"audio_url":"...","title":"..."}]}}
-      const dataType = pd?.data?.type || pd?.type || '';
-      const pdStr2 = JSON.stringify(pd?.data || pd).substring(0, 80);
-
-      // Still processing — keep polling
-      if (dataType === 'IN_PROGRESS' || dataType === 'PENDING' || dataType === 'PROCESSING' || dataType === '') {
-        continue;
-      }
-
-      // Check for error
-      if (dataType === 'ERROR' || dataType === 'FAILED' || dataType === 'CANCELLED') {
-        const errMsg = pd?.data?.response_data?.[0]?.error_message || pd?.data?.response_data?.[0]?.fail_message || pd?.data?.error_message || dataType;
-        throw new Error('Suno error: ' + errMsg);
-      }
-
-      if (dataType === 'SUCCESS' || dataType === 'COMPLETE' || dataType === 'COMPLETED') {
-        // Primary location: data.response_data[0].audio_url (confirmed real structure)
-        let audioUrl = null;
-        let audioName = songTitle;
-
-        const rd = pd?.data?.response_data;
-        if (Array.isArray(rd) && rd.length > 0) {
-          audioUrl = rd[0]?.audio_url || rd[0]?.audioUrl || rd[0]?.url || rd[0]?.mp3_url;
-          audioName = rd[0]?.title || rd[0]?.name || songTitle;
-        }
-
-        // Fallback: data.clips, data.songs, data.tracks
-        if (!audioUrl) {
-          for (const key of ['clips','songs','tracks','outputs']) {
-            const arr = pd?.data?.[key];
-            if (Array.isArray(arr) && arr.length > 0) {
-              audioUrl = arr[0]?.audio_url || arr[0]?.audioUrl || arr[0]?.url;
-              audioName = arr[0]?.title || songTitle;
-              if (audioUrl) break;
-            }
-          }
-        }
-
-        // Fallback: data.audio_url directly
-        if (!audioUrl) {
-          audioUrl = pd?.data?.audio_url || pd?.data?.url || pd?.audio_url;
-          audioName = pd?.data?.title || songTitle;
-        }
-
-        // Fallback: top-level array
-        if (!audioUrl && Array.isArray(pd?.data)) {
-          audioUrl = pd.data[0]?.audio_url || pd.data[0]?.url;
-          audioName = pd.data[0]?.title || songTitle;
-        }
-
-        if (audioUrl && (audioUrl.startsWith('http') || audioUrl.startsWith('/'))) {
-          addLog('✅ Audio listo (' + elapsed + 's): ' + audioName);
-          addLog('🔗 URL: ' + audioUrl.substring(0, 60) + '...');
-          const first = Array.isArray(rd) ? rd[0] : null;
-          const extras = (Array.isArray(rd) ? rd.slice(1) : []).map(x => x?.audio_url || x?.audioUrl).filter(u => u && u !== audioUrl);
-          return { ...await _downloadDecode(audioUrl, audioName), extras, model, duration: first?.duration };
-        }
-
-        // SUCCESS but no URL yet — could be a brief delay, keep polling 3 more times
-        if (dataType === 'SUCCESS') {
-          addLog('⏳ SUCCESS recibido, esperando URL de audio...');
-          continue;
-        }
-      }
-
-    } catch(e) {
-      if (e.message.includes('Suno error')) throw e;
-      addLog('⚠️ Poll error: ' + e.message.substring(0, 80));
-    }
-  }
-  throw new Error('Timeout 12min — Suno muy ocupado. Intenta de nuevo.');
-}
-
-async function _downloadDecode(url, name) {
-  const addLog = msg => { const l=document.getElementById('genLog'); if(l){l.innerHTML+='> '+esc(msg)+'<br>';l.scrollTop=l.scrollHeight;} };
-  addLog('📥 Descargando: ' + url.substring(0, 60) + '...');
+  // Desde aquí está pagada: se apunta para poder recuperarla si algo falla o se cierra la página
+  sunoPending.add(workId, { ...base, model });
+  addLog('⏳ WorkId: ' + workId);
   try {
-    // First try direct decodeAudioData (works for WAV, some MP3s)
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const ab = await resp.arrayBuffer();
-    // Se guarda el archivo original: ocupa mucho menos que el audio decodificado
-    const audioBlob = new Blob([ab], {type: resp.headers.get('content-type') || 'audio/mpeg'});
-    addLog('🔊 Procesando ' + Math.round(ab.byteLength/1024) + ' KB...');
-    
-    try {
-      const buffer = await getCtx().decodeAudioData(ab.slice(0)); // slice to clone
-      addLog('✅ Listo — ' + Math.round(buffer.duration) + 's de audio real');
-      return { buffer, audioBlob, name, sunoClipId: null, audioUrl: url };
-    } catch(decodeErr) {
-      // MP3 decode failed — use URL directly as audio element source
-      addLog('🎵 Usando reproductor nativo para MP3...');
-      // Create a fake AudioBuffer-like object with the URL for playback
-      // Store the URL so the player can use it as <audio src>
-      return { buffer: null, audioBlob, audioUrl: url, name, sunoClipId: null, isExternalUrl: true };
-    }
-  } catch(e) {
-    addLog('⚠️ Error descargando: ' + e.message);
-    throw new Error('No se pudo descargar el audio: ' + e.message);
+    return { workId, model, tracks: await waitSuno(workId, addLog) };
+  } catch (e) {
+    if (e.failed) sunoPending.remove(workId);
+    throw e;
   }
 }
-
 
 function buildSunoPrompt(form) {
   const { prompt: userPrompt, bpm, key: key_sig } = form;

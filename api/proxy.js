@@ -20,6 +20,36 @@ const SERVICES = {
   },
 };
 
+// Audio de las canciones de Suno: solo estos servidores, sin claves y solo si es audio.
+const AUDIO_HOSTS = ['tempfile.aiquickdraw.com', 'cdn1.suno.ai', 'cdn2.suno.ai'];
+const AUDIO_IDLE_MS = 25000;
+
+function sendAudio(req, res, address) {
+  let target = null;
+  try { target = new URL(address); } catch (e) { /* se rechaza abajo */ }
+  if (!target || !AUDIO_HOSTS.some(h => target.origin === 'https://' + h) || target.username || target.password)
+    return reject(res, 403, 'Path not allowed');
+  if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return reject(res, 405, 'Method not allowed'); }
+
+  const upstream = https.request({ hostname: target.hostname, port: 443, path: target.pathname + target.search, method: 'GET', headers: { accept: 'audio/*' } }, uRes => {
+    const type = String(uRes.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    // Nunca se reenvía otra cosa (por ejemplo HTML), porque saldría desde nuestro dominio.
+    const ok = uRes.statusCode === 200 && (/^audio\/[\w.+-]+$/.test(type) || type === 'application/octet-stream' || type === 'binary/octet-stream');
+    if (!ok) { uRes.destroy(); return reject(res, 502, 'Audio not available (' + uRes.statusCode + ')'); }
+    res.statusCode = 200;
+    res.setHeader('content-type', type.startsWith('audio/') ? type : 'audio/mpeg');
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('cache-control', 'private, no-store');
+    // Se transmite por partes: Vercel limita a 4,5 MB las respuestas que no lo hacen.
+    uRes.on('error', () => res.destroy());
+    uRes.pipe(res);
+  });
+  upstream.setTimeout(AUDIO_IDLE_MS, () => upstream.destroy(new Error('timeout')));
+  upstream.on('error', () => { if (res.headersSent) res.destroy(); else reject(res, 502, 'Audio not available'); });
+  res.on('close', () => upstream.destroy());
+  upstream.end();
+}
+
 const own = (obj, key) => (Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
 
 function hostOf(value) {
@@ -48,6 +78,7 @@ module.exports = function handler(req, res) {
   if (!isSameSite(h)) return reject(res, 403, 'Origin not allowed');
 
   const query   = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  if (query.service === 'audio') return sendAudio(req, res, query.path);
   const service = typeof query.service === 'string' ? own(SERVICES, query.service) : undefined;
   if (!service) return reject(res, 400, 'Unknown service');
 
