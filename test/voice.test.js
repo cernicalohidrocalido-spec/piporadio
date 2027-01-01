@@ -39,7 +39,7 @@ test('mide el retraso de la voz nueva en los dos sentidos', () => {
 });
 test('reconoce la pista de voz por su nombre', () => {
   for (const n of ['vocals.mp3', 'stems/Vocal.mp3', 'voice.mp3']) assert.ok(ctx.isVocalStem(n), n);
-  for (const n of ['no_vocals.mp3', 'instrumental.mp3', 'accompaniment.mp3', 'other.mp3']) assert.ok(!ctx.isVocalStem(n), n);
+  for (const n of ['no_vocals.mp3', 'instrumental.mp3', 'accompaniment.mp3', 'other.mp3', 'Como estas tu sin voz.wav', 'Cancion (sin la voz).mp3', 'Song (Minus Vocals).wav', 'everything_except_vocals.wav', 'sin_vocals.wav']) assert.ok(!ctx.isVocalStem(n), n);
 });
 test('explica los errores de ElevenLabs', () => {
   const msg = (s, status, message) => ctx.elevenError(s, JSON.stringify({ detail: { status, message } })).message;

@@ -107,7 +107,7 @@ async function unzip(ab) {
   }
   return files;
 }
-function isVocalStem(name) { return /voc|voz|voice/i.test(name) && !/no[_ -]?voc|non[_ -]?voc|without|instr|accomp|backing[_ -]?track/i.test(name); }
+function isVocalStem(name) { return /voc|voz|voice/i.test(name) && !/no[_ -]?voc|non[_ -]?voc|without|sin[\s_-]*(la[\s_-]*)?vo[cz]|minus|except|remov|complement|karaoke|instr|accomp|backing[_ -]?track/i.test(name); }
 
 // ════════════════════════════════════════════
 // AUDIO
