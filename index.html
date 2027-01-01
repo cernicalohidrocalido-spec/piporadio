@@ -1717,7 +1717,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       </div>
 
       <div style="background:var(--accent-soft);border:1px solid rgba(232,150,0,.2);border-radius:var(--rs);padding:12px;margin-bottom:12px;font-size:13px;color:var(--txt2);line-height:1.8">
-        🎵 Genera música real con <strong style="color:var(--gold)">Suno V4.5 / V5</strong> y <strong style="color:var(--gold)">Udio</strong> — calidad de estudio profesional.<br>
+        🎵 Genera música real con <strong style="color:var(--gold)">Suno V6.1</strong> y <strong style="color:var(--gold)">Udio</strong> — calidad de estudio profesional.<br>
         Obtén tu API key gratis en <a href="https://udioapi.pro/dashboard" target="_blank" style="color:var(--gold2);font-weight:700">udioapi.pro/dashboard</a>
       </div>
 
@@ -1732,9 +1732,10 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div class="ig" style="margin-bottom:12px">
         <div class="lbl">Modelo de IA</div>
         <select class="inp" id="sunoModel">
-          <option value="chirp-v4-5">Suno V4.5 — Mejor calidad (recomendado)</option>
-          <option value="chirp-v5">Suno V5 — Máxima calidad</option>
-          <option value="chirp-v4-0">Suno V4 — Estándar</option>
+          <option value="chirp-v6-1">Suno V6.1 — Voces más claras (recomendado)</option>
+          <option value="chirp-v6-1-wild">Suno V6.1 Wild — Timbres más variados</option>
+          <option value="chirp-v6">Suno V6</option>
+          <option value="chirp-v6-mini">Suno V6 Mini — Más rápido y económico</option>
         </select>
       </div>
 
@@ -5970,7 +5971,7 @@ async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
   const isInstrumental = document.getElementById('lm-none')?.classList.contains('on');
   const lyrics   = !isInstrumental ? (document.getElementById('songLyrics')?.value?.trim() || '') : '';
   const songTitle = document.getElementById('songName')?.value?.trim() || 'PipoRadio Song';
-  const model    = document.getElementById('sunoModel')?.value || 'chirp-v4-5';
+  const model    = document.getElementById('sunoModel')?.value || 'chirp-v6-1';
   const sunoStyle = buildSunoPrompt(prompt, orchStyle, bpm, key_sig);
 
   // Build proxy URL — works on Vercel, GitHub Pages, or direct
@@ -6005,7 +6006,7 @@ async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
     return null;
   };
 
-  addLog('🎵 Enviando a Suno V4.5 via udioapi.pro...');
+  addLog('🎵 Enviando a Suno (' + model + ') via udioapi.pro...');
   addLog('🎼 ' + sunoStyle.substring(0, 80) + '...');
 
   const body = {
@@ -6188,7 +6189,7 @@ async function _downloadDecode(url, name) {
 
 
 function buildSunoPrompt(userPrompt, orchStyle, bpm, key_sig) {
-  // Ultra-precise style descriptions for udioapi.pro / Suno V4.5+
+  // Ultra-precise style descriptions for udioapi.pro / Suno
   const styleMap = {
     grupero:      'mexican grupero norteno, diatonic accordion with ornaments, bajo sexto percussive, tololoche bass, dry norteño drums, group vocals, emotional romantic',
     temerarios:   'mexican romantic ballad grupero, warm Rhodes piano, soft synthesizer pads layered, synthesized strings, soft electric bass, brush drums, sentimental',
