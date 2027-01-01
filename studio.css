@@ -314,3 +314,4 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-hist small{display:block;color:var(--txt2);font-size:12.5px}
 .kar-hist small::first-letter{text-transform:uppercase}
 .kar-hist .st-chip{margin:0;white-space:nowrap}
+.kar-choir>.btn{margin:0 8px 8px 0}
