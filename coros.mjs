@@ -1,4 +1,4 @@
-// Separa las segundas voces de una pista de voz, en la computadora de quien la usa.
+// Quita solo la voz principal: quedan la música y las segundas voces. Todo ocurre en la computadora de quien la usa.
 // Modelo y créditos: lib/coros.LICENSE. Se usa como Worker; las funciones se exportan para probarlas.
 export const N = 5120, HOP = 1024, BINS = 2048, FRAMES = 256;
 export const CHUNK = HOP * (FRAMES - 1), TRIM = N / 2, STEP = CHUNK - 2 * TRIM; // de cada trozo sirve el centro
@@ -57,17 +57,22 @@ export function sound(x, gain = GAIN) { // vuelve a onda y devuelve solo el cent
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
-  let ort, model;
+  let ort, model, gpu;
   self.onmessage = async ({ data }) => {
     try {
       if (data.model) {
-        ort = await import('./lib/ort.wasm.min.mjs');
+        const card = data.gpu && await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
+        if (data.gpu && (!card || card.info?.isFallbackAdapter || card.isFallbackAdapter)) throw new Error('sin tarjeta gráfica'); // las simuladas son más lentas que el procesador
+        ort = data.gpu ? await import('./lib/ort.webgpu.min.mjs') : await import('./lib/ort.wasm.min.mjs'); gpu = data.gpu;
         ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = new URL('./lib/', import.meta.url).href;
-        model = await ort.InferenceSession.create(data.model, { executionProviders: ['wasm'] });
+        model = await ort.InferenceSession.create(data.model, { executionProviders: [gpu ? 'webgpu' : 'wasm'] });
         return self.postMessage({ ready: true });
       }
-      const input = new ort.Tensor('float32', spectrum(data.L, data.R), [1, 4, BINS, FRAMES]);
-      const out = (await model.run({ input })).output, [L, R] = sound(out.data);
+      const x = spectrum(data.L, data.R), input = new ort.Tensor('float32', x, [1, 4, BINS, FRAMES]);
+      const out = (await model.run({ input })).output, y = await out.getData(), [L, R] = sound(y);
+      const sum = v => { let s = 0; for (let i = 0; i < v.length; i += 7) s += v[i] * v[i]; return s; };
+      if (gpu && !(sum(y) < 4 * sum(x) + 1)) throw new Error('la tarjeta gráfica dio un resultado imposible'); // también si no es un número
+      out.dispose();
       self.postMessage({ i: data.i, L, R }, [L.buffer, R.buffer]);
     } catch (e) { self.postMessage({ error: e.message || String(e) }); }
   };
