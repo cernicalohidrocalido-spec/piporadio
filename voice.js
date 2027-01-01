@@ -46,7 +46,7 @@ async function elevenCall(path, body) {
 }
 // MP3 a 192 kbps pide plan Creator; con planes menores se baja a 128.
 async function elevenAudio(path, form) {
-  const go = q => elevenCall(path + (path.includes('?') ? '&' : '?') + 'output_format=mp3_44100_' + q, form);
+  const go = q => elevenCall(path + '?output_format=mp3_44100_' + q, form);
   try { return await go(192); }
   catch (e) { if (e.status < 500 && /output_format|192|tier|subscription/.test(e.all || '')) return go(128); throw e; }
 }
@@ -129,7 +129,8 @@ const decode = async blob => getCtx().decodeAudioData(await blob.arrayBuffer());
 async function splitSong(file, say) {
   say('Separando la voz de la música…');
   const form = new FormData(); form.append('file', file, file.name);
-  const files = await unzip(await (await elevenAudio('/v1/music/stem-separation?stem_variation_id=two_stems_v1', form)).arrayBuffer());
+  form.append('stem_variation_id', 'two_stems_v1');
+  const files = await unzip(await (await elevenAudio('/v1/music/stem-separation', form)).arrayBuffer());
   const voc = files.filter(f => isVocalStem(f.name)), rest = files.filter(f => !isVocalStem(f.name));
   if (voc.length !== 1 || !rest.length) throw new Error('No reconozco las pistas que devolvió ElevenLabs: ' + files.map(f => f.name).join(', '));
   const [vocal, ...inst] = await Promise.all([...voc, ...rest].map(f => getCtx().decodeAudioData(f.data)));
