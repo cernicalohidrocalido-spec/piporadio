@@ -44,6 +44,7 @@ test('pasan las llamadas que usa la app', async () => {
   const cases = [
     ['POST', 'udio', '/api/v2/generate', 'udioapi.pro', '{"title":"Canción"}'],
     ['GET', 'udio', '/api/feed?workId=abc-123', 'udioapi.pro'],
+    ['GET', 'udio', '/api/v2/credits', 'udioapi.pro'],
     ['GET', 'udio', '/api/query-credits', 'udioapi.pro'],
     ['POST', 'anthropic', '/v1/messages', 'api.anthropic.com', '{"max_tokens":10}'],
   ];
