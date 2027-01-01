@@ -709,7 +709,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
           <div class="vc-row"><b id="vcFile"></b><button class="st-ic" onclick="vcDiscard()" title="Descartar audio" aria-label="Descartar audio"><i class="fas fa-trash"></i></button></div>
           <audio id="vcPlay" controls></audio>
           <input class="inp" id="vcName" maxlength="60" placeholder="Nombre de la voz" aria-label="Nombre de la voz">
-          <label class="vc-check"><input type="checkbox" id="vcClean"> <span>Tiene música o ruido de fondo. Limpiarlo antes.</span></label>
+          <label class="vc-check"><input type="checkbox" id="vcClean"> <span>Tiene música o ruido de fondo. Limpiarlo antes. Si el audio ya está limpio, déjalo sin marcar: limpiarlo puede empeorar la voz.</span></label>
           <label class="vc-check"><input type="checkbox" id="vcOk"> <span>Esta voz es mía, o tengo permiso de su dueño, y acepto enviar el audio a ElevenLabs.</span></label>
           <button class="btn-pri" id="vcGo" onclick="vcCreate()"><i class="fas fa-check"></i> Usar esta voz</button>
         </div>

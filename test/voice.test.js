@@ -48,3 +48,13 @@ test('explica los errores de ElevenLabs', () => {
   assert.match(msg(401, 'invalid_api_key', 'Invalid API key'), /no acepta la clave/);
   assert.match(ctx.elevenError(500, '<html>').message, /error 500/);
 });
+test('mide la reverb de la voz original', () => {
+  const dry = Float32Array.from({ length: 60 * 200 }, (_, i) => i / 200 % 3 < 2 ? 0.2 : 0);
+  for (const [time, mix] of [[1, 0.2], [2, 0.5]]) {
+    const k = Math.pow(10, -6 / (time * 200)); let e = 0;
+    const orig = dry.map(d => { e = e * k + d * d * (1 - k); return d + mix * Math.sqrt(e); });
+    const got = ctx.matchRoom(orig, dry);
+    assert.ok(Math.abs(got.time - time) < time * 0.15 && Math.abs(got.mix - mix) < 0.07, JSON.stringify(got));
+  }
+  assert.ok(ctx.matchRoom(dry, dry).mix < 0.02, 'voz seca');
+});
