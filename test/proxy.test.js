@@ -7,16 +7,17 @@ const https = require('node:https');
 const { PassThrough } = require('node:stream');
 const handler = require('../api/proxy.js');
 
-let sent, server, port;
+let sent, server, port, reply;
 test.before(async () => {
   https.request = (opts, cb) => {
     const up = new PassThrough();
+    up.setTimeout = () => up;
     const call = { ...opts, body: '' };
     sent.push(call);
     up.on('data', c => { call.body += c; });
     up.on('end', () => {
       const r = new PassThrough();
-      r.statusCode = 200; r.headers = { 'content-type': 'application/json' };
+      r.statusCode = 200; r.headers = { 'content-type': reply || 'application/json' };
       cb(r); r.end('{"ok":true}');
     });
     return up;
@@ -26,7 +27,7 @@ test.before(async () => {
   port = server.address().port;
 });
 test.after(() => server.close());
-test.beforeEach(() => { sent = []; });
+test.beforeEach(() => { sent = []; reply = ''; });
 
 const HOST = 'piporadio.vercel.app';
 const SAME = { origin: 'https://' + HOST };
@@ -106,5 +107,27 @@ test('se rechazan otros destinos, rutas y métodos', async () => {
   for (const [status, method, query] of cases) {
     assert.equal((await call(method, query)).statusCode, status, method + ' ' + query);
   }
+  assert.equal(sent.length, 0);
+});
+
+test('el audio de Suno pasa sin claves y solo si es audio', async () => {
+  const song = q('audio', 'https://tempfile.aiquickdraw.com/r/abc.mp3');
+  const headers = { ...SAME, authorization: 'Bearer k', 'x-api-key': 'k2' };
+  for (const [type, status, out] of [['audio/mpeg', 200, 'audio/mpeg'], ['application/octet-stream', 200, 'audio/mpeg'], ['text/html', 502, 'application/json'], ['audio/x-"><b', 502, 'application/json']]) {
+    reply = type;
+    const res = await call('GET', song, headers);
+    assert.deepEqual([res.statusCode, res.headers['content-type']], [status, out], type);
+  }
+  assert.deepEqual([sent[0].hostname, sent[0].path], ['tempfile.aiquickdraw.com', '/r/abc.mp3']);
+  assert.ok(!('authorization' in sent[0].headers) && !('x-api-key' in sent[0].headers));
+});
+
+test('el audio se rechaza desde otros servidores o sitios', async () => {
+  for (const url of ['https://otro.example/a.mp3', 'http://cdn1.suno.ai/a.mp3', 'https://cdn1.suno.ai:8443/a.mp3',
+    'https://cdn1.suno.ai@otro.example/a.mp3', 'https://u:p@cdn1.suno.ai/a.mp3', 'https://cdn1.suno.ai.otro.example/a', '/a.mp3', ''])
+    assert.equal((await call('GET', q('audio', url))).statusCode, 403, url);
+  const song = q('audio', 'https://cdn1.suno.ai/a.mp3');
+  assert.equal((await call('GET', song, { 'sec-fetch-site': 'none' })).statusCode, 403);
+  assert.equal((await call('POST', song)).statusCode, 405);
   assert.equal(sent.length, 0);
 });

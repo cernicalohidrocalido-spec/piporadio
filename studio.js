@@ -274,19 +274,6 @@ function addSong(song) {
   if (S.currentIdx >= 0) S.currentIdx++; // la que suena baja un puesto
   refreshUI();
 }
-async function addVersions(song, urls) {
-  for (const [i, url] of (urls || []).entries()) {
-    try {
-      const r = await _downloadDecode(url, song.name);
-      const extra = { ...song, id: song.id - 1 - i, name: song.name + ' (' + (i + 2) + ')', artSeed: Math.random() * 10000 | 0,
-        buffer: r.buffer, audioBlob: r.audioBlob, audioUrl: url, duration: Math.round(r.buffer?.duration || song.duration) };
-      addSong(extra);
-      S.songs.splice(1, 0, ...S.songs.splice(0, 1)); // detrás de la principal
-      refreshUI();
-      await saveDB(extra);
-    } catch (e) { console.warn('No se pudo bajar otra versión:', e); }
-  }
-}
 const songById = id => S.songs.find(s => s.id === id) || S.trash.find(s => s.id === id);
 async function saveMeta(song) { // solo datos; el audio ya está guardado aparte
   saveLS();
@@ -530,6 +517,7 @@ function renderStudio() {
   let html = '', day = null;
   if (S.inTrash) html += `<div class="st-day">Papelera${S.trash.length ? ' <button class="st-link" data-act="empty">Vaciar</button>' : ''}</div>`;
   if (S.generating && !S.inTrash) html += `<div class="st-row wait"><span class="st-art"><i class="fas fa-circle-notch fa-spin"></i></span><div class="st-info"><div class="st-name"><b>${esc(S.generating)}</b></div><div class="st-desc">Creando tu canción…</div></div></div>`;
+  if (!S.generating && !S.inTrash) html += pendingHTML();
   if (S.singing && !S.inTrash) html += `<div class="st-row wait"><span class="st-art"><i class="fas fa-circle-notch fa-spin"></i></span><div class="st-info"><div class="st-name"><b>${esc(S.singing.name)}</b></div><div class="st-desc">${esc(S.singing.text)}</div></div></div>`;
   for (const s of list) {
     if (byDate && dayName(s) !== day) html += `<div class="st-day">${day = dayName(s)}</div>`;
@@ -551,6 +539,8 @@ function songAction(e) {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
   if (act === 'empty') return purgeSongs([...S.trash]);
+  if (act === 'recover') return recoverSuno(b.closest('[data-work]').dataset.work);
+  if (act === 'forget') return forgetSuno(b.closest('[data-work]').dataset.work);
   const s = songById(+b.closest('[data-id]').dataset.id); if (!s) return;
   const i = S.songs.indexOf(s);
   if (act === 'play') { if (i === S.currentIdx && (S.buffer || S._externalAudio)) togglePlay(); else playSong(i); }
