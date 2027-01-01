@@ -93,8 +93,9 @@ Configúralas en **Ajustes & API** dentro de la app:
 
 ### 3. ElevenLabs — Clonación de voz real
 - Registro: [elevenlabs.io](https://elevenlabs.io)
-- Plan: Free tier (10,000 caracteres/mes)
-- Uso: Sube tu muestra de voz y clona tu timbre real para cantarla sobre la canción generada
+- Plan: Starter o superior para clonar tu voz
+- Uso: en Voice Seed elige o crea tu voz; después, menú «…» de una canción → «Cantar con mi voz». Separa la voz, la cambia por la tuya y vuelve a mezclar
+- Permisos de la clave: Voice Changer, Música y Voces
 - Pega tu key en Ajustes → ElevenLabs API Key
 
 ### 4. Moises.ai — Separación de stems real (Demucs en la nube)
