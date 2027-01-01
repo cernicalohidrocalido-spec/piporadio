@@ -271,6 +271,8 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-side{position:sticky;top:0}
 .kar-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:16px}
 .kar-h span{font-size:13px;color:var(--txt2)}
+.kar-h .fa-circle-check{color:#2fb36d}
+.kar-top{margin-bottom:0}
 #page-karaoke .ed-tools>*{flex:1;justify-content:center;white-space:nowrap}
 #page-karaoke .ed-tools{margin:0 0 8px}
 #page-karaoke .textarea{min-height:200px;margin-bottom:10px}
