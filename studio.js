@@ -102,10 +102,10 @@ function syncCreate() {
   const form = createForm(), withLyrics = hasLyrics(form);
   $('optLocalNote').style.display = suno ? 'none' : '';
   $('optLyricNote').style.display = suno && !withLyrics && (!auto || form.max) ? '' : 'none';
-  syncVoice();
+  syncVoice(); syncCover();
   const btn = $('genBtn');
   if (!btn.disabled) {
-    btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Crear' +
+    btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Crear' + (S.cover ? ' cover' : '') +
       (suno ? '<small>' + sunoCost($('sunoModel').value, form.max && withLyrics) + ' créditos</small>' : '');
   }
 }
@@ -237,6 +237,7 @@ function setCreateBusy(name) {
 
 function clearCreate() {
   if (!confirm('¿Vaciar el formulario?')) return;
+  S.cover = null;
   ['songPrompt', 'songLyrics', 'songName', 'optExclude', 'insDesc', 'cusVocal', 'cusTags', 'cusRef'].forEach(id => { $(id).value = ''; });
   $('orchStyle').value = 'auto'; $('bpmInput').value = 120; $('keyInput').selectedIndex = 0; $('insBpm').value = 90; $('insStyle').selectedIndex = 0;
   ['songDur', 'optWeird', 'optStyleW'].forEach(resetOpt);
@@ -363,6 +364,7 @@ async function shareSong(s) {
   toast('⬇️ Archivo descargado, listo para compartir');
 }
 function reuseSong(s) {
+  S.cover = null;
   const o = s.opts || {}, set = (id, v) => { if (v != null) $(id).value = v; };
   switchTab('t', 'compose'); document.querySelector('.st-tabs .tab').classList.add('on');
   if (S.createMode !== 'advanced') setCreateMode('advanced');
@@ -394,12 +396,16 @@ async function mixSong(s) {
 
 // ── Menú de cada canción ──
 const SONG_ACTIONS = {
+  cover: ['fa-compact-disc', 'Cover: cambiar letra o estilo', s => startCover(s)],
+  replace: ['fa-eraser', 'Rehacer un tramo', s => openReplace(s)],
+  extend: ['fa-arrow-right-long', 'Alargar', s => openExtend(s)],
+  edit: ['fa-scissors', 'Cortar, fundir y velocidad', s => openEditor(s)],
   details: ['fa-align-left', 'Letra y detalles', s => showDetails(s)],
   reuse: ['fa-recycle', 'Reutilizar ajustes', s => reuseSong(s)],
   ref: ['fa-fingerprint', 'Usar como referencia', async s => { const f = await songFile(s); if (f) { nav('generate'); setCreateMode('advanced'); studioView('create'); $('dropZone').closest('details').open = true; analyzeRef(f); } }],
   sing: ['fa-microphone', 'Cantar con mi voz', s => openSing(s)],
   mix: ['fa-sliders', 'Abrir en Mixer', s => mixSong(s)],
-  master: ['fa-compact-disc', 'Masterizar', async s => { const f = await songFile(s); if (f) { nav('master'); masterLoadFile(f); } }],
+  master: ['fa-gauge-high', 'Masterizar', async s => { const f = await songFile(s); if (f) { nav('master'); masterLoadFile(f); } }],
   rename: ['fa-pen', 'Cambiar nombre', s => renameSong(s)],
   move: ['fa-folder', 'Mover a otro espacio', s => openMove(s)],
   save: ['fa-floppy-disk', 'Guardar audio', s => saveSong(S.songs.indexOf(s))],
@@ -478,6 +484,7 @@ function setLayout(v) { store.set('pr_layout', v); markSeg('stLayout', v); rende
 function modelName(s) {
   if (s.source === 'upload') return 'Subida';
   if (s.source === 'master') return 'Máster';
+  if (s.source === 'edit') return 'Editada';
   const m = s.model?.match(/^chirp-v(\d+)(?:-(\d+))?(?:-(\w+))?$/);
   if (m) return 'V' + m[1] + (m[2] ? '.' + m[2] : '') + (m[3] ? ' ' + m[3] : '');
   return s.source === 'suno' ? 'Suno' : 'Local';
@@ -499,12 +506,12 @@ function rowHTML(s) {
   const cur = S.songs[S.currentIdx] === s, noAudio = audioListReady && !audioSizes.has(s.id) && !s.buffer && !s.audioBlob;
   const acts = S.inTrash
     ? '<button class="st-chip" data-act="restore"><i class="fas fa-rotate-left"></i> Recuperar</button><button class="st-chip danger" data-act="purge">Eliminar para siempre</button>'
-    : `<span class="st-tag">${esc(s.genre || 'Pop')}${s.bpm ? ' · ' + s.bpm + ' BPM' : ''}</span>${voteHTML(s)}<button class="st-chip sm" data-act="share"><i class="fas fa-share"></i> Compartir</button>`;
+    : `<span class="st-tag">${esc(s.genre || 'Pop')}${s.bpm ? ' · ' + s.bpm + ' BPM' : ''}</span>${voteHTML(s)}<button class="st-chip sm" data-act="cover"><i class="fas fa-compact-disc"></i> Cover</button><button class="st-chip sm" data-act="share"><i class="fas fa-share"></i> Compartir</button>`;
   return `<article class="st-row ${cur ? 'cur' : ''}" data-id="${s.id}">
     <button class="st-art" data-act="${S.inTrash ? '' : 'play'}" ${S.inTrash ? 'disabled' : ''} aria-label="${cur && S.playing ? 'Pausar' : 'Reproducir'} ${esc(s.name)}"><canvas width="96" height="96"></canvas>
       <span class="st-play"><i class="fas fa-${cur && S.playing ? 'pause' : 'play'}"></i></span><span class="st-dur">${fmtT(s.duration)}</span></button>
     <div class="st-info">
-      <div class="st-name"><b>${esc(s.name || 'Sin título')}</b> <em>${esc(modelName(s))}</em>${s.voiceOf ? '<em title="Cantada con la voz «' + esc(s.voiceOf) + '»">mi voz</em>' : ''}${noAudio ? '<em class="warn" title="El audio de esta canción no está guardado en este navegador">sin audio</em>' : ''}</div>
+      <div class="st-name"><b>${esc(s.name || 'Sin título')}</b> <em>${esc(modelName(s))}</em>${s.voiceOf ? '<em title="Cantada con la voz «' + esc(s.voiceOf) + '»">mi voz</em>' : ''}${JOB_TAGS[s.job] ? '<em>' + JOB_TAGS[s.job] + '</em>' : ''}${noAudio ? '<em class="warn" title="El audio de esta canción no está guardado en este navegador">sin audio</em>' : ''}</div>
       <div class="st-desc">${esc(s.prompt || s.lyrics?.replace(/\s+/g, ' ') || '')}</div>
       <div class="st-acts">${acts}</div>
     </div>
@@ -546,6 +553,7 @@ function songAction(e) {
   if (act === 'play') { if (i === S.currentIdx && (S.buffer || S._externalAudio)) togglePlay(); else playSong(i); }
   else if (act === 'like') voteSong(s.id, 1);
   else if (act === 'dislike') voteSong(s.id, -1);
+  else if (act === 'cover') startCover(s);
   else if (act === 'share') shareSong(s);
   else if (act === 'restore') restoreSong(s.id);
   else if (act === 'purge') purgeSongs([s]);

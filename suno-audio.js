@@ -9,8 +9,9 @@ const AUDIO_TOTAL_MS = 4 * 60000;
 // ── Pedidos pagados cuyo audio aún no se ha guardado ──
 const sunoPending = {
   list() { const l = store.get('pr_suno_pending', []); return Array.isArray(l) ? l : []; },
-  add(id, base) { store.set('pr_suno_pending', [...this.list().filter(p => p.id !== id), { id, at: Date.now(), base }].slice(-20)); },
-  remove(id) { store.set('pr_suno_pending', this.list().filter(p => p.id !== id)); },
+  // tmp: copia pública temporal del audio (solo en covers); se borra con el pedido
+  add(id, base, tmp) { store.set('pr_suno_pending', [...this.list().filter(p => p.id !== id), { id, at: Date.now(), base, tmp }].slice(-20)); },
+  remove(id) { dropTempAudio(this.list().find(p => p.id === id)?.tmp); store.set('pr_suno_pending', this.list().filter(p => p.id !== id)); },
 };
 
 // Lee una consulta de estado: https://udioapi.pro/docs/v2-feed
@@ -22,7 +23,7 @@ function readSunoFeed(pd) {
     || (d?.audio_url || d?.url ? [d] : []);
   const text = t => String(t?.extra_message || '');
   const tracks = raw.map((t, i) => ({
-    i, url: t?.audio_url || t?.audioUrl || t?.url || t?.mp3_url || '', title: t?.title || t?.name || '', duration: +t?.duration || 0,
+    i, id: t?.id || '', url: t?.audio_url || t?.audioUrl || t?.url || t?.mp3_url || '', title: t?.title || t?.name || '', duration: +t?.duration || 0,
     done: +t?.duration > 0 || /audio generated|all generated/i.test(text(t)) || !(t?.extra_message || t?.status),
   })).filter(t => /^https:\/\//.test(t.url)).map(t => ({ ...t, done: t.done && !/^https:\/\/audiopipe\./.test(t.url) }));
   const fails = raw.map(t => t?.error_message || t?.fail_message).filter(Boolean);
@@ -31,14 +32,38 @@ function readSunoFeed(pd) {
     complete: tracks.length > 0 && (tracks.every(t => t.done) || raw.some(t => /all generated/i.test(text(t)))) };
 }
 
+// Cada tipo de pedido se consulta en su ruta: https://udioapi.pro/docs/v2-upload-cover
+function sunoStatusPath(workId, job) {
+  const id = encodeURIComponent(workId);
+  if (job === 'cover' || (!job && /^upcov/.test(workId))) return '/api/v2/upload-cover/status?task_id=' + id;
+  return (job ? '/api/v2/feed' : '/api/feed') + '?workId=' + id;
+}
+// Envía un pedido y devuelve su WorkId.
+async function submitSuno(path, body, log) {
+  const res = await fetch(sunoUrl(path), {
+    method: 'POST', headers: { Authorization: 'Bearer ' + getAPIKey('suno'), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  log('📥 HTTP ' + res.status + ': ' + text.substring(0, 120));
+  let d = null; try { d = JSON.parse(text); } catch (e) { /* se avisa abajo */ }
+  const code = res.ok && d?.code && d.code !== 200 ? +d.code : res.ok ? 200 : res.status;
+  if (code === 402) throw new Error('SIN_CREDITOS');
+  if (code === 401) throw new Error('API key inválida — ve a Ajustes & API');
+  if (code !== 200) throw new Error('Error ' + code + ': ' + String(d?.message || d?.error || text).substring(0, 160));
+  if (!d) throw new Error('Respuesta inválida: ' + text.substring(0, 80));
+  const workId = d.workId || d.work_id || d.id || d.taskId || d.task_id || d.data?.workId || d.data?.task_id || d.data?.id;
+  if (!workId) throw new Error('Sin workId en respuesta de udioapi.pro');
+  return workId;
+}
+
 // Espera a que el pedido termine y devuelve sus versiones.
-async function waitSuno(workId, log, maxMisses = 10) {
+async function waitSuno(workId, log, maxMisses = 10, job = '') {
   const start = Date.now(); let firstUrl = 0, misses = 0, n = 0;
   while (Date.now() - start < SUNO_MAX_MS) {
     const secs = Math.round((Date.now() - start) / 1000);
     let pd = null;
     try {
-      const res = await fetch(sunoUrl('/api/feed?workId=' + encodeURIComponent(workId)),
+      const res = await fetch(sunoUrl(sunoStatusPath(workId, job)),
         { headers: { Authorization: 'Bearer ' + getAPIKey('suno') }, signal: AbortSignal.timeout(30000) });
       if (res.status === 401) throw Object.assign(new Error('API key inválida — ve a Ajustes & API'), { final: true });
       pd = await res.json().catch(() => null);
@@ -120,7 +145,7 @@ async function deliverSuno(workId, tracks, base, log, onFirst) {
     if (song) Object.assign(song, audio);
     else {
       const name = base.name || t.title || genName();
-      song = { ...base, ...audio, id: main ? main.id - n : Date.now(), name: n ? name + ' (' + (n + 1) + ')' : name, workId, track: t.i,
+      song = { ...base, ...audio, id: main ? main.id - n : Date.now(), name: n ? name + ' (' + (n + 1) + ')' : name, workId, track: t.i, audioId: t.id,
         stemBuffers: null, artSeed: Math.random() * 10000 | 0, createdAt: new Date().toISOString(), source: 'suno' };
       addSong(song);
       const at = main ? S.songs.indexOf(main) : -1;
@@ -156,7 +181,7 @@ async function recoverSuno(id) {
   log('🔄 Recuperando el pedido ' + workId);
   try {
     if (!saved) sunoPending.add(workId, base);
-    await deliverSuno(workId, await waitSuno(workId, log, 2), base, log);
+    await deliverSuno(workId, await waitSuno(workId, log, 2, base.job), base, log);
   } catch (e) {
     if (e.failed || !saved) sunoPending.remove(workId);
     log('⚠️ ' + e.message); toast('⚠️ ' + e.message, 9000);

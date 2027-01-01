@@ -1,0 +1,11 @@
+{
+  "name": "piporadio",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.* tests/*.test.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1"
+  }
+}

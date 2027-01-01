@@ -18,6 +18,8 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 - 💿 **Masterización** — equilibrio tonal por género, compresor de 3 bandas, imagen estéreo, limitador true peak y volumen medido en LUFS (ITU-R BS.1770); exporta WAV 24-bit y MP3 320 kbps ([LAME](https://lame.sourceforge.net) vía lamejs, LGPL)
 - 🎛️ **Auto-Mix** — optimización automática de mezcla por género
 - 📦 **Export WAV/ZIP** — stems individuales o mezcla final lossless
+- 🎤 **Cover, rehacer un tramo y alargar** (`remix.js`) — cambia la letra, el estilo o la voz de una canción con Suno
+- ✂️ **Cortar, fundir, velocidad e invertir** (`editor.js`) — en el navegador y siempre sobre una copia
 - 🔌 **Backend-ready** — hooks para FastAPI + librosa + Demucs + Dolby.io
 
 ### 🎵 Plantillas de artista incluidas
@@ -33,6 +35,12 @@ En Vercel, `middleware.js` pide usuario y contraseña antes de servir la app, su
 - `PIPORADIO_PASSWORD` (mínimo 12 caracteres)
 
 Después de crearlas o cambiarlas hay que volver a publicar (**Redeploy**). Cambiarlas cierra todas las sesiones abiertas; si faltan, nadie puede entrar. La copia de GitHub Pages no puede pedir contraseña, así que redirige al sitio de Vercel.
+
+---
+
+## ☁️ Almacén para covers de canciones subidas
+
+Suno baja la canción original desde una dirección pública. Las hechas en PipoRadio usan el enlace de Suno mientras dura; para las demás se sube una copia temporal a Vercel Blob, que se borra al terminar y caduca en un día. Se activa una vez en **Vercel → Storage → Create Storage → Blob → Public**, marcando **Add a read-write token env var to this connection**, y después **Redeploy**.
 
 ---
 
