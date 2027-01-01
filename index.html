@@ -697,6 +697,25 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 
   <div class="st-scroll">
   <div id="t-compose" class="tabp on">
+      <!-- Voz de la canción (voice.js) -->
+      <section class="vc" aria-label="Mi voz">
+        <div class="vc-bar">
+          <label class="st-up"><i class="fas fa-plus"></i> <span>Subir mi voz</span><input type="file" id="vcFiles" accept="audio/*" multiple aria-label="Subir audio de mi voz" onchange="vcUpload(this)"></label>
+          <button id="vcRecBtn" onclick="vcRecord()"><i class="fas fa-microphone"></i> <span>Grabar</span></button>
+          <button aria-haspopup="menu" onclick="vcPick(event)"><i class="fas fa-users"></i> <span>Mis voces</span></button>
+        </div>
+        <div class="vc-row" id="vcRec" hidden><span class="vc-dot"></span><b id="vcTime">0:00</b><span class="vc-meter"><i id="vcLevel"></i></span><button class="st-chip" onclick="vcStop()"><i class="fas fa-stop"></i> Detener</button></div>
+        <div class="vc-draft" id="vcDraft" hidden>
+          <div class="vc-row"><b id="vcFile"></b><button class="st-ic" onclick="vcDiscard()" title="Descartar audio" aria-label="Descartar audio"><i class="fas fa-trash"></i></button></div>
+          <audio id="vcPlay" controls></audio>
+          <input class="inp" id="vcName" maxlength="60" placeholder="Nombre de la voz" aria-label="Nombre de la voz">
+          <label class="vc-check"><input type="checkbox" id="vcClean"> <span>Tiene música o ruido de fondo. Limpiarlo antes.</span></label>
+          <label class="vc-check"><input type="checkbox" id="vcOk"> <span>Esta voz es mía, o tengo permiso de su dueño, y acepto enviar el audio a ElevenLabs.</span></label>
+          <button class="btn-pri" id="vcGo" onclick="vcCreate()"><i class="fas fa-check"></i> Usar esta voz</button>
+        </div>
+        <div class="vc-row" id="vcOn" hidden><span class="vc-av"><i class="fas fa-microphone-lines"></i></span><b id="vcVoice"></b><button class="st-ic" onclick="vcRemove()" title="Quitar de esta canción" aria-label="Quitar la voz de esta canción"><i class="fas fa-trash"></i></button></div>
+        <div class="opt-note"><span id="vcNote"></span> <button class="st-link" id="vcKey" onclick="nav('settings');$('elevenKey').focus()" hidden>Ir a Ajustes</button></div>
+      </section>
       <!-- Lyrics -->
       <div class="card adv">
         <div class="card-title" style="margin-bottom:10px"><i class="fas fa-align-left" style="color:var(--nf)"></i> Letra <span style="margin-left:auto;font-size:11px;color:var(--txt3);font-weight:400;text-transform:none;">Opcional</span></div>
@@ -842,7 +861,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   </div>
 
   <details class="st-det adv">
-    <summary><i class="fas fa-microphone"></i> <span>Grabar mi voz</span><small>Stem vocal</small></summary>
+    <summary><i class="fas fa-microphone"></i> <span>Grabar una pista de voz</span><small>Para el Mixer</small></summary>
       <!-- Voice recorder -->
       <div class="card" style="margin-bottom:14px">
         <div class="recbox">

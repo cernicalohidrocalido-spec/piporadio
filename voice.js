@@ -236,7 +236,8 @@ function renderVoices() {
 function pickVoice(id) {
   const v = (window._elevenVoices || []).find(x => x.voice_id === id);
   store.set('pr_voice', v ? { id: v.voice_id, name: v.name } : null);
-  renderVoices();
+  if (!v) markSeg('optVoice', '');
+  renderVoices(); syncCreate();
 }
 async function loadVoices(quiet) {
   if (!getAPIKey('eleven')) { renderVoices(); if (!quiet) { toast('🔑 Guarda primero tu clave de ElevenLabs'); nav('settings'); $('elevenKey').focus(); } return; }
@@ -256,15 +257,124 @@ async function createClone() {
   if (!$('cloneOk').checked) { toast('☑️ Confirma que la voz es tuya'); $('cloneOk').focus(); return; }
   btn.disabled = true;
   try {
-    const form = new FormData(); form.append('name', name);
-    files.forEach(f => form.append('files', f, f.name));
-    const r = await (await elevenCall('/v1/voices/add', form)).json();
-    (window._elevenVoices = window._elevenVoices || []).push({ voice_id: r.voice_id, name, category: 'cloned' });
-    pickVoice(r.voice_id);
+    await addClone(name, files);
     $('cloneName').value = ''; $('cloneFiles').value = ''; $('cloneOk').checked = false;
-    toast(r.requires_verification ? '⚠️ Voz creada, pero ElevenLabs pide verificarla en su página antes de usarla' : '✅ Voz «' + name + '» creada y elegida', 7000);
   } catch (e) { toast('⚠️ ' + e.message, 9000); }
   btn.disabled = false;
+}
+async function addClone(name, files, clean) {
+  const form = new FormData(); form.append('name', name);
+  if (clean) form.append('remove_background_noise', 'true');
+  for (let f of files) {
+    if (f.size > 10e6) { // un WAV largo pesa demasiado para subirlo: se pasa a MP3
+      try { f = new File(await masterJob('mp3', await decode(f)), 'voz.mp3', { type: 'audio/mpeg' }); }
+      catch (e) { console.warn('No se pudo reducir el audio:', e); }
+    }
+    form.append('files', f, f.name);
+  }
+  const r = await (await elevenCall('/v1/voices/add', form)).json();
+  (window._elevenVoices = window._elevenVoices || []).push({ voice_id: r.voice_id, name, category: 'cloned' });
+  pickVoice(r.voice_id);
+  toast(r.requires_verification ? '⚠️ Voz creada, pero ElevenLabs pide verificarla en su página antes de usarla' : '✅ Voz «' + name + '» creada y elegida', 7000);
+}
+
+// ════════════════════════════════════════════
+// MI VOZ EN LA PANTALLA DE CREACIÓN
+// ════════════════════════════════════════════
+const VC_MAX = 180; // segundos; ElevenLabs recomienda 1 o 2 minutos
+let vcTake = null;  // audios aún sin convertir en voz
+let vcMic = null;   // grabación en marcha
+
+function syncVoice() {
+  const v = myVoice(), on = $('optVoice').dataset.v === '1' && !!v, key = !!getAPIKey('eleven');
+  $('vcOn').hidden = !on;
+  if (on) $('vcVoice').textContent = v.name;
+  $('vcRec').hidden = !vcMic;
+  $('vcDraft').hidden = !vcTake;
+  $('vcKey').hidden = key;
+  $('vcNote').textContent = !key ? 'Para cantar con tu voz falta tu clave de ElevenLabs.'
+    : vcMic ? 'Canta tú solo, sin música. Con 1 o 2 minutos queda mejor.'
+    : vcTake ? 'ElevenLabs creará una voz con este audio. Solo hace falta una vez.'
+    : !on ? 'Añade tu voz para que cante esta canción.'
+    : !sunoOn() ? 'Tu voz solo se usa con Suno. Ahora está elegida la síntesis local.'
+    : S.lyricsMode === 'none' ? 'Esta canción es instrumental, así que no usará tu voz.'
+    : 'Cuando Suno termine, ElevenLabs hará una copia cantada con esta voz. Gasta saldo de ElevenLabs.';
+}
+function vcUse(on) { markSeg('optVoice', on ? '1' : ''); syncCreate(); }
+function vcRemove() { vcUse(false); }
+function vcSetTake(files, label) {
+  if (vcTake) URL.revokeObjectURL(vcTake.url);
+  vcTake = files && { files, url: URL.createObjectURL(files[0]) };
+  if (vcTake) {
+    $('vcFile').textContent = label; $('vcPlay').src = vcTake.url;
+    $('vcName').value = $('vcName').value || 'Mi voz'; $('vcClean').checked = false; $('vcOk').checked = false;
+  } else { $('vcPlay').removeAttribute('src'); $('vcPlay').load(); $('vcName').value = ''; }
+  syncVoice();
+}
+function vcDiscard() { vcSetTake(null); }
+function vcUpload(input) {
+  const files = [...input.files]; input.value = '';
+  if (!files.length) return;
+  vcStop(true);
+  vcSetTake(files, files[0].name + (files.length > 1 ? ' y ' + (files.length - 1) + ' más' : ''));
+}
+async function vcRecord() {
+  if (vcMic) return vcStop();
+  let stream;
+  // Sin filtros del navegador: están pensados para llamadas y estropean el canto.
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { toast(e.name === 'NotAllowedError' ? '⚠️ Permite usar el micrófono en el candado de la barra de direcciones' : '⚠️ No se encontró un micrófono', 7000); return; }
+  if (vcMic) { stream.getTracks().forEach(t => t.stop()); return; } // doble clic
+  vcSetTake(null);
+  const rec = new MediaRecorder(stream), chunks = [], t0 = Date.now(), an = getCtx().createAnalyser(), data = new Float32Array(8192);
+  const src = getCtx().createMediaStreamSource(stream); src.connect(an); an.fftSize = 8192; // 170 ms: cubre todo lo que suena entre dos lecturas
+  const mic = vcMic = { rec };
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  const tick = setInterval(() => {
+    const sec = (Date.now() - t0) / 1000;
+    an.getFloatTimeDomainData(data);
+    $('vcTime').textContent = fmtT(sec);
+    $('vcLevel').style.width = Math.min(100, Math.max(...data.map(Math.abs)) * 130) + '%';
+    if (sec >= VC_MAX) vcStop();
+  }, 100);
+  rec.onstop = () => {
+    clearInterval(tick); src.disconnect(); stream.getTracks().forEach(t => t.stop());
+    const sec = Math.round((Date.now() - t0) / 1000), type = rec.mimeType || 'audio/webm';
+    if (vcMic === mic) vcMic = null;
+    if (mic.drop) return syncVoice();
+    vcSetTake([new File(chunks, 'grabacion.' + (/mp4/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : 'webm'), { type })], 'Grabación de ' + fmtT(sec));
+    if (sec < 30) toast('🎙️ La grabación es corta. Con 1 o 2 minutos tu voz se parecerá más', 6000);
+  };
+  rec.start(500);
+  $('vcTime').textContent = '0:00';
+  syncVoice();
+}
+function vcStop(drop) {
+  if (!vcMic) return;
+  vcMic.drop = drop === true;
+  if (vcMic.rec.state !== 'inactive') vcMic.rec.stop();
+}
+function vcPick(e) {
+  e.stopPropagation(); // el clic cerraría el menú que abre
+  const at = e.currentTarget;
+  if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs'); return; }
+  const list = (window._elevenVoices || []).filter(isMyVoice), cur = myVoice();
+  if (cur && !list.some(v => v.voice_id === cur.id)) list.unshift({ voice_id: cur.id, name: cur.name });
+  popMenu(at, [...list.map(v => ['fa-microphone-lines', v.name, () => { if (v.voice_id !== cur?.id) pickVoice(v.voice_id); vcUse(true); }]),
+    ['fa-gear', list.length ? 'Administrar voces' : 'Aún no tienes voces. Abrir Voice Seed', () => nav('voiceseed')]]);
+}
+async function vcCreate() {
+  const name = val('vcName'), take = vcTake, btn = $('vcGo'), label = btn.innerHTML;
+  if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs. Tu audio seguirá aquí si no recargas la página', 7000); nav('settings'); $('elevenKey').focus(); return; }
+  if (!name) { toast('✍️ Ponle un nombre a tu voz'); $('vcName').focus(); return; }
+  if (!$('vcOk').checked) { toast('☑️ Confirma que la voz es tuya'); $('vcOk').focus(); return; }
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creando tu voz…';
+  try {
+    await addClone(name, take.files, $('vcClean').checked);
+    if (vcTake === take) vcSetTake(null);
+    vcUse(true);
+  } catch (e) { toast('⚠️ ' + e.message, 9000); }
+  btn.disabled = false; btn.innerHTML = label;
 }
 
 // Interruptor de la pantalla de creación

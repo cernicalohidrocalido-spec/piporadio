@@ -102,6 +102,7 @@ function syncCreate() {
   const form = createForm(), withLyrics = hasLyrics(form);
   $('optLocalNote').style.display = suno ? 'none' : '';
   $('optLyricNote').style.display = suno && !withLyrics && (!auto || form.max) ? '' : 'none';
+  syncVoice();
   const btn = $('genBtn');
   if (!btn.disabled) {
     btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Crear' +
@@ -143,7 +144,7 @@ function createForm() {
   };
   let orch = $('orchStyle').value;
   if (simple) { // en Simple solo cuenta lo que se ve: descripción, plantilla e instrumental
-    Object.assign(f, { exclude: '', gender: '', max: false, myVoice: false, weird: null, styleWeight: .7, autoDuration: true });
+    Object.assign(f, { exclude: '', gender: '', max: false, weird: null, styleWeight: .7, autoDuration: true });
     const said = +f.prompt.match(/(\d{2,3})\s*bpm/i)?.[1];
     f.sendBpm = !said && f.bpm !== 120;
     f.sendKey = f.key !== 'C maj';
