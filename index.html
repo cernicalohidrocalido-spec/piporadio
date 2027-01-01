@@ -319,6 +319,8 @@ body::after{content:'';position:fixed;inset:0;background:url("data:image/svg+xml
 .lyai-btn:disabled{opacity:.5;cursor:not-allowed}
 .lypreview{display:none;margin-top:9px;background:rgba(236,72,153,.04);border:1px solid rgba(236,72,153,.18);border-radius:var(--rs);padding:11px 13px;font-family:var(--fm);font-size:11.5px;line-height:1.9;color:var(--txt2);white-space:pre-wrap;max-height:140px;overflow-y:auto;animation:fadeUp .3s ease}
 .lypreview.on{display:block}
+.lynotice{display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:9px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:var(--rs);padding:10px 13px;font-size:12px;line-height:1.6;color:var(--txt)}
+.lynotice.on{display:flex}
 
 /* Player */
 .player{height:var(--ph);background:rgba(6,6,15,.96);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:18px;flex-shrink:0;z-index:100}
@@ -816,6 +818,10 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
           <div class="lyrics-footer">
             <span class="lycount" id="lyCount">0 / 3000</span>
             <button class="lyai-btn" id="lyAiBtn" onclick="genLyrics()"><i class="fas fa-wand-magic-sparkles"></i> Generar con IA</button>
+          </div>
+          <div class="lynotice" id="lyNotice" role="alert">
+            <span id="lyNoticeTxt"></span>
+            <button class="btn" id="lyNoticeBtn" onclick="openAnthropicSettings()"><i class="fas fa-key"></i> Ir a Ajustes</button>
           </div>
           <div class="lypreview" id="lyPreview"></div>
           <div class="lypreview-actions" id="lyActions">
@@ -3750,11 +3756,61 @@ function loadLyricsTpl(){
 }
 
 let aiLyricsCache='';
+
+// ── Claude (Anthropic) ──
+const CLAUDE_MODEL='claude-sonnet-5-6';
+// La clave viaja solo en la cabecera x-api-key: nunca en la URL ni en la consola.
+// No se usa el Cloudflare Worker (pr_proxy): ese Worker reenvía todo a udioapi.pro.
+function claudeKey(){ return document.getElementById('anthropicKey')?.value?.trim() || getAPIKey('anthropic'); }
+function claudeEndpoint(){
+  const h=window.location.hostname;
+  // Sin servidor propio (archivo local, localhost, GitHub Pages) se llama directo a Anthropic
+  const noServer=!h||h==='localhost'||h==='127.0.0.1'||h.endsWith('.github.io');
+  return noServer?'https://api.anthropic.com/v1/messages':'/api/proxy?service=anthropic&path=%2Fv1%2Fmessages';
+}
+function claudeError(kind,msg){ const e=new Error(msg); e.kind=kind; return e; }
+async function callClaude(key,body){
+  if(!key) throw claudeError('key','Falta tu clave de Anthropic. Agrégala en Ajustes para escribir letras con IA.');
+  let res;
+  try{
+    res=await fetch(claudeEndpoint(),{
+      method:'POST',
+      headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:CLAUDE_MODEL,output_config:{effort:'low'},...body}),
+      signal:AbortSignal.timeout(65000)
+    });
+  }catch(e){
+    throw claudeError('network',e.name==='TimeoutError'?'Anthropic tardó demasiado en responder. Inténtalo de nuevo.':'No se pudo conectar con Anthropic. Revisa tu conexión a internet.');
+  }
+  const data=await res.json().catch(()=>null);
+  if(res.ok&&data) return data;
+  const st=res.status, detail=data?.error?.message;
+  if(st===401) throw claudeError('key','Anthropic rechazó tu clave. Revísala en Ajustes o crea una nueva.');
+  if(st===403) throw claudeError('key','Tu clave de Anthropic no tiene permiso para usar este servicio.');
+  if(st===402) throw claudeError('billing','Tu cuenta de Anthropic tiene un problema de pago o de saldo.');
+  if(st===429) throw claudeError('limit','Llegaste al límite de uso de Anthropic. Espera un momento e inténtalo de nuevo.');
+  if(data?.type==='error'&&st<500) throw claudeError('api','Anthropic no aceptó la petición: '+(detail||'error '+st));
+  throw claudeError('server','El servicio de letras no está disponible ahora (error '+st+'). Inténtalo más tarde.');
+}
+function claudeText(data){
+  const txt=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+  if(data.stop_reason==='refusal') throw claudeError('api','La IA no quiso escribir esta letra. Prueba con otra descripción.');
+  if(data.stop_reason==='max_tokens'||!txt) throw claudeError('api','La IA no entregó una letra completa. Inténtalo de nuevo.');
+  return txt;
+}
+function showLyricsNotice(err){
+  const n=document.getElementById('lyNotice'); if(!n) return;
+  n.classList.toggle('on',!!err);
+  if(!err) return;
+  document.getElementById('lyNoticeTxt').textContent='⚠️ '+err.message+' La letra de abajo es una plantilla, no la escribió la IA.';
+  document.getElementById('lyNoticeBtn').style.display=err.kind==='key'?'':'none';
+}
+function openAnthropicSettings(){ nav('settings'); document.getElementById('anthropicKey')?.focus(); }
+
 async function genLyrics(){
   const prompt=document.getElementById('songPrompt').value||'';
   const btn=document.getElementById('lyAiBtn'); btn.disabled=true;
   btn.innerHTML='<i class="fas fa-circle-notch" style="animation:spin .8s linear infinite"></i> Generando...';
-  const apiKey=getAPIKey('anthropic');
   const genre=orchToGenre(document.getElementById('orchStyle')?.value||'pop');
   const mood=moodFromPrompt(prompt);
   const bpm=document.getElementById('bpmInput')?.value||120;
@@ -3765,18 +3821,13 @@ async function genLyrics(){
   const usr=`Escribe letra completa para:\nGénero: ${genre}\nMood: ${mood}\nBPM: ${bpm}\nTonalidad: ${key}\nDescripción: ${prompt||'canción emotiva'}\n${existing?'Referencia:\n'+existing.slice(0,200):''}`;
 
   try{
-    const res=await fetch(window.location.hostname==='localhost'?'https://api.anthropic.com/v1/messages':'/api/proxy?service=anthropic&path=%2Fv1%2Fmessages',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages:[{role:'user',content:usr}]})
-    });
-    const data=await res.json();
-    if(data.content?.[0]?.text){ aiLyricsCache=data.content[0].text.trim(); showLyricsPreview(aiLyricsCache); }
-    else throw new Error(data.error?.message||'Sin respuesta');
+    aiLyricsCache=claudeText(await callClaude(claudeKey(),{max_tokens:8000,system:sys,messages:[{role:'user',content:usr}]}));
+    showLyricsNotice(null);
   } catch(e){
     aiLyricsCache=buildFallbackLyrics(mood,prompt);
-    showLyricsPreview(aiLyricsCache);
-    toast('⚡ Letra generada localmente (configura API key para letras con IA)');
+    showLyricsNotice(e);
   }
+  showLyricsPreview(aiLyricsCache);
   btn.disabled=false; btn.innerHTML='<i class="fas fa-wand-magic-sparkles"></i> Generar con IA';
 }
 function buildFallbackLyrics(mood,prompt){
@@ -3788,7 +3839,7 @@ function showLyricsPreview(txt){
   p.textContent=txt; p.classList.add('on'); if(a) a.classList.add('on');
 }
 function acceptLyrics(){ if(!aiLyricsCache) return; document.getElementById('songLyrics').value=aiLyricsCache; lyCount(document.getElementById('songLyrics')); dismissLyrics(); toast('✅ Letra aplicada'); }
-function dismissLyrics(){ document.getElementById('lyPreview').classList.remove('on'); document.getElementById('lyActions')?.classList.remove('on'); aiLyricsCache=''; }
+function dismissLyrics(){ document.getElementById('lyPreview').classList.remove('on'); document.getElementById('lyActions')?.classList.remove('on'); aiLyricsCache=''; showLyricsNotice(null); }
 
 // ════════════════════════════════════════════
 // STYLE REFERENCE
@@ -5708,44 +5759,25 @@ async function testElevenKey() {
 async function testAnthropicKey() {
   const key = document.getElementById('anthropicKey')?.value?.trim();
   if (!key) { toast('⚠️ Ingresa tu Anthropic API key primero'); return; }
-  const badge = document.getElementById('badge-anthropic');
+  const setBadge = (cls, txt) => {
+    const badge = document.getElementById('badge-anthropic');
+    if (badge) { badge.className = 'api-status-badge ' + cls; badge.textContent = txt; }
+  };
   toast('🔍 Verificando Claude API...');
   try {
-    const isVercel4 = window.location.hostname.includes('vercel.app');
-    const customProxy4 = localStorage.getItem('pr_proxy') || '';
-    const anthropicUrl = customProxy4 ? customProxy4.replace(/\/+$/, '') + '/v1/messages'
-                       : isVercel4 ? '/api/proxy?service=anthropic&path=%2Fv1%2Fmessages'
-                       : 'https://api.anthropic.com/v1/messages';
-    const res = await fetch(anthropicUrl, {
-      method: 'POST',
-      headers: {
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 10,
-        messages: [{ role: 'user', content: 'ok' }]
-      })
-    });
-    if (res.ok) {
-      if (badge) { badge.className = 'api-status-badge on'; badge.textContent = '✓ Conectado'; }
-      saveAPIKeys();
-      toast('✅ Claude API conectada — generación de letras activada');
-    } else if (res.status === 401) {
-      if (badge) { badge.className = 'api-status-badge error'; badge.textContent = '✗ Key inválida'; }
-      toast('⚠️ API key incorrecta — verifica en console.anthropic.com');
-    } else {
-      if (badge) { badge.className = 'api-status-badge on'; badge.textContent = '✓ Key guardada'; }
-      saveAPIKeys();
-      toast('✅ Key guardada correctamente');
-    }
-  } catch(e) {
-    // CORS might block — save anyway
-    if (badge) { badge.className = 'api-status-badge on'; badge.textContent = '✓ Key guardada'; }
+    await callClaude(key, { max_tokens: 16, messages: [{ role: 'user', content: 'ok' }] });
     saveAPIKeys();
-    toast('✅ Key guardada — se verificará al generar letras');
+    setBadge('on', '✓ Conectado');
+    toast('✅ Claude API conectada — generación de letras activada');
+  } catch(e) {
+    if (e.kind === 'key') {
+      setBadge('error', '✗ Key inválida');
+      toast('⚠️ ' + e.message);
+    } else {
+      saveAPIKeys();
+      setBadge('error', 'Sin verificar');
+      toast('⚠️ Clave guardada, pero sin verificar. ' + e.message);
+    }
   }
 }
 
