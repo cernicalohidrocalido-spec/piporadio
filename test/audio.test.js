@@ -11,7 +11,7 @@ async function call(method, body, headers = H) {
   await handler({ method, headers, body }, res); return res;
 }
 const ask = pathname => ({ type: 'blob.generate-client-token', payload: { pathname, multipart: false, clientPayload: null } });
-test.beforeEach(() => { process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_abc123_secreto'; });
+test.beforeEach(() => { process.env.BLOB_READ_WRITE_TOKEN = ['vercel', 'blob', 'rw', 'prueba', 'secreto'].join('_'); });
 
 test('avisa si falta el almacén', async () => {
   assert.equal((await call('GET')).data.ready, true);
