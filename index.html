@@ -136,7 +136,6 @@ button,input,select,textarea{font-family:inherit}
 
 /* Featured */
 .hero{background:#ffdf94;border-radius:20px;padding:40px;margin-bottom:32px}
-.hero-alt{background:#cdeae6}
 .hero-tag{font-size:11px;font-weight:700;color:var(--txt);margin-bottom:8px;display:flex;align-items:center;gap:5px}
 .dot{width:6px;height:6px;background:var(--nd);border-radius:50%;animation:blink 1.6s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
@@ -615,10 +614,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
     </div>
   </div>
 
-  <div class="nav-sec">Explorar</div>
   <div class="nav-item active" onclick="nav('home')"><i class="fas fa-home"></i> Inicio</div>
-  <div class="nav-item" onclick="nav('explore')"><i class="fas fa-compass"></i> Explorar</div>
-  <div class="nav-item" onclick="nav('trending')"><i class="fas fa-fire"></i> Tendencias</div>
 
   <div class="nav-sec">Crear</div>
   <div class="nav-item" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> Generar</div>
@@ -1673,21 +1669,6 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 
 </div>
 
-<!-- EXPLORE -->
-<div class="page" id="page-explore">
-  <div class="sec-hdr"><div class="sec-title">Explorar</div></div>
-  <div class="hero hero-alt">
-    <div class="hero-tag">🌐 Comunidad</div>
-    <div class="hero-title">Descubre creaciones<br>de otros artistas</div>
-  </div>
-  <div class="grid" id="exploreGrid"></div>
-</div>
-
-<div class="page" id="page-trending">
-  <div class="sec-hdr"><div class="sec-title">Tendencias</div></div>
-  <div class="grid" id="trendGrid"></div>
-</div>
-
 <!-- SETTINGS -->
 <div class="page" id="page-settings">
   <div class="sec-hdr">
@@ -2266,10 +2247,18 @@ function deleteSongAudio(id){
   audioSizes.delete(id);
   if(audioDB) idbRun(audioDB,'audio','readwrite',st=>st.delete(id)).catch(e=>console.warn('No se pudo borrar el audio:', e));
 }
+// La app traía 8 canciones de muestra (ids -1 a -8) que se copiaban a la librería
+// al tocarlas. Las canciones propias usan la fecha como id, siempre positiva.
+const isOldDemo = s => s.id>=-8 && s.id<=-1;
 function loadDB(){
   if(!db){loadLS();return;}
   db.transaction('songs','readonly').objectStore('songs').getAll().onsuccess = e => {
-    (e.target.result||[]).forEach(s=>{ if(!S.songs.find(x=>x.id===s.id)) S.songs.push(s); });
+    const saved=e.target.result||[], old=saved.filter(isOldDemo);
+    if(old.length){ // loadAudioList borra después su audio, que queda sin canción
+      const st=db.transaction('songs','readwrite').objectStore('songs');
+      old.forEach(s=>st.delete(s.id));
+    }
+    saved.filter(s=>!isOldDemo(s)).forEach(s=>{ if(!S.songs.find(x=>x.id===s.id)) S.songs.push(s); });
     refreshUI();
     saveLS();
     loadAudioList();
@@ -2280,7 +2269,7 @@ function saveLS(){
   catch(e){ console.warn('No se pudo guardar la copia en localStorage:', e); }
 }
 function loadLS(){
-  try{ const r=JSON.parse(localStorage.getItem('pr_songs')||'[]'); S.songs=r; refreshUI(); }catch(e){}
+  try{ const r=JSON.parse(localStorage.getItem('pr_songs')||'[]'); S.songs=r.filter(s=>!isOldDemo(s)); refreshUI(); }catch(e){}
 }
 function saveAPIKeys(){
   const get = id => { const el=document.getElementById(id); return el?el.value.trim():''; };
@@ -3863,9 +3852,8 @@ async function exportAllStems(song, projectName, setP){
 }
 
 // Quick export from song card
-async function exportSong(idx, gridId){
-  const songs=gridId==='libGrid'||gridId==='homeGrid'?S.songs:demos();
-  const s=songs[idx]; if(!s) return;
+async function exportSong(idx){
+  const s=S.songs[idx]; if(!s) return;
   await loadSongAudio(s);
   if(!s.buffer){ toast('⚠️ Esta canción no tiene audio generado'); return; }
   const i=S.songs.indexOf(s);
@@ -4157,11 +4145,6 @@ function refreshUI(){
   updateLibCount();
   refreshSidebarLib();
 }
-function renderDemos(p){
-  const d=demos();
-  if(p==='explore') renderGrid('exploreGrid',d);
-  if(p==='trending') renderGrid('trendGrid',d.slice(0,8));
-}
 function updateLibCount(){ const e=document.getElementById('libCount'); if(!e) return;
   let bytes=0; audioSizes.forEach(b=>bytes+=b);
   e.textContent=S.songs.length+' canciones guardadas'+(bytes?' · '+(bytes/1048576).toFixed(1)+' MB de audio':'');
@@ -4171,7 +4154,7 @@ function renderGrid(id, songs){
   const c=document.getElementById(id); if(!c) return;
   if(!songs||!songs.length){c.innerHTML='<div class="empty"><i class="fas fa-music"></i><p>No hay canciones</p></div>';return;}
   c.innerHTML=songs.map((s,i)=>`
-    <div class="scard ${S.currentIdx===i?'playing':''}" onclick="songCardClick(${i},'${id}')">
+    <div class="scard ${S.currentIdx===i?'playing':''}" onclick="playSong(${i})">
       <div class="sart">
         <canvas id="art-${id}-${i}" width="180" height="180"></canvas>
         <div class="sart-ov">
@@ -4184,16 +4167,16 @@ function renderGrid(id, songs){
           <span class="sgenre">${s.genre||'Pop'}</span>
           <span>${s.bpm?s.bpm+' BPM':'—'}</span>
           ${s.lyrics?'<span class="slyr">♪ letra</span>':''}
-          ${id!=='exploreGrid'&&id!=='trendGrid'&&audioListReady&&!audioSizes.has(s.id)?'<span class="snoaudio" title="El audio de esta canción no está guardado en este navegador">⚠ sin audio</span>':''}
+          ${audioListReady&&!audioSizes.has(s.id)?'<span class="snoaudio" title="El audio de esta canción no está guardado en este navegador">⚠ sin audio</span>':''}
         </div>
         <div class="sact">
-          <button class="btn" onclick="event.stopPropagation();saveSong(${i},'${id}')" title="Guardar">
+          <button class="btn" onclick="event.stopPropagation();saveSong(${i})" title="Guardar">
             <i class="fas fa-floppy-disk"></i>
           </button>
-          <button class="btn" onclick="event.stopPropagation();exportSong(${i},'${id}')" title="Descargar">
+          <button class="btn" onclick="event.stopPropagation();exportSong(${i})" title="Descargar">
             <i class="fas fa-download"></i>
           </button>
-          <button class="btn btn-danger" onclick="event.stopPropagation();deleteSong(${i},'${id}')" title="Eliminar">
+          <button class="btn btn-danger" onclick="event.stopPropagation();deleteSong(${i})" title="Eliminar">
             <i class="fas fa-trash"></i>
           </button>
         </div>
@@ -4203,30 +4186,12 @@ function renderGrid(id, songs){
   songs.forEach((s,i)=>setTimeout(()=>drawArt(document.getElementById(`art-${id}-${i}`),s.artSeed||i*137),i*15));
 }
 
-function songCardClick(idx, gridId){
-  if(gridId==='libGrid'||gridId==='homeGrid') playSong(idx);
-  else{
-    const demo=demos()[idx];
-    const at=S.songs.findIndex(x=>x.id===demo.id); // ya está en la librería
-    if(at>=0 && (S.songs[at].buffer || audioSizes.has(demo.id))){ playSong(at); return; }
-    const s=at>=0?S.songs[at]:demo;
-    synthStem(getCtx(),s.duration||60,s.bpm||120,s.key||'C maj',genreToOrch(s.genre),'inst').then(buf=>{
-      s.buffer=buf; s.stems={inst:buf};
-      if(!S.songs.includes(s)) S.songs.unshift(s);
-      refreshUI(); playSong(S.songs.indexOf(s)); saveAndTell(s,'🎵 '+s.name+' reproduciendo');
-    });
-  }
-}
-
-function saveSong(idx, gridId){
-  const songs = gridId==='libGrid'||gridId==='homeGrid' ? S.songs : demos();
-  const s=songs[idx]; if(!s) return;
-  if(!S.songs.find(x=>x.id===s.id)){ S.songs.unshift(s); }
+function saveSong(idx){
+  const s=S.songs[idx]; if(!s) return;
   refreshUI(); saveAndTell(s,'💾 '+s.name+' guardada en librería');
 }
 
-function deleteSong(idx, gridId){
-  if(gridId!=='libGrid'&&gridId!=='homeGrid') return;
+function deleteSong(idx){
   if(!confirm('¿Eliminar "'+S.songs[idx]?.name+'"?')) return;
   const [gone]=S.songs.splice(idx,1);
   if(gone.blobUrl) URL.revokeObjectURL(gone.blobUrl);
@@ -4294,21 +4259,7 @@ function orchToGenre(o){ return {
   tropicalisimo:'Tropicalisimo',samuray:'Quebradita',banda:'Banda',bachata:'Bachata',
   salsa:'Salsa',bolero:'Bolero',reggaeton:'Reggaeton'
 }[o]||'Pop'; }
-function genreToOrch(g){ return {Pop:'pop',Rock:'rock',Electronic:'electronic',Jazz:'jazz',Cinematic:'cinematic','Lo-Fi':'lofi',Folk:'folk'}[g]||'pop'; }
 function moodFromPrompt(p){ const l=(p||'').toLowerCase(); if(/triste|sad|melanc/.test(l)) return 'Melancólico'; if(/epic|intenso/.test(l)) return 'Épico'; if(/relax|chill/.test(l)) return 'Relajado'; if(/happy|alegr/.test(l)) return 'Alegre'; if(/dark|oscur/.test(l)) return 'Oscuro'; if(/roman/.test(l)) return 'Romántico'; return 'Energético'; }
-
-function demos(){
-  return [
-    {id:-1,name:'Neon Horizons',genre:'Electronic',mood:'Épico',bpm:128,duration:90,artSeed:11111,key:'C maj'},
-    {id:-2,name:'Lluvia Digital',genre:'Lo-Fi',mood:'Melancólico',bpm:85,duration:120,artSeed:22222,key:'D min'},
-    {id:-3,name:'Fuego Interior',genre:'Rock',mood:'Energético',bpm:140,duration:75,artSeed:33333,key:'E min'},
-    {id:-4,name:'Silencio Profundo',genre:'Cinematic',mood:'Relajado',bpm:60,duration:180,artSeed:44444,key:'A min'},
-    {id:-5,name:'Ciudad Perdida',genre:'Pop',mood:'Nostálgico',bpm:112,duration:100,artSeed:55555,key:'G maj'},
-    {id:-6,name:'Aurora Boreal',genre:'Electronic',mood:'Épico',bpm:130,duration:95,artSeed:66666,key:'F maj'},
-    {id:-7,name:'Café Medianoche',genre:'Jazz',mood:'Romántico',bpm:90,duration:110,artSeed:77777,key:'Bb maj'},
-    {id:-8,name:'Revolución',genre:'Rock',mood:'Intenso',bpm:150,duration:85,artSeed:88888,key:'F# min'},
-  ];
-}
 
 // ════════════════════════════════════════════
 // INSTRUMENTAL DNA ANALYSIS
@@ -4985,7 +4936,6 @@ function nav(p){
   });
   if(p==='mixer') setTimeout(()=>{ initMixer(); startVisualizers(); }, 200);
   if(p==='library') updateLibCount();
-  if(p==='explore'||p==='trending') renderDemos(p);
 }
 
 // ════════════════════════════════════════════
@@ -6395,8 +6345,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   setTimeout(refreshUI, 120);
   setTimeout(()=>{
     initMixer();
-    renderDemos('explore');
-    renderDemos('trending');
     refreshSidebarLib();
     updateFusionBar();
   }, 400);
