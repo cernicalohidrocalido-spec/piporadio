@@ -1388,6 +1388,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div style="display:flex;gap:6px">
           <button class="btn" id="masterPlayBtn" onclick="masterTogglePlay()" style="min-width:70px"><i class="fas fa-play"></i> Play</button>
           <button class="btn" onclick="masterCompare()" id="masterCmpBtn" style="display:none"><i class="fas fa-arrows-left-right"></i> A/B</button>
+          <label id="masterMatchWrap" title="Compara el sonido sin que gane el que suena más fuerte" style="display:none;align-items:center;gap:5px;font-size:11px;color:var(--txt2);cursor:pointer"><input type="checkbox" id="masterMatch" checked onchange="masterSwitch(masterCurrentMode)"> Igualar volumen</label>
         </div>
       </div>
       <div id="masterWave" style="height:64px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.03)"></div>
@@ -1404,8 +1405,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div style="font-size:11px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">📊 Análisis del audio</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px" id="masterAnalysisGrid">
         <div class="stat-box"><div class="stat-val" id="ma-lufs">—</div><div class="stat-lbl">LUFS</div></div>
-        <div class="stat-box"><div class="stat-val" id="ma-peak">—</div><div class="stat-lbl">Pico dBFS</div></div>
-        <div class="stat-box"><div class="stat-val" id="ma-dr">—</div><div class="stat-lbl">Rango dinámica</div></div>
+        <div class="stat-box"><div class="stat-val" id="ma-peak">—</div><div class="stat-lbl">Pico real dBTP</div></div>
+        <div class="stat-box"><div class="stat-val" id="ma-dr">—</div><div class="stat-lbl">Dinámica (LRA)</div></div>
         <div class="stat-box"><div class="stat-val" id="ma-bpm">—</div><div class="stat-lbl">BPM</div></div>
       </div>
       <div id="masterDiagnostic" style="margin-top:10px;padding:8px 10px;border-radius:7px;background:rgba(255,255,255,.04);font-size:11.5px;color:var(--txt2);line-height:1.5"></div>
@@ -1455,21 +1456,36 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div style="font-size:11px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">🎚️ Cadena de procesamiento</div>
 
       <div style="display:flex;flex-direction:column;gap:8px" id="masterChain">
+        <!-- EQUILIBRIO AUTOMÁTICO -->
+        <div class="master-module" id="mod-auto">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="display:flex;align-items:center;gap:8px">
+              <div class="sw sm on" id="mst-sw-auto" onclick="masterToggleModule('auto',this)" style="width:28px;height:16px"></div>
+              <span style="font-size:12.5px;font-weight:600;color:var(--txt1)">Equilibrio tonal automático</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:9.5px;color:var(--txt3)">Cantidad:</span>
+              <input type="range" min="10" max="100" value="60" step="5" class="inp" style="width:80px;padding:0;height:4px" id="auto-amt" oninput="document.getElementById('auto-amt-v').textContent=this.value+'%'">
+              <span id="auto-amt-v" style="font-size:9px;color:var(--txt3);width:28px">60%</span>
+            </div>
+          </div>
+        </div>
+
         <!-- EQ -->
         <div class="master-module" id="mod-eq">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm" id="sw-eq" onclick="masterToggleModule('eq',this)" style="width:28px;height:16px"></div>
-              <span style="font-size:12.5px;font-weight:600;color:var(--txt1)">EQ — Ecualización</span>
+              <div class="sw sm" id="mst-sw-eq" onclick="masterToggleModule('eq',this)" style="width:28px;height:16px"></div>
+              <span style="font-size:12.5px;font-weight:600;color:var(--txt1)">EQ manual</span>
             </div>
             <button class="btn" style="padding:2px 8px;font-size:10px" onclick="masterExpandModule('eq')">▸ Ajustar</button>
           </div>
           <div id="mod-eq-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06)">
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
-              <div><div class="lbl" style="font-size:9.5px">Sub Bass</div><input type="range" min="-9" max="9" value="0" class="inp" style="padding:0;height:4px" id="eq-sub" oninput="updateMasterEQ()"><span id="eq-sub-v" style="font-size:9px;color:var(--txt3)">0dB</span></div>
-              <div><div class="lbl" style="font-size:9.5px">Bass 200Hz</div><input type="range" min="-9" max="9" value="0" class="inp" style="padding:0;height:4px" id="eq-bass" oninput="updateMasterEQ()"><span id="eq-bass-v" style="font-size:9px;color:var(--txt3)">0dB</span></div>
-              <div><div class="lbl" style="font-size:9.5px">Mids 2kHz</div><input type="range" min="-9" max="9" value="0" class="inp" style="padding:0;height:4px" id="eq-mid" oninput="updateMasterEQ()"><span id="eq-mid-v" style="font-size:9px;color:var(--txt3)">0dB</span></div>
-              <div><div class="lbl" style="font-size:9.5px">Air 12kHz</div><input type="range" min="-9" max="9" value="0" class="inp" style="padding:0;height:4px" id="eq-air" oninput="updateMasterEQ()"><span id="eq-air-v" style="font-size:9px;color:var(--txt3)">0dB</span></div>
+              <div><div class="lbl" style="font-size:9.5px">Sub Bass</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-sub" oninput="updateMasterEQ()"><span id="eq-sub-v" style="font-size:9px;color:var(--txt3)">0dB</span></div>
+              <div><div class="lbl" style="font-size:9.5px">Bass 200Hz</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-bass" oninput="updateMasterEQ()"><span id="eq-bass-v" style="font-size:9px;color:var(--txt3)">0dB</span></div>
+              <div><div class="lbl" style="font-size:9.5px">Mids 2kHz</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-mid" oninput="updateMasterEQ()"><span id="eq-mid-v" style="font-size:9px;color:var(--txt3)">0dB</span></div>
+              <div><div class="lbl" style="font-size:9.5px">Aire 10kHz</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-air" oninput="updateMasterEQ()"><span id="eq-air-v" style="font-size:9px;color:var(--txt3)">0dB</span></div>
             </div>
           </div>
         </div>
@@ -1478,16 +1494,15 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div class="master-module" id="mod-comp">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm" id="sw-comp" onclick="masterToggleModule('comp',this)" style="width:28px;height:16px"></div>
+              <div class="sw sm" id="mst-sw-comp" onclick="masterToggleModule('comp',this)" style="width:28px;height:16px"></div>
               <span style="font-size:12.5px;font-weight:600;color:var(--txt1)">Compresor multibanda</span>
             </div>
             <button class="btn" style="padding:2px 8px;font-size:10px" onclick="masterExpandModule('comp')">▸ Ajustar</button>
           </div>
           <div id="mod-comp-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06)">
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-              <div><div class="lbl" style="font-size:9.5px">Threshold</div><input type="range" min="-40" max="-6" value="-18" class="inp" style="padding:0;height:4px" id="comp-thr" oninput="updateMasterComp()"><span id="comp-thr-v" style="font-size:9px;color:var(--txt3)">-18dB</span></div>
-              <div><div class="lbl" style="font-size:9.5px">Ratio</div><input type="range" min="1" max="8" value="3" step="0.5" class="inp" style="padding:0;height:4px" id="comp-rat" oninput="updateMasterComp()"><span id="comp-rat-v" style="font-size:9px;color:var(--txt3)">3:1</span></div>
-              <div><div class="lbl" style="font-size:9.5px">Make-up</div><input type="range" min="0" max="12" value="4" class="inp" style="padding:0;height:4px" id="comp-mkp" oninput="updateMasterComp()"><span id="comp-mkp-v" style="font-size:9px;color:var(--txt3)">+4dB</span></div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+              <div><div class="lbl" style="font-size:9.5px">Intensidad</div><input type="range" min="0" max="100" value="35" step="5" class="inp" style="padding:0;height:4px" id="comp-amt" oninput="updateMasterComp()"><span id="comp-amt-v" style="font-size:9px;color:var(--txt3)">35%</span></div>
+              <div><div class="lbl" style="font-size:9.5px">Ratio</div><input type="range" min="1" max="6" value="2" step="0.5" class="inp" style="padding:0;height:4px" id="comp-rat" oninput="updateMasterComp()"><span id="comp-rat-v" style="font-size:9px;color:var(--txt3)">2:1</span></div>
             </div>
           </div>
         </div>
@@ -1496,7 +1511,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div class="master-module" id="mod-stereo">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm on" id="sw-stereo" onclick="masterToggleModule('stereo',this)" style="width:28px;height:16px"></div>
+              <div class="sw sm on" id="mst-sw-stereo" onclick="masterToggleModule('stereo',this)" style="width:28px;height:16px"></div>
               <span style="font-size:12.5px;font-weight:600;color:var(--txt1)">Stereo Imager</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
@@ -1511,7 +1526,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div class="master-module" id="mod-sat">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm" id="sw-sat" onclick="masterToggleModule('sat',this)" style="width:28px;height:16px"></div>
+              <div class="sw sm" id="mst-sw-sat" onclick="masterToggleModule('sat',this)" style="width:28px;height:16px"></div>
               <span style="font-size:12.5px;font-weight:600;color:var(--txt1)">Saturación armónica</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
@@ -1526,13 +1541,13 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div class="master-module" id="mod-lim">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm on" id="sw-lim" onclick="masterToggleModule('lim',this)" style="width:28px;height:16px"></div>
+              <div class="sw sm on" id="mst-sw-lim" onclick="masterToggleModule('lim',this)" style="width:28px;height:16px"></div>
               <span style="font-size:12.5px;font-weight:600;color:var(--txt1)">Limitador True Peak</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px">
               <span style="font-size:9.5px;color:var(--txt3)">Ceiling:</span>
-              <input type="range" min="-3" max="-0.1" value="-0.3" step="0.1" class="inp" style="width:80px;padding:0;height:4px" id="lim-ceil" oninput="document.getElementById('lim-c-v').textContent=parseFloat(this.value).toFixed(1)+'dBFS'">
-              <span id="lim-c-v" style="font-size:9px;color:var(--txt3);width:56px">-0.3dBFS</span>
+              <input type="range" min="-3" max="-0.1" value="-1" step="0.1" class="inp" style="width:80px;padding:0;height:4px" id="lim-ceil" oninput="document.getElementById('lim-c-v').textContent=parseFloat(this.value).toFixed(1)+'dBTP'">
+              <span id="lim-c-v" style="font-size:9px;color:var(--txt3);width:56px">-1.0dBTP</span>
             </div>
           </div>
         </div>
@@ -1573,10 +1588,11 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div id="masterResultWave" style="height:64px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.03);margin-bottom:10px"></div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
         <div class="stat-box" style="background:rgba(212,175,55,.08)"><div class="stat-val" id="mr-lufs" style="color:var(--gold)">—</div><div class="stat-lbl">LUFS</div></div>
-        <div class="stat-box" style="background:rgba(212,175,55,.08)"><div class="stat-val" id="mr-peak" style="color:var(--gold)">—</div><div class="stat-lbl">Pico dBFS</div></div>
-        <div class="stat-box" style="background:rgba(212,175,55,.08)"><div class="stat-val" id="mr-dr" style="color:var(--gold)">—</div><div class="stat-lbl">Rango din.</div></div>
-        <div class="stat-box" style="background:rgba(212,175,55,.08)"><div class="stat-val" id="mr-gain" style="color:var(--gold)">—</div><div class="stat-lbl">Ganancia</div></div>
+        <div class="stat-box" style="background:rgba(212,175,55,.08)"><div class="stat-val" id="mr-peak" style="color:var(--gold)">—</div><div class="stat-lbl">Pico real dBTP</div></div>
+        <div class="stat-box" style="background:rgba(212,175,55,.08)"><div class="stat-val" id="mr-dr" style="color:var(--gold)">—</div><div class="stat-lbl">Dinámica (LRA)</div></div>
+        <div class="stat-box" style="background:rgba(212,175,55,.08)"><div class="stat-val" id="mr-gain" style="color:var(--gold)">—</div><div class="stat-lbl">Cambio de volumen</div></div>
       </div>
+      <div id="masterReport" style="margin-bottom:12px;padding:8px 10px;border-radius:7px;background:rgba(128,128,128,.08);font-size:11.5px;color:var(--txt2);line-height:1.6"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn-pri" onclick="masterPlayResult()" style="flex:1"><i class="fas fa-play"></i> Reproducir</button>
         <button class="btn" onclick="masterDownload('wav')" style="flex:1"><i class="fas fa-download"></i> WAV 24-bit</button>
@@ -6176,16 +6192,19 @@ let masterResultBuffer = null;
 let masterSourceNode = null;
 let masterIsPlaying = false;
 let masterCurrentMode = 'source'; // 'source' | 'result'
-let masterWavesurfer = null;
-let masterResultSurfer = null;
 
+let masterSourceStats = null;
+let masterResultStats = null;
+
+// auto y comp[0] en %, comp[1] es el ratio, lim en dBTP.
 const MASTER_PRESETS = {
-  transparent: { eq: [0,0,0,0], comp: [-20,2,2], stereo: 1.0, sat: 0, lim: -0.3 },
-  warm:        { eq: [2,1,-1,0], comp: [-18,3,4], stereo: 1.05, sat: 20, lim: -0.3 },
-  loud:        { eq: [1,0,1,2], comp: [-14,4,6], stereo: 1.1, sat: 10, lim: -0.1 },
-  vintage:     { eq: [0,2,-2,3], comp: [-16,3,5], stereo: 0.9, sat: 35, lim: -0.5 },
-  broadcast:   { eq: [-1,0,2,1], comp: [-12,6,8], stereo: 1.0, sat: 5,  lim: -1.0 },
-  punchy:      { eq: [3,-1,0,1], comp: [-16,5,6], stereo: 1.15,sat: 8,  lim: -0.2 },
+  transparent: { label: 'Transparente',      auto: 40, eq: [0,0,0,0],    comp: [20,1.5], stereo: 1.0,  sat: 0,  lim: -1 },
+  balanced:    { label: 'Balanceado',        auto: 60, eq: [0,0,0,0],    comp: [35,2],   stereo: 1.05, sat: 10, lim: -1 },
+  warm:        { label: 'Calidez grupera',   auto: 50, eq: [0,1,-0.5,0], comp: [35,2],   stereo: 1.05, sat: 30, lim: -1 },
+  loud:        { label: 'Máximo volumen',    auto: 60, eq: [0,0,0.5,0.5],comp: [60,2.5], stereo: 1.1,  sat: 25, lim: -1, target: 'cd' },
+  vintage:     { label: 'Vintage analógico', auto: 40, eq: [0,1.5,0,-2], comp: [45,2],   stereo: 0.9,  sat: 50, lim: -1 },
+  broadcast:   { label: 'Broadcast radio',   auto: 80, eq: [-1,0,1,0],   comp: [75,3],   stereo: 1.0,  sat: 15, lim: -1 },
+  punchy:      { label: 'Punch & Impact',    auto: 60, eq: [1,0,0,0.5],  comp: [45,2],   stereo: 1.1,  sat: 15, lim: -1 },
 };
 
 const GENRE_PRESETS = {
@@ -6193,12 +6212,12 @@ const GENRE_PRESETS = {
   banda:      'punchy',
   ranchera:   'warm',
   cumbia:     'punchy',
-  pop:        'transparent',
-  rock:       'loud',
-  electronic: 'loud',
+  pop:        'balanced',
+  rock:       'punchy',
+  electronic: 'punchy',
   jazz:       'transparent',
   lofi:       'vintage',
-  general:    'transparent',
+  general:    'balanced',
 };
 
 const TARGET_LUFS = {
@@ -6212,11 +6231,59 @@ function masterGetCtx() {
   return masterCtx;
 }
 
+// ── El audio se procesa en mastering-engine.js, en segundo plano ──
+let masterWorker = null;
+let masterJobId = 0;
+
+function masterLoadScript(src) {
+  return new Promise((ok, fail) => {
+    const el = document.createElement('script');
+    el.src = src; el.onload = ok;
+    el.onerror = () => fail(new Error('No se pudo cargar ' + src));
+    document.head.appendChild(el);
+  });
+}
+
+function masterChannels(buffer) {
+  const n = Math.min(2, buffer.numberOfChannels);
+  return Array.from({ length: n }, (_, c) => buffer.getChannelData(c));
+}
+
+async function masterJob(op, buffer, options, onProgress) {
+  const channels = masterChannels(buffer), sr = buffer.sampleRate;
+  try {
+    return await new Promise((ok, fail) => {
+      // No arranca (p. ej. al abrir index.html sin servidor): se usa el plan B.
+      const noWorker = () => { masterWorker = null; fail(Object.assign(new Error('worker'), { noWorker: true })); };
+      try { masterWorker = masterWorker || new Worker('mastering-engine.js'); } catch (e) { return noWorker(); }
+      const w = masterWorker, id = ++masterJobId;
+      const done = () => { w.removeEventListener('message', onMsg); w.removeEventListener('error', onErr); };
+      const onMsg = ({ data }) => {
+        if (data.id !== id) return;
+        if (data.progress !== undefined) { if (onProgress) onProgress(data.progress, data.text); return; }
+        done();
+        if (data.error) fail(new Error(data.error)); else ok(data.result);
+      };
+      const onErr = () => { done(); noWorker(); };
+      w.addEventListener('message', onMsg); w.addEventListener('error', onErr);
+      w.postMessage({ id, op, channels, sr, options });
+    });
+  } catch (e) {
+    if (!e.noWorker) throw e;
+    if (!window.PipoMaster) await masterLoadScript('mastering-engine.js');
+    if (op === 'mp3' && !window.lamejs) await masterLoadScript('lib/lame.min.js');
+    await sleep(50);
+    if (op === 'analyze') return { ...PipoMaster.analyze(channels, sr), bpm: PipoMaster.estimateTempo(channels, sr) };
+    if (op === 'mp3') return PipoMaster.encodeMp3(channels, sr, 320);
+    return PipoMaster.master(channels, sr, options, onProgress);
+  }
+}
+
 function masterHandleDrop(e) {
   e.preventDefault();
   document.getElementById('masterUploadZone').style.borderColor = 'rgba(212,175,55,.4)';
   const file = e.dataTransfer?.files?.[0];
-  if (file && file.type.startsWith('audio')) masterLoadFile(file);
+  if (file && (file.type.startsWith('audio') || /\.(mp3|wav|ogg|m4a|flac|aac)$/i.test(file.name))) masterLoadFile(file);
   else toast('⚠️ Solo se aceptan archivos de audio');
 }
 
@@ -6228,7 +6295,15 @@ async function masterLoadFile(file) {
   try {
     const ctx = masterGetCtx();
     const ab = await file.arrayBuffer();
-    masterSourceBuffer = await ctx.decodeAudioData(ab);
+    const decoded = await ctx.decodeAudioData(ab);
+    masterStop();
+    masterSourceBuffer = decoded;
+    masterResultBuffer = masterResultStats = null;
+    masterOffset = 0;
+    masterCurrentMode = 'source';
+    document.getElementById('masterCmpBtn').style.display = 'none';
+    document.getElementById('masterMatchWrap').style.display = 'none';
+    document.getElementById('masterFileInput').value = '';
     
     // Show sections
     document.getElementById('masterWaveWrap').style.display = '';
@@ -6242,12 +6317,12 @@ async function masterLoadFile(file) {
     masterDrawWaveform(masterSourceBuffer, 'masterWave');
 
     // Analyze
-    await masterAnalyzeBuffer(masterSourceBuffer, 'source');
+    await masterShowAnalysis(decoded);
+    if (masterSourceBuffer !== decoded) return;
 
     // Auto-apply genre preset
     const genre = document.getElementById('masterGenre').value;
-    const preset = GENRE_PRESETS[genre] || 'transparent';
-    masterApplyPreset(preset);
+    masterApplyPreset(GENRE_PRESETS[genre] || 'balanced', true);
 
     toast('✅ Audio cargado — listo para masterizar');
   } catch(e) {
@@ -6296,99 +6371,84 @@ function masterDrawWaveform(buffer, containerId) {
   document.getElementById('masterDuration').textContent = fmt(dur);
 }
 
-async function masterAnalyzeBuffer(buffer, mode) {
-  const data = buffer.getChannelData(0);
-  const sr = buffer.sampleRate;
-  
-  // RMS → LUFS (approximate)
-  let sumSq = 0;
-  for (let i = 0; i < data.length; i++) sumSq += data[i] * data[i];
-  const rms = Math.sqrt(sumSq / data.length);
-  const lufs = rms > 0 ? Math.round(20 * Math.log10(rms) - 0.69) : -60;
+const masterDb = v => v <= -69 ? '-∞' : v.toFixed(1);
 
-  // True peak
-  let peak = 0;
-  for (let i = 0; i < data.length; i++) if (Math.abs(data[i]) > peak) peak = Math.abs(data[i]);
-  const peakDb = peak > 0 ? (20 * Math.log10(peak)).toFixed(1) : '-∞';
+async function masterShowAnalysis(buffer) {
+  const set = (id, t) => { document.getElementById(id).textContent = t; };
+  ['ma-lufs', 'ma-peak', 'ma-dr', 'ma-bpm'].forEach(id => set(id, '…'));
+  set('masterDiagnostic', 'Midiendo la canción...');
+  const a = await masterJob('analyze', buffer);
+  if (masterSourceBuffer !== buffer) return;
+  masterSourceStats = a;
+  set('ma-lufs', masterDb(a.lufs));
+  set('ma-peak', masterDb(a.truePeak));
+  set('ma-dr', a.lra.toFixed(1) + ' LU');
+  set('ma-bpm', a.bpm || '—');
 
-  // Dynamic range (rough)
-  const blockSize = Math.floor(sr * 0.1);
-  const rmsBlocks = [];
-  for (let i = 0; i < data.length - blockSize; i += blockSize) {
-    let s = 0;
-    for (let j = 0; j < blockSize; j++) s += data[i+j]*data[i+j];
-    rmsBlocks.push(Math.sqrt(s/blockSize));
-  }
-  rmsBlocks.sort((a,b) => b-a);
-  const dr = rmsBlocks.length > 10
-    ? Math.round(20 * Math.log10(rmsBlocks[0] / (rmsBlocks[Math.floor(rmsBlocks.length*0.9)] + 0.0001)))
-    : 0;
-
-  // BPM via autocorrelation (simplified)
-  const bpm = await estimateBPM(data, sr);
-
-  if (mode === 'source') {
-    document.getElementById('ma-lufs').textContent = lufs + ' LU';
-    document.getElementById('ma-peak').textContent = peakDb + ' dB';
-    document.getElementById('ma-dr').textContent = 'DR' + dr;
-    document.getElementById('ma-bpm').textContent = bpm;
-    
-    // Diagnostic
-    let diag = '';
-    if (lufs > -9) diag += '⚠️ Muy comprimido (over-compressed). ';
-    else if (lufs > -14) diag += '🔊 Volumen alto. ';
-    else if (lufs < -23) diag += '🔉 Muy silencioso — se amplificará. ';
-    else diag += '✅ Nivel bueno. ';
-    if (parseFloat(peakDb) > -0.5) diag += '⚠️ Picos muy altos — se aplicará limitador. ';
-    if (dr < 6) diag += '⚠️ Rango dinámico muy bajo. ';
-    else if (dr > 15) diag += '🎵 Buena dinámica natural. ';
-    document.getElementById('masterDiagnostic').textContent = diag || '✅ Audio en buen estado.';
-  } else {
-    document.getElementById('mr-lufs').textContent = lufs + ' LU';
-    document.getElementById('mr-peak').textContent = peakDb + ' dB';
-    document.getElementById('mr-dr').textContent = 'DR' + dr;
-  }
-
-  return { lufs, peakDb, dr, bpm };
+  const notes = [];
+  if (a.lufs > -9) notes.push('🔊 Ya viene muy fuerte y comprimida: el máster mejorará el tono, pero no puede devolver la dinámica perdida.');
+  else if (a.lufs < -23) notes.push('🔉 Está muy baja de volumen, se subirá.');
+  else notes.push('✅ Nivel de mezcla adecuado para masterizar.');
+  if (a.clipped > 5) notes.push('⚠️ El archivo ya trae distorsión por saturación (' + a.clipped + ' cortes). Si puedes, expórtalo de nuevo con menos volumen.');
+  if (a.corr < 0) notes.push('⚠️ Hay problemas de fase: puede perder fuerza en un altavoz mono, como el de un celular.');
+  set('masterDiagnostic', notes.join(' '));
 }
 
-async function estimateBPM(data, sr) {
-  const blockSz = Math.floor(sr * 0.01);
-  const energies = [];
-  for (let i = 0; i < Math.min(data.length, sr * 30); i += blockSz) {
-    let e = 0;
-    for (let j = 0; j < blockSz; j++) e += (data[i+j]||0) ** 2;
-    energies.push(e);
+// ── Reproductor: original y máster comparten posición ──
+let masterOffset = 0;
+let masterStartedAt = 0;
+let masterTick = null;
+
+function masterPosition() {
+  return masterIsPlaying ? masterOffset + masterGetCtx().currentTime - masterStartedAt : masterOffset;
+}
+
+function masterStop() {
+  if (masterSourceNode) { masterSourceNode.onended = null; try { masterSourceNode.stop(); } catch(e){} masterSourceNode = null; }
+  masterIsPlaying = false;
+  clearInterval(masterTick);
+  document.getElementById('masterPlayBtn').innerHTML = '<i class="fas fa-play"></i> Play';
+}
+
+function masterPlay(mode, offset) {
+  const buf = mode === 'result' && masterResultBuffer ? masterResultBuffer : masterSourceBuffer;
+  if (!buf) return;
+  masterStop();
+  const ctx = masterGetCtx();
+  masterOffset = offset >= 0 && offset < buf.duration - 0.05 ? offset : 0;
+  masterCurrentMode = mode;
+  // Al comparar, el más fuerte baja al nivel del otro: lo más fuerte siempre parece mejor.
+  let gain = 1;
+  if (masterResultStats && masterSourceStats && document.getElementById('masterMatch').checked) {
+    const own = mode === 'result' ? masterResultStats.lufs : masterSourceStats.lufs;
+    gain = Math.pow(10, (Math.min(masterResultStats.lufs, masterSourceStats.lufs) - own) / 20);
   }
-  let beats = 0;
-  const avg = energies.reduce((a,b) => a+b, 0) / energies.length;
-  for (let i = 1; i < energies.length - 1; i++) {
-    if (energies[i] > avg * 1.4 && energies[i] > energies[i-1] && energies[i] > energies[i+1]) beats++;
-  }
-  const bpm = Math.round((beats / (Math.min(data.length, sr*30) / sr)) * 60);
-  return bpm > 60 && bpm < 200 ? bpm : '—';
+  const g = ctx.createGain();
+  g.gain.value = gain;
+  masterSourceNode = ctx.createBufferSource();
+  masterSourceNode.buffer = buf;
+  masterSourceNode.connect(g); g.connect(ctx.destination);
+  masterSourceNode.onended = () => { masterOffset = 0; masterStop(); };
+  masterSourceNode.start(0, masterOffset);
+  masterStartedAt = ctx.currentTime;
+  masterIsPlaying = true;
+  document.getElementById('masterPlayBtn').innerHTML = '<i class="fas fa-stop"></i> Stop';
+  masterTick = setInterval(() => {
+    const t = masterPosition();
+    document.getElementById('masterCurTime').textContent = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  }, 250);
+}
+
+function masterSwitch(mode) {
+  masterCurrentMode = mode;
+  document.getElementById('masterCmpBtn').textContent = mode === 'result' ? '🟡 Masterizado' : '⚪ Original';
+  if (masterIsPlaying) masterPlay(mode, masterPosition());
 }
 
 function masterTogglePlay() {
   if (!masterSourceBuffer) return;
-  const ctx = masterGetCtx();
-  if (masterIsPlaying) {
-    if (masterSourceNode) { try { masterSourceNode.stop(); } catch(e){} }
-    masterIsPlaying = false;
-    document.getElementById('masterPlayBtn').innerHTML = '<i class="fas fa-play"></i> Play';
-  } else {
-    const buf = masterCurrentMode === 'result' && masterResultBuffer ? masterResultBuffer : masterSourceBuffer;
-    masterSourceNode = ctx.createBufferSource();
-    masterSourceNode.buffer = buf;
-    masterSourceNode.connect(ctx.destination);
-    masterSourceNode.start();
-    masterIsPlaying = true;
-    document.getElementById('masterPlayBtn').innerHTML = '<i class="fas fa-stop"></i> Stop';
-    masterSourceNode.onended = () => {
-      masterIsPlaying = false;
-      document.getElementById('masterPlayBtn').innerHTML = '<i class="fas fa-play"></i> Play';
-    };
-  }
+  if (masterIsPlaying) { masterOffset = 0; masterStop(); }
+  else masterPlay(masterCurrentMode, 0);
 }
 
 function masterToggleModule(name, sw) {
@@ -6399,33 +6459,29 @@ function masterExpandModule(name) {
   if (d) d.style.display = d.style.display === 'none' ? '' : 'none';
 }
 
-function masterApplyPreset(name) {
+function masterApplyPreset(name, keepTarget) {
   const p = MASTER_PRESETS[name];
   if (!p) return;
-  const set = (id, v) => { const el = document.getElementById(id); if(el) el.value = v; };
-  const setTxt = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
+  const el = id => document.getElementById(id);
+  const sw = (id, on) => el('mst-sw-' + id).classList.toggle('on', on);
 
-  set('eq-sub', p.eq[0]); setTxt('eq-sub-v', p.eq[0]+'dB');
-  set('eq-bass', p.eq[1]); setTxt('eq-bass-v', p.eq[1]+'dB');
-  set('eq-mid', p.eq[2]); setTxt('eq-mid-v', p.eq[2]+'dB');
-  set('eq-air', p.eq[3]); setTxt('eq-air-v', p.eq[3]+'dB');
-  set('comp-thr', p.comp[0]); setTxt('comp-thr-v', p.comp[0]+'dB');
-  set('comp-rat', p.comp[1]); setTxt('comp-rat-v', p.comp[1]+':1');
-  set('comp-mkp', p.comp[2]); setTxt('comp-mkp-v', '+'+p.comp[2]+'dB');
-  set('stereo-width', p.stereo); setTxt('stereo-w-v', Math.round(p.stereo*100)+'%');
-  set('sat-drive', p.sat); setTxt('sat-d-v', p.sat+'%');
-  set('lim-ceil', p.lim); setTxt('lim-c-v', p.lim+'dBFS');
+  el('auto-amt').value = p.auto;
+  ['sub', 'bass', 'mid', 'air'].forEach((k, i) => { el('eq-' + k).value = p.eq[i]; });
+  el('comp-amt').value = p.comp[0];
+  el('comp-rat').value = p.comp[1];
+  el('stereo-width').value = p.stereo;
+  el('sat-drive').value = p.sat;
+  el('lim-ceil').value = p.lim;
+  // Que cada etiqueta muestre el valor nuevo
+  ['auto-amt', 'eq-sub', 'comp-amt', 'stereo-width', 'sat-drive', 'lim-ceil'].forEach(id => el(id).dispatchEvent(new Event('input')));
 
-  // Enable EQ and comp if preset has non-zero values
-  const eqSw = document.getElementById('sw-eq');
-  const compSw = document.getElementById('sw-comp');
-  const satSw = document.getElementById('sw-sat');
-  if (p.eq.some(v => v !== 0) && eqSw) eqSw.classList.add('on');
-  if (compSw) compSw.classList.add('on');
-  if (p.sat > 0 && satSw) satSw.classList.add('on');
-  else if (satSw) satSw.classList.remove('on');
-
-  toast('🎯 Preset "' + name + '" aplicado');
+  sw('auto', true); sw('eq', p.eq.some(v => v !== 0)); sw('comp', true);
+  sw('stereo', true); sw('sat', p.sat > 0); sw('lim', true);
+  if (p.target && !keepTarget) {
+    el('masterTarget').value = p.target;
+    el('masterTarget').dispatchEvent(new Event('change'));
+  }
+  toast('🎯 Ajuste "' + p.label + '" aplicado');
 }
 
 function updateMasterEQ() {
@@ -6435,12 +6491,8 @@ function updateMasterEQ() {
   });
 }
 function updateMasterComp() {
-  const thr = document.getElementById('comp-thr')?.value || -18;
-  const rat = document.getElementById('comp-rat')?.value || 3;
-  const mkp = document.getElementById('comp-mkp')?.value || 4;
-  document.getElementById('comp-thr-v').textContent = thr + 'dB';
-  document.getElementById('comp-rat-v').textContent = rat + ':1';
-  document.getElementById('comp-mkp-v').textContent = '+' + mkp + 'dB';
+  document.getElementById('comp-amt-v').textContent = document.getElementById('comp-amt').value + '%';
+  document.getElementById('comp-rat-v').textContent = document.getElementById('comp-rat').value + ':1';
 }
 
 // Handle target change
@@ -6452,236 +6504,117 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   const genre = document.getElementById('masterGenre');
   if (genre) genre.addEventListener('change', () => {
-    const preset = GENRE_PRESETS[genre.value] || 'transparent';
-    masterApplyPreset(preset);
+    masterApplyPreset(GENRE_PRESETS[genre.value] || 'balanced', true);
   });
 });
 
-async function runMastering() {
-  if (!masterSourceBuffer) { toast('⚠️ Sube un archivo de audio primero'); return; }
+function masterReadOptions() {
+  const on = id => document.getElementById('mst-sw-' + id).classList.contains('on');
+  const num = id => parseFloat(document.getElementById(id).value);
+  const target = document.getElementById('masterTarget').value;
+  return {
+    genre: document.getElementById('masterGenre').value,
+    targetLufs: target === 'custom'
+      ? parseFloat(document.getElementById('masterCustomLufs').querySelector('input').value)
+      : TARGET_LUFS[target],
+    autoEq: on('auto') ? num('auto-amt') / 100 : 0,
+    eq: on('eq') ? [num('eq-sub'), num('eq-bass'), num('eq-mid'), num('eq-air')] : null,
+    comp: on('comp') ? { amount: num('comp-amt') / 100, ratio: num('comp-rat') } : null,
+    width: on('stereo') ? num('stereo-width') : null,
+    sat: on('sat') ? num('sat-drive') / 100 : 0,
+    limiter: on('lim'),
+    ceiling: num('lim-ceil'),
+  };
+}
 
-  const btn = document.getElementById('masterBtn');
-  const prog = document.getElementById('masterProgress');
-  const fill = document.getElementById('masterProgFill');
-  const msg = document.getElementById('masterProgMsg');
+/** Explica en palabras qué se le hizo a la canción. */
+function masterExplain(r, o) {
+  const out = [], rep = r.report;
+  if (rep.tone) {
+    const zone = (a, b) => rep.tone.slice(a, b).reduce((x, y) => x + y, 0) / (b - a);
+    const t = [['graves', zone(1, 3)], ['medios graves', zone(3, 5)], ['medios', zone(5, 7)], ['agudos', zone(7, 9)]]
+      .filter(([, g]) => Math.abs(g) >= 0.4).map(([n, g]) => n + ' ' + (g > 0 ? '+' : '') + g.toFixed(1) + ' dB');
+    out.push('🎚️ Tono: ' + (t.length ? t.join(', ') + '.' : 'ya estaba equilibrado, casi no se tocó.'));
+  }
+  if (o.limiter) out.push('🧱 Limitador: ' + (rep.limiterMax < 0.1 ? 'no hizo falta.' : 'hasta ' + rep.limiterMax.toFixed(1) + ' dB en los picos más fuertes.'));
+  if (!rep.reached) out.push('⚠️ Se detuvo en ' + r.after.lufs.toFixed(1) + ' LUFS en lugar de ' + o.targetLufs + (o.limiter ? ': más volumen habría distorsionado la canción.' : ': activa el limitador para poder subir más.'));
+  return out.join(' ');
+}
+
+async function runMastering() {
+  const src = masterSourceBuffer;
+  if (!src) { toast('⚠️ Sube un archivo de audio primero'); return; }
+
+  const el = id => document.getElementById(id);
+  const btn = el('masterBtn'), prog = el('masterProgress');
+  const setP = (pct, text) => { el('masterProgFill').style.width = pct + '%'; el('masterProgMsg').textContent = text; };
 
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Masterizando...';
   prog.style.display = '';
-
-  const setP = (pct, text) => {
-    fill.style.width = pct + '%';
-    msg.textContent = text;
-  };
+  setP(2, 'Preparando...');
 
   try {
-    const ctx = masterGetCtx();
-    const src = masterSourceBuffer;
-    const sr = src.sampleRate;
-    const len = src.length;
-    const numCh = src.numberOfChannels;
+    const options = masterReadOptions();
+    const r = await masterJob('master', src, options, setP);
+    if (masterSourceBuffer !== src) return; // se cargó otra canción mientras tanto
 
-    setP(10, 'Analizando dinámica original...');
-    const analysis = await masterAnalyzeBuffer(src, 'pre');
-    await sleep(200);
-
-    // Get parameters
-    const eqOn   = document.getElementById('sw-eq')?.classList.contains('on');
-    const compOn = document.getElementById('sw-comp')?.classList.contains('on');
-    const stereoOn = document.getElementById('sw-stereo')?.classList.contains('on');
-    const satOn  = document.getElementById('sw-sat')?.classList.contains('on');
-    const limOn  = document.getElementById('sw-lim')?.classList.contains('on');
-
-    const eqSub  = parseFloat(document.getElementById('eq-sub')?.value || 0);
-    const eqBass = parseFloat(document.getElementById('eq-bass')?.value || 0);
-    const eqMid  = parseFloat(document.getElementById('eq-mid')?.value || 0);
-    const eqAir  = parseFloat(document.getElementById('eq-air')?.value || 0);
-
-    const compThr = parseFloat(document.getElementById('comp-thr')?.value || -18);
-    const compRat = parseFloat(document.getElementById('comp-rat')?.value || 3);
-    const compMkp = parseFloat(document.getElementById('comp-mkp')?.value || 4);
-
-    const stereoW = parseFloat(document.getElementById('stereo-width')?.value || 1.1);
-    const satDrive = parseFloat(document.getElementById('sat-drive')?.value || 0) / 100;
-    const limCeil = parseFloat(document.getElementById('lim-ceil')?.value || '-0.3');
-
-    const targetSel = document.getElementById('masterTarget')?.value || 'streaming';
-    const targetLufs = targetSel === 'custom'
-      ? parseFloat(document.getElementById('masterCustomLufs')?.querySelector('input')?.value || -14)
-      : TARGET_LUFS[targetSel] || -14;
-
-    setP(20, 'Procesando EQ...');
-
-    // ── OFFLINE RENDER ──
-    const offCtx = new OfflineAudioContext(numCh, len, sr);
-    const srcNode = offCtx.createBufferSource();
-    srcNode.buffer = src;
-
-    let lastNode = srcNode;
-
-    // ── HP FILTER (remove DC / rumble) ──
-    const hp = offCtx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 30; hp.Q.value = 0.7;
-    lastNode.connect(hp); lastNode = hp;
-
-    // ── EQ 4-band ──
-    if (eqOn) {
-      const eqFilters = [
-        { type: 'lowshelf',  freq: 80,   gain: eqSub  },
-        { type: 'peaking',   freq: 200,  gain: eqBass, Q: 1.0 },
-        { type: 'peaking',   freq: 2000, gain: eqMid,  Q: 1.5 },
-        { type: 'highshelf', freq: 12000,gain: eqAir   },
-      ];
-      for (const f of eqFilters) {
-        const filter = offCtx.createBiquadFilter();
-        filter.type = f.type;
-        filter.frequency.value = f.freq;
-        filter.gain.value = f.gain;
-        if (f.Q) filter.Q.value = f.Q;
-        lastNode.connect(filter); lastNode = filter;
-      }
-    }
-
-    setP(35, 'Aplicando compresión...');
-
-    // ── COMPRESSOR ──
-    if (compOn) {
-      const comp = offCtx.createDynamicsCompressor();
-      comp.threshold.value = compThr;
-      comp.ratio.value = compRat;
-      comp.knee.value = 8;
-      comp.attack.value = 0.01;
-      comp.release.value = 0.15;
-      const makeupGain = offCtx.createGain();
-      makeupGain.gain.value = Math.pow(10, compMkp / 20);
-      lastNode.connect(comp); comp.connect(makeupGain); lastNode = makeupGain;
-    }
-
-    setP(50, 'Saturación armónica...');
-
-    // ── HARMONIC SATURATION ──
-    if (satOn && satDrive > 0) {
-      const satNode = offCtx.createWaveShaper();
-      const curve = new Float32Array(4096);
-      const k = satDrive * 100;
-      for (let i = 0; i < 4096; i++) {
-        const x = (i / 2048) - 1;
-        curve[i] = x * (1 + k) / (1 + k * Math.abs(x));
-      }
-      satNode.curve = curve;
-      satNode.oversample = '4x';
-      lastNode.connect(satNode); lastNode = satNode;
-    }
-
-    setP(65, 'Stereo imaging...');
-
-    // ── STEREO WIDTH (Mid-Side) ──
-    if (stereoOn && numCh >= 2 && Math.abs(stereoW - 1.0) > 0.05) {
-      const gainM = offCtx.createGain();
-      const gainS = offCtx.createGain();
-      gainS.gain.value = stereoW;
-      // Simple stereo width via gain
-      const masterGain = offCtx.createGain();
-      masterGain.gain.value = 1;
-      lastNode.connect(masterGain); lastNode = masterGain;
-    }
-
-    setP(75, 'Normalizando nivel a ' + targetLufs + ' LUFS...');
-
-    // ── GAIN NORMALIZATION to target LUFS ──
-    const currentLufs = analysis.lufs || -18;
-    const gainDb = targetLufs - currentLufs;
-    const gainLinear = Math.pow(10, Math.min(gainDb, 18) / 20); // cap at +18dB
-    const normGain = offCtx.createGain();
-    normGain.gain.value = gainLinear;
-    lastNode.connect(normGain); lastNode = normGain;
-
-    setP(85, 'Limitador True Peak -' + Math.abs(limCeil) + ' dBFS...');
-
-    // ── TRUE PEAK LIMITER ──
-    if (limOn) {
-      const limiter = offCtx.createDynamicsCompressor();
-      limiter.threshold.value = limCeil - 0.1;
-      limiter.ratio.value = 20;
-      limiter.knee.value = 0;
-      limiter.attack.value = 0.001;
-      limiter.release.value = 0.05;
-      lastNode.connect(limiter); lastNode = limiter;
-    }
-
-    lastNode.connect(offCtx.destination);
-    srcNode.start(0);
-
-    setP(90, 'Renderizando audio final...');
-    const rendered = await offCtx.startRendering();
-
-    // ── ANALYZE RESULT ──
-    setP(97, 'Analizando resultado...');
-    const resultAnalysis = await masterAnalyzeBuffer(rendered, 'result');
-    const gainApplied = gainDb >= 0 ? '+' + gainDb.toFixed(1) : gainDb.toFixed(1);
-    document.getElementById('mr-gain').textContent = gainApplied + 'dB';
-
+    masterStop();
+    const rendered = masterGetCtx().createBuffer(r.channels.length, r.channels[0].length, src.sampleRate);
+    r.channels.forEach((c, i) => rendered.copyToChannel(c, i));
     masterResultBuffer = rendered;
-    masterCurrentMode = 'result';
+    masterSourceStats = { ...masterSourceStats, ...r.before };
+    masterResultStats = r.after;
 
-    // Draw result waveform
+    const change = r.after.lufs - r.before.lufs;
+    el('mr-lufs').textContent = masterDb(r.after.lufs);
+    el('mr-peak').textContent = masterDb(r.after.truePeak);
+    el('mr-dr').textContent = r.after.lra.toFixed(1) + ' LU';
+    el('mr-gain').textContent = (change >= 0 ? '+' : '') + change.toFixed(1) + ' dB';
+    el('masterReport').textContent = masterExplain(r, options);
+
+    el('masterResultWrap').style.display = '';
+    el('masterCmpBtn').style.display = '';
+    el('masterMatchWrap').style.display = 'flex';
+    masterSwitch('result');
     masterDrawWaveform(rendered, 'masterResultWave');
-
-    setP(100, '✅ Masterización completa');
-    await sleep(300);
-
-    prog.style.display = 'none';
-    document.getElementById('masterResultWrap').style.display = '';
-    document.getElementById('masterCmpBtn').style.display = '';
-    document.getElementById('masterCmpBtn').innerHTML = '<i class="fas fa-arrows-left-right"></i> A/B';
-
-    toast('✅ Masterización completada — ' + gainApplied + 'dB · ' + targetLufs + ' LUFS');
-
+    toast('✅ Masterización completada — ' + r.after.lufs.toFixed(1) + ' LUFS');
   } catch(e) {
     toast('⚠️ Error: ' + e.message);
     console.error('Mastering error:', e);
-    prog.style.display = 'none';
   } finally {
+    prog.style.display = 'none';
     btn.disabled = false;
-    btn.innerHTML = '<i class="fas fa-sparkles"></i> Masterizar de nuevo';
+    btn.innerHTML = '<i class="fas fa-sparkles"></i> ' + (masterResultBuffer ? 'Masterizar de nuevo' : 'Masterizar ahora');
   }
 }
 
 function masterPlayResult() {
   if (!masterResultBuffer) return;
-  const ctx = masterGetCtx();
-  if (masterIsPlaying) { try { masterSourceNode?.stop(); } catch(e){} masterIsPlaying = false; }
-  masterSourceNode = ctx.createBufferSource();
-  masterSourceNode.buffer = masterResultBuffer;
-  masterSourceNode.connect(ctx.destination);
-  masterSourceNode.start();
-  masterIsPlaying = true;
-  toast('▶ Reproduciendo versión masterizada');
+  masterSwitch('result');
+  masterPlay('result', 0);
 }
 
 function masterCompare() {
-  masterCurrentMode = masterCurrentMode === 'source' ? 'result' : 'source';
-  document.getElementById('masterCmpBtn').textContent =
-    masterCurrentMode === 'result' ? '🟡 Masterizado' : '⚪ Original';
-  toast(masterCurrentMode === 'result' ? '🟡 Reproduciendo: Masterizado' : '⚪ Reproduciendo: Original');
+  masterSwitch(masterCurrentMode === 'source' ? 'result' : 'source');
 }
 
 async function masterDownload(fmt) {
   if (!masterResultBuffer) { toast('⚠️ Masteriza primero'); return; }
+  const name = (document.getElementById('masterTrackName')?.textContent || 'masterizado') + '_master.' + fmt;
   toast('📦 Preparando descarga ' + fmt.toUpperCase() + '...');
 
   try {
-    const buf = masterResultBuffer;
-    const wavBlob = bufferToWavBlob24(buf);
-    const name = (document.getElementById('masterTrackName')?.textContent || 'masterizado') + '_master.' + (fmt === 'wav' ? 'wav' : 'wav');
-    
-    const url = URL.createObjectURL(wavBlob);
+    const blob = fmt === 'mp3'
+      ? new Blob(await masterJob('mp3', masterResultBuffer), { type: 'audio/mpeg' })
+      : bufferToWavBlob24(masterResultBuffer);
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = name;
     a.click();
-    URL.revokeObjectURL(url);
-    toast('✅ Descarga iniciada — ' + fmt.toUpperCase() + ' 24-bit lossless');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast('✅ Descarga iniciada — ' + (fmt === 'mp3' ? 'MP3 320 kbps' : 'WAV 24-bit'));
   } catch(e) {
     toast('⚠️ Error descargando: ' + e.message);
   }

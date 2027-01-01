@@ -1,0 +1,544 @@
+/**
+ * PipoRadio — Motor de masterización
+ *
+ * DSP puro, sin dependencias. El mismo archivo sirve de tres formas:
+ *   - <script src>        → window.PipoMaster
+ *   - new Worker(src)     → procesa en segundo plano (ver el final del archivo)
+ *   - require() en Node   → pruebas (tests/mastering.test.js)
+ *
+ * Cadena: pasa-altos → EQ automática por género + EQ manual → compresor de
+ * 3 bandas → imagen estéreo (M/S) → saturación → volumen → limitador true peak.
+ *
+ * Medición según ITU-R BS.1770 (LUFS con compuertas, true peak 4x) y EBU 3342 (LRA).
+ */
+(function (root) {
+'use strict';
+
+const dB = x => 20 * Math.log10(Math.max(x, 1e-10));
+const lin = d => Math.pow(10, d / 20);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+// ── Filtros biquad ──────────────────────────────────────────
+
+/** Coeficientes [b0,b1,b2,a1,a2] (fórmulas de R. Bristow-Johnson). */
+function biquad(type, sr, f, Q, gain) {
+  const w = 2 * Math.PI * Math.min(f, sr * 0.49) / sr;
+  const c = Math.cos(w), al = Math.sin(w) / (2 * Q);
+  const A = Math.pow(10, (gain || 0) / 40), s = 2 * Math.sqrt(A) * al;
+  let b0, b1, b2, a0, a1, a2;
+  switch (type) {
+    case 'lp': b1 = 1 - c; b0 = b2 = b1 / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+    case 'hp': b1 = -(1 + c); b0 = b2 = -b1 / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+    case 'ap': b0 = 1 - al; b1 = -2 * c; b2 = 1 + al; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+    case 'peak': b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * c; a2 = 1 - al / A; break;
+    case 'lowshelf':
+      b0 = A * ((A + 1) - (A - 1) * c + s); b1 = 2 * A * ((A - 1) - (A + 1) * c); b2 = A * ((A + 1) - (A - 1) * c - s);
+      a0 = (A + 1) + (A - 1) * c + s; a1 = -2 * ((A - 1) + (A + 1) * c); a2 = (A + 1) + (A - 1) * c - s; break;
+    case 'highshelf':
+      b0 = A * ((A + 1) + (A - 1) * c + s); b1 = -2 * A * ((A - 1) + (A + 1) * c); b2 = A * ((A + 1) + (A - 1) * c - s);
+      a0 = (A + 1) - (A - 1) * c + s; a1 = 2 * ((A - 1) - (A + 1) * c); a2 = (A + 1) - (A - 1) * c - s; break;
+    default: throw new Error('Filtro desconocido: ' + type);
+  }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+
+function runBiquad(x, k, out) {
+  const [b0, b1, b2, a1, a2] = k;
+  out = out || x;
+  let z1 = 0, z2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i], y = b0 * v + z1;
+    z1 = b1 * v - a1 * y + z2;
+    z2 = b2 * v - a2 * y;
+    out[i] = y;
+  }
+  return out;
+}
+
+/** Ganancia en dB de un biquad a la frecuencia f. */
+function responseDb(k, sr, f) {
+  const w = 2 * Math.PI * f / sr, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+  const nr = k[0] + k[1] * c1 + k[2] * c2, ni = k[1] * s1 + k[2] * s2;
+  const dr = 1 + k[3] * c1 + k[4] * c2, di = k[3] * s1 + k[4] * s2;
+  return 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+}
+
+// ── Medición ────────────────────────────────────────────────
+
+/** Potencia ponderada K, muestra a muestra, sumando canales. */
+function kPower(chs, sr) {
+  // Coeficientes de BS.1770 recalculados para cualquier frecuencia de muestreo.
+  const f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196;
+  const K = Math.tan(Math.PI * f0 / sr), Vh = lin(G), Vb = Math.pow(Vh, 0.4996667741545416);
+  const a0 = 1 + K / Q + K * K;
+  const shelf = [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0,
+                 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0];
+  const f1 = 38.13547087602444, Q1 = 0.5003270373238773, K1 = Math.tan(Math.PI * f1 / sr);
+  const d = 1 + K1 / Q1 + K1 * K1;
+  const hp = [1, -2, 1, 2 * (K1 * K1 - 1) / d, (1 - K1 / Q1 + K1 * K1) / d];
+  const n = chs[0].length, p = new Float32Array(n), t = new Float32Array(n);
+  // Un archivo mono suena por los dos altavoces: cuenta como dos canales iguales.
+  const weight = chs.length === 1 ? 2 : 1;
+  for (const ch of chs) {
+    runBiquad(ch, shelf, t); runBiquad(t, hp);
+    for (let i = 0; i < n; i++) p[i] += weight * t[i] * t[i];
+  }
+  return p;
+}
+
+/** LUFS integrado y LRA a partir de la potencia K; gain (opcional) es una curva de ganancia. */
+function loudnessFromPower(p, sr, gain) {
+  const hop = Math.round(sr * 0.1), sums = [];
+  for (let s = 0; s + hop <= p.length; s += hop) {
+    let e = 0;
+    if (gain) for (let i = s; i < s + hop; i++) e += p[i] * gain[i] * gain[i];
+    else for (let i = s; i < s + hop; i++) e += p[i];
+    sums.push(e / hop);
+  }
+  const toL = e => -0.691 + 10 * Math.log10(Math.max(e, 1e-12));
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const windows = len => {
+    const r = [];
+    for (let i = 0; i + len <= sums.length; i++) { let e = 0; for (let j = 0; j < len; j++) e += sums[i + j]; r.push(e / len); }
+    return r;
+  };
+  const gated = (blocks, rel) => {
+    const a = blocks.filter(e => toL(e) > -70);
+    if (!a.length) return [];
+    const thr = toL(mean(a)) + rel;
+    return a.filter(e => toL(e) > thr);
+  };
+  const m = gated(windows(4), -10), st = gated(windows(30), -20).map(toL).sort((a, b) => a - b);
+  const q = f => st[Math.round((st.length - 1) * f)];
+  return { lufs: m.length ? toL(mean(m)) : -70, lra: st.length > 1 ? q(0.95) - q(0.10) : 0 };
+}
+
+// Interpolador 4x (24 coeficientes por fase, sinc con ventana de Kaiser).
+const TP_TAPS = 24;
+const TP_PHASES = [1, 2, 3].map(ph => {
+  const bessel = x => { let s = 1, t = 1; for (let k = 1; k < 25; k++) { t *= (x / (2 * k)) ** 2; s += t; } return s; };
+  const h = new Float64Array(TP_TAPS), half = TP_TAPS / 2;
+  let sum = 0;
+  for (let i = 0; i < TP_TAPS; i++) {
+    const t = (i - half + 1) - ph / 4, r = t / half;
+    h[i] = Math.sin(Math.PI * t) / (Math.PI * t) * bessel(5 * Math.sqrt(Math.max(0, 1 - r * r))) / bessel(5);
+    sum += h[i];
+  }
+  return h.map(v => v / sum);
+});
+
+/** Pico real (entre muestras) alrededor de cada muestra, máximo entre canales. */
+function peakEnvelope(chs) {
+  const n = chs[0].length, env = new Float32Array(n), pad = TP_TAPS / 2;
+  for (const x of chs) {
+    for (let i = 0; i < n; i++) {
+      let m = Math.abs(x[i]);
+      if (i >= pad && i < n - pad) {
+        for (let p = 0; p < 3; p++) {
+          const h = TP_PHASES[p], o = i - pad + 1;
+          let y = 0;
+          for (let j = 0; j < TP_TAPS; j++) y += h[j] * x[o + j];
+          if (y < 0) y = -y;
+          if (y > m) m = y;
+        }
+      }
+      if (m > env[i]) env[i] = m;
+      // El pico interpolado cae entre i e i+1: protege a las dos muestras.
+      if (i + 1 < n && m > env[i + 1]) env[i + 1] = m;
+    }
+  }
+  return env;
+}
+
+const maxOf = a => { let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; };
+
+function fft(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let b = n >> 1;
+    for (; j & b; b >>= 1) j ^= b;
+    j ^= b;
+    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const a = -2 * Math.PI / len, h = len >> 1;
+    for (let k = 0; k < h; k++) {
+      const c = Math.cos(a * k), s = Math.sin(a * k);
+      for (let i = k; i < n; i += len) {
+        const j = i + h, x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c;
+        re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y;
+      }
+    }
+  }
+}
+
+const BANDS = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+
+/** Energía media por octava (dB) en las partes fuertes de la canción. */
+function octaveSpectrum(chs, sr) {
+  const N = 8192, n = chs[0].length, frames = [];
+  const count = Math.min(300, Math.max(1, Math.floor(n / N)));
+  const win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+  for (let f = 0; f < count; f++) {
+    const s = count > 1 ? Math.floor((n - N) * f / (count - 1)) : 0;
+    // Izquierdo en la parte real y derecho en la imaginaria: una sola FFT da la energía de ambos.
+    const re = new Float64Array(N), im = new Float64Array(N);
+    for (let i = 0; i < N; i++) { re[i] = (chs[0][s + i] || 0) * win[i]; if (chs[1]) im[i] = (chs[1][s + i] || 0) * win[i]; }
+    fft(re, im);
+    const e = BANDS.map(c => {
+      const a = Math.max(1, Math.ceil(c / Math.SQRT2 * N / sr)), b = Math.min(N / 2 - 1, Math.floor(c * Math.SQRT2 * N / sr));
+      let t = 0;
+      for (let k = a; k <= b; k++) t += re[k] * re[k] + im[k] * im[k] + re[N - k] * re[N - k] + im[N - k] * im[N - k];
+      return t;
+    });
+    frames.push({ e, t: e.reduce((x, y) => x + y, 0) });
+  }
+  const top = Math.max(...frames.map(f => f.t)), loud = frames.filter(f => f.t > top * 0.01);
+  return BANDS.map((_, i) => 10 * Math.log10(loud.reduce((s, f) => s + f.e[i], 0) / loud.length + 1e-12));
+}
+
+/** Tempo por autocorrelación de los ataques. null si no hay un pulso claro. */
+function estimateTempo(chs, sr) {
+  const hop = Math.round(sr * 0.01), n = Math.min(chs[0].length, sr * 90), on = [];
+  let prev = null;
+  for (let s = 0; s + hop <= n; s += hop) {
+    let e = 0;
+    for (const x of chs) for (let i = s; i < s + hop; i++) e += x[i] * x[i];
+    const l = Math.log(e / hop + 1e-7);
+    if (prev !== null) on.push(Math.max(0, l - prev));
+    prev = l;
+  }
+  if (on.length < 500) return null;
+  const mean = on.reduce((a, b) => a + b, 0) / on.length, o = on.map(v => v - mean);
+  const ac = lag => { let s = 0; for (let i = lag; i < o.length; i++) s += o[i] * o[i - lag]; return s / (o.length - lag); };
+  const zero = ac(0);
+  const score = [];
+  for (let lag = 30; lag <= 100; lag++) {
+    const oct = Math.log2(6000 / lag / 110);
+    score[lag] = (ac(lag) + 0.5 * ac(2 * lag)) * Math.exp(-0.5 * (oct / 0.7) ** 2);
+  }
+  let best = 31;
+  for (let lag = 31; lag < 100; lag++) if (score[lag] > score[best]) best = lag;
+  if (!(zero > 0) || ac(best) / zero < 0.08) return null;
+  // Afinar mirando 4 pulsos más adelante (4 veces más resolución).
+  let fine = 4 * best, top = -Infinity;
+  for (let l = 4 * best - 3; l <= 4 * best + 3; l++) { const v = ac(l); if (v > top) { top = v; fine = l; } }
+  return Math.round(24000 / fine);
+}
+
+function analyze(chs, sr) {
+  const { lufs, lra } = loudnessFromPower(kPower(chs, sr), sr);
+  const tp = dB(maxOf(peakEnvelope(chs)));
+  let clipped = 0, ll = 0, rr = 0, lr = 0;
+  for (const x of chs) {
+    let run = 0;
+    for (let i = 0; i < x.length; i++) {
+      if (Math.abs(x[i]) >= 0.999) { if (++run === 3) clipped++; } else run = 0;
+    }
+  }
+  if (chs[1]) {
+    const [l, r] = chs;
+    for (let i = 0; i < l.length; i++) { ll += l[i] * l[i]; rr += r[i] * r[i]; lr += l[i] * r[i]; }
+  }
+  const corr = ll > 0 && rr > 0 ? lr / Math.sqrt(ll * rr) : 1;
+  return { lufs, lra, truePeak: tp, plr: tp - lufs, clipped, corr };
+}
+
+// ── EQ automática ───────────────────────────────────────────
+
+// Curva de referencia por octava. Entre 100 Hz y 4 kHz sigue la caída media de
+// unos 5 dB/octava (≈ -2 dB por octava en energía) medida en grabaciones
+// comerciales por Pestana, Ma y Reiss (AES 135, 2013). Los extremos y los
+// ajustes por género son criterio propio y se mantienen pequeños a propósito.
+const TARGET_CURVE = [-9, 0, 0, -2, -4, -6, -8, -10.5, -14.5, -21];
+const GENRE_TILT = {
+  general:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  grupero:    [-1, 0, 1, .5, 0, 0, .5, 0, 0, 0],
+  banda:      [-2, -1, 1, .5, 0, .5, .5, 0, 0, 0],
+  ranchera:   [-4, -3, 0, .5, .5, .5, 0, 0, 0, 0],
+  cumbia:     [0, 1, 1, 0, 0, 0, 0, .5, .5, 0],
+  pop:        [0, .5, 0, 0, 0, 0, .5, .5, 1, 1],
+  rock:       [-2, -1, .5, 0, 0, .5, 1, .5, 0, 0],
+  electronic: [3, 2.5, 1, 0, -.5, 0, 0, .5, 1, 1],
+  jazz:       [-4, -2.5, 0, .5, .5, 0, -1, -2, -2, -2],
+  lofi:       [0, 1, 1, .5, 0, 0, -1, -2.5, -4, -5],
+};
+
+/** Ganancia correctora por octava: solo desviaciones claras, suaves y con tope. */
+function autoEq(chs, sr, genre, amount) {
+  const spec = octaveSpectrum(chs, sr), tilt = GENRE_TILT[genre] || GENRE_TILT.general;
+  const diff = spec.map((v, i) => TARGET_CURVE[i] + tilt[i] - v);
+  const mid = diff.slice(1, 9), ref = mid.reduce((a, b) => a + b, 0) / mid.length;
+  const want = diff.map((d, i) => {
+    d -= ref;
+    if (d > 24) return 0;                                   // banda vacía (p. ej. MP3 recortado): no subir ruido
+    const g = Math.sign(d) * Math.max(0, Math.abs(d) - 1.5) * amount;
+    const top = i === 0 ? 0 : i === 9 ? 2 : 4;              // nunca realzar subgraves inaudibles
+    return clamp(g, -4, top);
+  });
+  // Los filtros vecinos se solapan: ajustar hasta que la suma dé lo pedido.
+  const usable = BANDS.map(f => f < sr * 0.45), g = want.map((v, i) => usable[i] ? v : 0);
+  const mk = (i, v) => biquad('peak', sr, BANDS[i], 1.1, v);
+  for (let it = 0; it < 8; it++) {
+    const f = g.map((v, i) => mk(i, v));
+    const got = BANDS.map(c => usable[BANDS.indexOf(c)] ? f.reduce((s, k) => s + responseDb(k, sr, c), 0) : 0);
+    for (let i = 0; i < g.length; i++) if (usable[i]) g[i] = clamp(g[i] + 0.6 * (want[i] - got[i]), -6, 6);
+  }
+  return { want, filters: g.map((v, i) => Math.abs(v) > 0.1 ? mk(i, v) : null).filter(Boolean) };
+}
+
+// ── Compresor multibanda ────────────────────────────────────
+
+const XOVER = [150, 3500];
+const BAND_TIMING = [[0.030, 0.200], [0.015, 0.150], [0.006, 0.090]];
+
+/** Divide en 3 bandas Linkwitz-Riley de 4.º orden que suman plano. */
+function splitBands(x, sr) {
+  const two = (src, t, f) => { const k = biquad(t, sr, f, Math.SQRT1_2); return runBiquad(runBiquad(src, k, new Float32Array(src.length)), k); };
+  const low = runBiquad(two(x, 'lp', XOVER[0]), biquad('ap', sr, XOVER[1], Math.SQRT1_2));
+  const rest = two(x, 'hp', XOVER[0]);
+  return [low, two(rest, 'lp', XOVER[1]), two(rest, 'hp', XOVER[1])];
+}
+
+/** Comprime una banda (mismo ajuste en ambos canales) conservando su energía total. */
+function compressBand(chs, sr, amount, ratio, [atk, rel]) {
+  const HOP = 16, n = chs[0].length, m = Math.ceil(n / HOP), lev = new Float32Array(m);
+  const ca = Math.exp(-HOP / (atk * sr)), cr = Math.exp(-HOP / (rel * sr));
+  let env = 0;
+  for (let b = 0; b < m; b++) {
+    let e = 0;
+    const end = Math.min(n, (b + 1) * HOP);
+    for (const x of chs) for (let i = b * HOP; i < end; i++) e += x[i] * x[i];
+    e /= HOP * chs.length;
+    const c = e > env ? ca : cr;
+    env = c * env + (1 - c) * e;
+    lev[b] = 10 * Math.log10(env + 1e-12);
+  }
+  // El umbral se coloca según el nivel de la propia banda, no en un valor fijo.
+  const sorted = Float32Array.from(lev).sort(), p90 = sorted[Math.floor(m * 0.9)];
+  if (p90 < -75) return 0;
+  const thr = p90 - (1 + 10 * amount), slope = 1 - 1 / ratio, KNEE = 6;
+  const g = new Float32Array(m + 1);
+  let inE = 0, outE = 0, grSum = 0, grN = 0;
+  for (let b = 0; b < m; b++) {
+    const o = lev[b] - thr;
+    const gr = o <= -KNEE / 2 ? 0 : o >= KNEE / 2 ? slope * o : slope * (o + KNEE / 2) ** 2 / (2 * KNEE);
+    g[b] = lin(-gr);
+    const e = Math.pow(10, lev[b] / 10);
+    inE += e; outE += e * g[b] * g[b];
+    if (o > -12) { grSum += gr; grN++; }
+  }
+  g[m] = g[m - 1];
+  const makeup = Math.sqrt(inE / Math.max(outE, 1e-20));
+  for (const x of chs) for (let b = 0; b < m; b++) {
+    const end = Math.min(n, (b + 1) * HOP), d = (g[b + 1] - g[b]) / HOP;
+    for (let i = b * HOP, v = g[b]; i < end; i++, v += d) x[i] *= v * makeup;
+  }
+  return grN ? grSum / grN : 0;
+}
+
+function multiband(chs, sr, amount, ratio) {
+  const split = chs.map(x => splitBands(x, sr));
+  const gr = [0, 1, 2].map(b => compressBand(split.map(s => s[b]), sr, amount, ratio, BAND_TIMING[b]));
+  chs.forEach((x, c) => { const [l, m, h] = split[c]; for (let i = 0; i < x.length; i++) x[i] = l[i] + m[i] + h[i]; });
+  return gr;
+}
+
+// ── Imagen estéreo y saturación ─────────────────────────────
+
+/** Ancho M/S; los graves (<110 Hz) quedan al centro para no perder fuerza en mono. */
+function stereoImage(chs, sr, width) {
+  const [l, r] = chs, n = l.length, s = new Float32Array(n);
+  for (let i = 0; i < n; i++) s[i] = (l[i] - r[i]) / 2;
+  const hp = runBiquad(s, biquad('hp', sr, 110, Math.SQRT1_2), new Float32Array(n));
+  for (let i = 0; i < n; i++) { const m = (l[i] + r[i]) / 2, v = hp[i] * width; l[i] = m + v; r[i] = m - v; }
+}
+
+/** Saturación suave (tanh) a 2x para que los armónicos no se plieguen. */
+function saturate(x, drive) {
+  const H = 31, h = [];                                     // media banda: solo coeficientes impares
+  let sum = 0;
+  for (let k = 1; k <= H; k += 2) {
+    const w = 0.42 + 0.5 * Math.cos(Math.PI * k / (H + 1)) + 0.08 * Math.cos(2 * Math.PI * k / (H + 1));
+    const v = Math.sin(Math.PI * k / 2) / (Math.PI * k / 2) * w;
+    h.push(v); sum += 2 * v;
+  }
+  for (let j = 0; j < h.length; j++) h[j] /= sum;
+  const n = x.length, T = h.length, half = new Float32Array(n), sh = v => Math.tanh(drive * v) / drive;
+  for (let i = 0; i < n; i++) {                              // muestra intermedia i + 1/2
+    let y = 0;
+    for (let j = 0; j < T; j++) y += h[j] * ((i - j >= 0 ? x[i - j] : 0) + (i + 1 + j < n ? x[i + 1 + j] : 0));
+    half[i] = sh(y);
+  }
+  for (let i = 0; i < n; i++) x[i] = sh(x[i]);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {                              // filtrar y volver a 1x
+    let y = 0;
+    for (let j = 0; j < T; j++) y += h[j] * ((i + j < n ? half[i + j] : 0) + (i - 1 - j >= 0 ? half[i - 1 - j] : 0));
+    out[i] = 0.5 * (x[i] + y);
+  }
+  x.set(out);
+}
+
+// ── Limitador true peak con anticipación ────────────────────
+
+/**
+ * Curva de ganancia para que env*gain no pase de ceil. El mínimo anticipado más
+ * la media móvil garantizan que la ganancia ya haya bajado cuando llega el pico.
+ */
+function limiterCurve(env, sr, gain, ceil, out) {
+  const n = env.length, L = Math.max(8, Math.round(sr * 0.004)), rel = 1 - Math.exp(-1 / (0.12 * sr));
+  const q = new Int32Array(L + 2), Q = q.length, hist = new Float32Array(L + 1).fill(1);
+  const need = i => { const p = env[i] * gain; return p > ceil ? ceil / p : 1; };
+  let head = 0, size = 0, g = 1, sum = L + 1;
+  const push = i => {
+    const v = need(i);
+    while (size && need(q[(head + size - 1) % Q]) >= v) size--;
+    q[(head + size++) % Q] = i;
+  };
+  for (let i = 0; i < Math.min(L, n); i++) push(i);
+  for (let i = 0; i < n; i++) {
+    if (i + L < n) push(i + L);
+    while (size && q[head] < i) { head = (head + 1) % Q; size--; }
+    const t = need(q[head]);
+    g = t < g ? t : Math.min(t, g + (1 - g) * rel);
+    const k = i % (L + 1);
+    sum += g - hist[k]; hist[k] = g;
+    out[i] = Math.min(1, sum / (L + 1));
+  }
+  return out;
+}
+
+/** dB de limitación que se superan solo el 5 % del tiempo (bloques de 10 ms). */
+function heavyReduction(curve, sr) {
+  const H = Math.round(sr * 0.01), b = [];
+  for (let s = 0; s + H <= curve.length; s += H) { let m = 0; for (let i = s; i < s + H; i++) m += curve[i]; b.push(m / H); }
+  b.sort((x, y) => x - y);
+  return b.length ? -dB(b[Math.floor(b.length * 0.05)]) : 0;
+}
+
+const MAX_REDUCTION = 6; // dB; más allá el limitador se oye (bombeo y distorsión)
+
+// ── Proceso completo ────────────────────────────────────────
+
+/**
+ * @param {Float32Array[]} input canales (no se modifican)
+ * @param {object} o genre, targetLufs, ceiling (dBTP), limiter, autoEq 0..1,
+ *   eq [sub, graves, medios, aire] dB o null, comp {amount 0..1, ratio} o null,
+ *   width (1 = igual) o null, sat 0..1
+ */
+function master(input, sr, o, progress) {
+  const say = progress || (() => {});
+  const chs = input.slice(0, 2).map(x => Float32Array.from(x));
+  say(5, 'Midiendo la canción original...');
+  const before = analyze(chs, sr);
+  if (before.lufs <= -69) throw new Error('El archivo está en silencio o es demasiado corto');
+
+  say(20, 'Equilibrando el tono...');
+  // Nivel de trabajo fijo: el resultado no depende de lo fuerte que venga el archivo.
+  const pre = lin(-18 - before.lufs);
+  for (const x of chs) for (let i = 0; i < x.length; i++) x[i] *= pre;
+  const filters = [biquad('hp', sr, 25, Math.SQRT1_2)];
+  let tone = null;
+  if (o.autoEq > 0) { const a = autoEq(chs, sr, o.genre, o.autoEq); tone = a.want; filters.push(...a.filters); }
+  if (o.eq) [['lowshelf', 80, 0.707], ['peak', 200, 1], ['peak', 2000, 0.9], ['highshelf', 10000, 0.707]]
+    .forEach(([t, f, q], i) => { if (o.eq[i]) filters.push(biquad(t, sr, f, q, o.eq[i])); });
+  for (const x of chs) for (const k of filters) runBiquad(x, k);
+
+  say(35, 'Controlando la dinámica por bandas...');
+  const compGr = o.comp ? multiband(chs, sr, o.comp.amount, o.comp.ratio) : null;
+
+  say(50, 'Ajustando la imagen estéreo...');
+  let width = null;
+  if (chs.length === 2 && o.width != null) {
+    width = before.corr < 0.25 ? Math.min(1, o.width) : o.width; // ya es muy ancha: no abrirla más
+    stereoImage(chs, sr, width);
+  }
+  if (o.sat > 0) { say(58, 'Añadiendo armónicos...'); for (const x of chs) saturate(x, 2.5 * o.sat); }
+
+  say(68, 'Buscando el volumen de destino...');
+  const ceil = lin(o.ceiling), power = kPower(chs, sr), env = peakEnvelope(chs);
+  const peak = maxOf(env), base = loudnessFromPower(power, sr).lufs, curve = new Float32Array(env.length).fill(1);
+  let gain = lin(o.targetLufs - base), limited = false;
+  if (!o.limiter) {
+    // Sin limitador, el volumen sube solo hasta donde lo permite el pico.
+    if (gain * peak > ceil) { gain = ceil / peak; limited = true; }
+  } else {
+    let lo = null;
+    for (let it = 0; it < 8; it++) {
+      limiterCurve(env, sr, gain, ceil, curve);
+      const over = heavyReduction(curve, sr) - MAX_REDUCTION;
+      if (over > 0.1) { limited = true; lo = gain; gain *= lin(-Math.max(0.15, over * 0.7)); continue; }
+      const err = o.targetLufs - (loudnessFromPower(power, sr, curve).lufs + dB(gain));
+      if (Math.abs(err) < 0.05 || (limited && err > 0)) break;
+      let next = gain * lin(err > 0 ? err * 1.3 : err);
+      if (lo && next >= lo) next = Math.sqrt(gain * lo);
+      gain = next;
+      if (it === 7) break;
+    }
+    limiterCurve(env, sr, gain, ceil, curve);
+  }
+
+  say(85, 'Limitando picos reales...');
+  for (const x of chs) for (let i = 0; i < x.length; i++) x[i] *= gain * curve[i];
+  say(93, 'Comprobando el resultado...');
+  let after = analyze(chs, sr);
+  const excess = after.truePeak - o.ceiling;
+  if (excess > 0) {                                          // garantía final del techo
+    const k = lin(-excess - 0.005);
+    for (const x of chs) for (let i = 0; i < x.length; i++) x[i] *= k;
+    after = { ...after, lufs: after.lufs - excess, truePeak: o.ceiling };
+  }
+  return {
+    channels: chs, before, after,
+    report: {
+      tone, bands: BANDS, compGr, width,
+      limiterMax: o.limiter ? -dB(curve.reduce((a, b) => Math.min(a, b), 1)) : 0,
+      limiterHeavy: o.limiter ? heavyReduction(curve, sr) : 0,
+      reached: Math.abs(after.lufs - o.targetLufs) <= 0.5,
+    },
+  };
+}
+
+// ── MP3 (usa lib/lame.min.js) ───────────────────────────────
+
+function encodeMp3(chs, sr, kbps, progress) {
+  const enc = new root.lamejs.Mp3Encoder(chs.length, sr, kbps), SZ = 1152, n = chs[0].length, parts = [];
+  const pcm = (x, s) => {
+    const o = new Int16Array(Math.min(SZ, n - s));
+    // Dither triangular: evita distorsión al pasar a 16 bits.
+    for (let i = 0; i < o.length; i++) o[i] = clamp(Math.round(x[s + i] * 32767 + Math.random() - Math.random()), -32768, 32767);
+    return o;
+  };
+  for (let s = 0, k = 0; s < n; s += SZ, k++) {
+    const b = enc.encodeBuffer(...chs.map(x => pcm(x, s)));
+    if (b.length) parts.push(new Uint8Array(b));
+    if (progress && k % 500 === 0) progress(100 * s / n);
+  }
+  const end = enc.flush();
+  if (end.length) parts.push(new Uint8Array(end));
+  return parts;
+}
+
+const api = { analyze, estimateTempo, master, encodeMp3, octaveSpectrum, BANDS, GENRES: Object.keys(GENRE_TILT) };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.PipoMaster = api;
+
+// ── Modo Worker ─────────────────────────────────────────────
+
+if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScope) {
+  root.onmessage = ({ data: { id, op, channels, sr, options } }) => {
+    const progress = (pct, text) => root.postMessage({ id, progress: pct, text });
+    try {
+      let result, transfer = [];
+      if (op === 'analyze') result = { ...analyze(channels, sr), bpm: estimateTempo(channels, sr) };
+      else if (op === 'master') { result = master(channels, sr, options, progress); transfer = result.channels.map(c => c.buffer); }
+      else if (op === 'mp3') {
+        if (!root.lamejs) root.importScripts('lib/lame.min.js');
+        result = encodeMp3(channels, sr, 320, progress);
+      }
+      root.postMessage({ id, result }, transfer);
+    } catch (e) { root.postMessage({ id, error: e.message }); }
+  };
+}
+})(typeof self !== 'undefined' ? self : globalThis);

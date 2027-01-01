@@ -13,6 +13,7 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 - 🎤 **Vocal Chain profesional** — 12 etapas: HPF → De-esser × 2 → Compresor dual → EQ 4 bandas → Harmonic Exciter → Plate Reverb → Limiter
 - 🧬 **DNA de estilo** — sube una canción de referencia y el sistema detecta BPM, tonalidad, género y produce un prompt preciso
 - 🎚️ **Mixer Pro multitrack** — faders, mute/solo, VU meters, panorámica, cadena master
+- 💿 **Masterización** — equilibrio tonal por género, compresor de 3 bandas, imagen estéreo, limitador true peak y volumen medido en LUFS (ITU-R BS.1770); exporta WAV 24-bit y MP3 320 kbps ([LAME](https://lame.sourceforge.net) vía lamejs, LGPL)
 - 🎛️ **Auto-Mix** — optimización automática de mezcla por género
 - 📦 **Export WAV/ZIP** — stems individuales o mezcla final lossless
 - 🔌 **Backend-ready** — hooks para FastAPI + librosa + Demucs + Dolby.io
