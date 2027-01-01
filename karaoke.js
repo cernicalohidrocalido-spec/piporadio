@@ -105,23 +105,40 @@ function karShift(lines, d) {
   d = Math.max(d, -lines[0].a);
   return lines.map(l => karLine(l.w.map(([t, a, b]) => [t, karR(a + d), karR(b + d)])));
 }
-// Compara la canción con voz y la pista sin voz por sus golpes (volumen cada 5 ms).
-// lag: segundos que la pista va retrasada (máx. 3); r: parecido, de 0 a 1.
-function karOffset(song, track) {
-  const hits = env => {
-    const floor = env.reduce((m, v) => Math.max(m, v), 0) * 0.02 || 1, n = env.length >> 1, out = new Float32Array(n);
-    const at = i => Math.log(floor + (env[2 * i] + env[2 * i + 1]) / 2);
-    for (let i = 2; i < n; i++) out[i] = Math.max(0, at(i) - at(i - 2));
-    const mean = out.reduce((a, v) => a + v, 0) / (n || 1); return out.map(v => v - mean);
-  };
-  const x = hits(song), y = hits(track); let best = { lag: 0, r: 0 }, score = 0;
-  for (let lag = -300; lag <= 300; lag++) {
-    let p = 0, a = 0, b = 0;
-    for (let i = Math.max(0, -lag), e = Math.min(x.length, y.length - lag); i < e; i++) { const u = x[i], v = y[i + lag]; p += u * v; a += u * u; b += v * v; }
-    const r = p / (Math.sqrt(a * b) || 1), top = r * (1 - Math.abs(lag) / 2000);
-    if (top > score) { score = top; best = { lag: lag / 100, r }; } // un ritmo parejo encaja cada compás: gana el desfase menor
+// Transformada rápida de Fourier, en el sitio (largo potencia de 2).
+function karFFT(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j) { let v = re[i]; re[i] = re[j]; re[j] = v; v = im[i]; im[i] = im[j]; im[j] = v; }
   }
-  return best;
+  for (let len = 2; len <= n; len <<= 1) {
+    const h = len >> 1, c = new Float64Array(h), s = new Float64Array(h);
+    for (let k = 0; k < h; k++) { c[k] = Math.cos(2 * Math.PI * k / len); s[k] = -Math.sin(2 * Math.PI * k / len); }
+    for (let i = 0; i < n; i += len) for (let k = 0; k < h; k++) {
+      const p = i + k, q = p + h, x = re[q] * c[k] - im[q] * s[k], y = re[q] * s[k] + im[q] * c[k];
+      re[q] = re[p] - x; im[q] = im[p] - y; re[p] += x; im[p] += y;
+    }
+  }
+}
+// Compara la onda de la canción con la de la pista sin voz, que es parte de ella.
+// lag: segundos que la pista va retrasada (máx. 3); r: parecido, de 0 a 1.
+function karOffset(song, track, sr) {
+  const step = Math.round(sr / 4000), rate = sr / step, max = Math.round(3 * rate);
+  const low = x => Float64Array.from({ length: Math.min(Math.floor(x.length / step), 240 * 4000) }, (_, i) => { let s = 0; for (let j = 0; j < step; j++) s += x[i * step + j]; return s / step; });
+  const x = low(song), y = low(track); let n = 1024; while (n < Math.max(x.length, y.length) + max) n *= 2;
+  const re = new Float64Array(n), im = new Float64Array(n); re.set(y); im.set(x); // las dos en una sola transformada
+  karFFT(re, im);
+  const a = new Float64Array(n), b = new Float64Array(n);
+  for (let k = 0; k < n; k++) { // espectro de y por el conjugado del de x
+    const m = (n - k) & (n - 1), yr = (re[k] + re[m]) / 2, yi = (im[k] - im[m]) / 2, xr = (im[k] + im[m]) / 2, xi = (re[m] - re[k]) / 2;
+    a[k] = yr * xr + yi * xi; b[k] = -(yi * xr - yr * xi); // conjugado, para volver con la misma función
+  }
+  karFFT(a, b);
+  const sum = v => v.reduce((s, q) => s + q * q, 0), size = Math.sqrt(sum(x) * sum(y)) * n || 1;
+  let best = 0, top = 0;
+  for (let l = -max; l <= max; l++) { const v = Math.abs(a[(l + n) % n]); if (v > top) { top = v; best = l; } }
+  return { lag: best / rate, r: top / size };
 }
 // Un renglón dudoso: se canta demasiado deprisa o demasiado despacio para ser cierto.
 function karOdd(l) { const n = l.w.reduce((s, w) => s + w[0].length, 0), sec = l.b - l.a; return sec < n * 0.025 || sec > 3 + n * 0.7; }
@@ -350,9 +367,9 @@ function karUploadTrack(input) {
     try { await karLoad(k, list); } catch (e) { Object.assign(k, { inst: before.inst, voc: before.voc, env: before.env }); k.set.shift = before.shift; throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); }
     let msg = '✅ Pista sin voz lista', ms = 3200;
     if (await loadSongAudio(k.song) && k.song.buffer) { // las dos deben empezar a la vez, o la letra iría corrida
-      const level = b => envelope(toMono(b), b.sampleRate), { lag, r } = karOffset(level(k.song.buffer), level(k.inst));
-      if (r > 0.99) { msg = '⚠️ Esa pista parece ser la canción con voz. Comprueba que subiste la que no tiene voz'; ms = 10000; }
-      else if (r < 0.3) { msg = '⚠️ La pista no parece de la misma versión de la canción. Escúchala con la letra antes de crear el video'; ms = 10000; }
+      const { lag, r } = karOffset(toMono(k.song.buffer), toMono(k.inst), k.inst.sampleRate);
+      if (r > 0.995) { msg = '⚠️ Esa pista parece ser la canción con voz. Comprueba que subiste la que no tiene voz'; ms = 10000; }
+      else if (r < 0.2) { msg = '⚠️ No pude comprobar que la pista sea de la misma versión que la canción. Escúchala con la letra antes de crear el video'; ms = 10000; }
       else if (Math.abs(lag) >= 0.02) { k.set.shift = lag; await karLoad(k, list); msg = '✅ Pista lista. Empezaba ' + Math.abs(lag).toFixed(2).replace('.', ',') + ' s ' + (lag > 0 ? 'tarde' : 'antes') + ' y la alineé con la canción'; ms = 6000; }
     }
     karSave();

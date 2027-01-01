@@ -66,15 +66,12 @@ test('parte los renglones largos sin perder palabras', () => {
   assert.ok(rows.length > 1 && rows.every(r => r.w.map(w => w[0]).join(' ').length <= 45));
   assert.equal(rows.flatMap(r => r.w.map(w => w[0])).join(' '), text);
 });
-test('mide cuánto se adelanta o atrasa la pista sin voz', () => {
-  let n = 7; const rnd = () => (n = n * 16807 % 2147483647) / 2147483647;
-  const beat = new Float32Array(60 * 200), voice = new Float32Array(60 * 200);
-  for (let i = 0; i < beat.length; i += 40 + Math.floor(rnd() * 60)) for (let j = 0, v = 0.1 + rnd() * 0.2; j < 30 && i + j < beat.length; j++) beat[i + j] += v * Math.exp(-j / 8);
-  for (let i = 2000; i < 9000; i++) voice[i] = 0.1 + 0.08 * Math.sin(i / 23);
-  const song = beat.map((v, i) => v + voice[i]), late = beat.map((_, i) => beat[i - 50] || 0), early = beat.map((_, i) => beat[i + 90] || 0);
-  const a = ctx.karOffset(song, late), b = ctx.karOffset(song, early), same = ctx.karOffset(song, beat), other = ctx.karOffset(song, beat.slice().reverse());
-  assert.ok(Math.abs(a.lag - 0.25) < 0.011 && a.r > 0.3, JSON.stringify(a));
-  assert.ok(Math.abs(b.lag + 0.45) < 0.011, JSON.stringify(b));
-  assert.equal(same.lag, 0);
-  assert.ok(other.r < 0.3, JSON.stringify(other));
+test('mide cuánto se adelanta o atrasa la pista sin voz, aunque el ritmo sea parejo', () => {
+  let n = 7; const sr = 8000, rnd = () => (n = n * 16807 % 2147483647) / 2147483647 - 0.5;
+  const beat = Float32Array.from({ length: 30 * sr }, (_, i) => rnd() * Math.exp(-18 * (i / sr % 0.5)) + 0.1 * Math.sin(2 * Math.PI * 110 * i / sr));
+  const song = beat.map((v, i) => v + (i > 6 * sr && i < 20 * sr ? 0.3 * Math.sin(2 * Math.PI * 330 * i / sr) : 0));
+  const move = d => beat.map((_, i) => beat[i - Math.round(d * sr)] || 0);
+  for (const d of [0.3, -0.45, 0]) { const o = ctx.karOffset(song, move(d), sr); assert.ok(Math.abs(o.lag - d) < 0.001 && o.r > 0.3, d + ': ' + JSON.stringify(o)); }
+  assert.ok(ctx.karOffset(song, Float32Array.from(beat, rnd), sr).r < 0.2);
+  assert.ok(ctx.karOffset(song, song, sr).r > 0.995);
 });
