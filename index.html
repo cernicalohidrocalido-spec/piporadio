@@ -709,7 +709,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
           <div class="vc-row"><b id="vcFile"></b><button class="st-ic" onclick="vcDiscard()" title="Descartar audio" aria-label="Descartar audio"><i class="fas fa-trash"></i></button></div>
           <audio id="vcPlay" controls></audio>
           <input class="inp" id="vcName" maxlength="60" placeholder="Nombre de la voz" aria-label="Nombre de la voz">
-          <label class="vc-check"><input type="checkbox" id="vcClean"> <span>Tiene música o ruido de fondo. Limpiarlo antes.</span></label>
+          <label class="vc-check"><input type="checkbox" id="vcClean"> <span>Tiene música o ruido de fondo. Limpiarlo antes. Si el audio ya está limpio, déjalo sin marcar: limpiarlo puede empeorar la voz.</span></label>
           <label class="vc-check"><input type="checkbox" id="vcOk"> <span>Esta voz es mía, o tengo permiso de su dueño, y acepto enviar el audio a ElevenLabs.</span></label>
           <button class="btn-pri" id="vcGo" onclick="vcCreate()"><i class="fas fa-check"></i> Usar esta voz</button>
         </div>
@@ -875,11 +875,12 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
           </div>
           <canvas id="waveCanvas" style="width:100%;height:55px;border-radius:var(--rs);background:var(--bg3)"></canvas>
           <div class="recplay" id="recPlay">
-            <button class="btn btn-green" onclick="playRec()"><i class="fas fa-play"></i> Reproducir</button>
+            <button class="btn btn-green" id="recPlayBtn" onclick="playRec()"><i class="fas fa-play"></i> Reproducir</button>
             <span style="font-size:12.5px;color:var(--txt3)" id="recDur"></span>
             <button class="btn btn-danger" onclick="discardRec()"><i class="fas fa-trash"></i></button>
             <button class="btn btn-pink" style="margin-left:auto" onclick="applyVocalChain()"><i class="fas fa-magic"></i> Vocal Chain</button>
           </div>
+          <audio class="take-play" id="recAudio" controls hidden></audio>
         </div>
 
         <!-- Vocal Mapping (appears after recording) -->
@@ -1408,9 +1409,9 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
           <button class="btn" onclick="loadVoices()"><i class="fas fa-rotate"></i> Actualizar</button>
         </div>
         <div class="opt-note" id="myVoiceNote" style="margin:8px 2px 0"></div>
-        <details class="st-det" style="margin:12px 0 0">
+        <details class="st-det" id="cloneBox" style="margin:12px 0 0">
           <summary><i class="fas fa-plus"></i> <span>Crear mi voz clonada</span></summary>
-          <div class="opt-note">Graba aquí abajo, o elige audios donde cantes tú solo, sin música ni eco. Con 1 o 2 minutos suele bastar. Hace falta un plan Starter o superior de ElevenLabs.</div>
+          <div class="opt-note">Se usará la grabación que hagas aquí abajo. También puedes elegir audios donde cantes tú solo, sin música ni eco. Con 1 o 2 minutos suele bastar. Hace falta un plan Starter o superior de ElevenLabs.</div>
           <input class="inp" id="cloneName" maxlength="60" placeholder="Nombre de la voz" aria-label="Nombre de la voz" style="margin-bottom:8px">
           <input class="inp" id="cloneFiles" type="file" accept="audio/*" multiple aria-label="Audios de mi voz" style="margin-bottom:8px">
           <label class="opt-note" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="cloneOk" style="margin-top:3px"> <span>Esta voz es mía, o tengo permiso de su dueño, y acepto enviar los audios a ElevenLabs.</span></label>
@@ -1424,17 +1425,19 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
           <div class="recctrl">
             <button class="recbtn" id="vsRecBtn" onclick="toggleVSRec()"><i class="fas fa-microphone" id="vsRecIcon"></i></button>
             <div style="flex:1">
-              <div class="reclbl" id="vsRecLbl">Graba al menos 10 segundos para un buen mapeo vocal</div>
+              <div class="reclbl" id="vsRecLbl">Graba de 1 a 2 minutos cantando</div>
               <div class="rectime" id="vsRecTimer">0:00</div>
             </div>
             <button class="btn" id="vsRecStopBtn" style="display:none" onclick="stopVSRec()"><i class="fas fa-stop"></i> Detener</button>
           </div>
           <canvas id="vsWaveCanvas" style="width:100%;height:70px;border-radius:var(--rs);background:var(--bg3)"></canvas>
-          <div style="margin-top:8px;display:flex;gap:7px">
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:7px">
             <button class="btn btn-green" id="vsPlayBtn" style="display:none" onclick="playVS()"><i class="fas fa-play"></i> Reproducir muestra</button>
+            <button class="btn-pri" id="vsCloneBtn" style="display:none;width:auto" onclick="cloneFromTake()"><i class="fas fa-microphone-lines"></i> Crear mi voz con esta grabación</button>
             <button class="btn" id="vsAnalyzeBtn" style="display:none" onclick="analyzeVoiceSeed()"><i class="fas fa-magnifying-glass-chart"></i> Analizar voz</button>
             <button class="btn btn-danger" id="vsDiscardBtn" style="display:none" onclick="discardVS()"><i class="fas fa-trash"></i></button>
           </div>
+          <audio class="take-play" id="vsAudio" controls hidden></audio>
         </div>
         <!-- Wavesurfer voice preview -->
         <div id="vsSurfer" style="height:50px;margin-top:10px;border-radius:var(--rs);overflow:hidden;background:var(--bg0)"></div>
@@ -1487,9 +1490,9 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div style="font-size:13.5px;color:var(--txt2);line-height:1.8">
           <div style="margin-bottom:6px">🎤 <strong>Distancia:</strong> 15-20cm del micrófono</div>
           <div style="margin-bottom:6px">🔇 <strong>Silencio:</strong> Habitación sin eco</div>
-          <div style="margin-bottom:6px">⏱️ <strong>Duración:</strong> 10-30 segundos ideal</div>
-          <div style="margin-bottom:6px">🎵 <strong>Contenido:</strong> Canta escalas o una estrofa corta</div>
-          <div>📊 <strong>Nivel:</strong> Habla o canta a volumen natural</div>
+          <div style="margin-bottom:6px">⏱️ <strong>Duración:</strong> 1 a 2 minutos para tu voz clonada</div>
+          <div style="margin-bottom:6px">🎵 <strong>Contenido:</strong> Canta sin música, como en tus canciones, con partes graves, agudas, suaves y fuertes</div>
+          <div>📊 <strong>Nivel:</strong> Canta a volumen natural y parejo</div>
         </div>
       </div>
     </div>
@@ -3294,7 +3297,7 @@ async function toggleRec(){
   if(S.recording){stopRec();return;}
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{sampleRate:48000,channelCount:2},video:false});
-    S.recording=true; S.recChunks=[]; S.recSecs=0;
+    stopTakes(true); S.recording=true; S.recChunks=[]; S.recSecs=0;
     S.micStream=stream;
     const ctx=getCtx();
     const micSrc=ctx.createMediaStreamSource(stream);
@@ -3372,10 +3375,31 @@ function drawRecWave(){
 
 function playRec(){
   if(!S.recBlob){toast('⚠️ Sin grabación');return;}
-  const url=URL.createObjectURL(S.recBlob);
-  const a=new Audio(url); a.play();
+  playTake('recAudio','recPlayBtn',S.recBlob);
 }
+// Escuchar una grabación: el botón reproduce y pausa, y la barra permite moverse por ella
+function playTake(audioId,btnId,blob){
+  const a=document.getElementById(audioId), btn=document.getElementById(btnId);
+  if(a._blob!==blob){
+    if(a.src) URL.revokeObjectURL(a.src);
+    a._blob=blob; a.src=URL.createObjectURL(blob); a.hidden=false;
+    a._label=a._label||btn.textContent.trim();
+    const show=()=>{ btn.innerHTML=a.paused?'<i class="fas fa-play"></i> '+a._label:'<i class="fas fa-pause"></i> Pausar'; };
+    a.onplay=a.onpause=a.onended=show;
+  }
+  if(!a.paused){ a.pause(); return; }
+  stopTakes(); if(S.playing) togglePlay(); // que no suenen dos cosas a la vez
+  a.play().catch(e=>toast('⚠️ No se pudo reproducir la grabación: '+e.message));
+}
+function stopTakes(discard){
+  document.querySelectorAll('.take-play').forEach(a=>{
+    a.pause();
+    if(discard&&a._blob){ URL.revokeObjectURL(a.src); a.removeAttribute('src'); a._blob=null; a.hidden=true; }
+  });
+}
+document.addEventListener('click',e=>{ if(e.target.closest('.nav-item')) stopTakes(); }); // al cambiar de pantalla
 function discardRec(){
+  stopTakes(true);
   S.recBlob=null; S.recBuffer=null; S.recChunks=[]; S.recSecs=0;
   document.getElementById('recPlay').classList.remove('on');
   document.getElementById('recTimer').textContent='0:00';
@@ -4658,8 +4682,8 @@ let vsRecording=false, vsRecChunks=[], vsRecBlob=null, vsRecSecs=0, vsRecTimerID
 async function toggleVSRec(){
   if(vsRecording){stopVSRec();return;}
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{sampleRate:48000,channelCount:1,echoCancellation:true,noiseSuppression:true},video:false});
-    vsStream=stream; vsRecording=true; vsRecChunks=[]; vsRecSecs=0;
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{sampleRate:48000,channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+    stopTakes(true); vsStream=stream; vsRecording=true; vsRecChunks=[]; vsRecSecs=0;
     const ctx=getCtx(); const src=ctx.createMediaStreamSource(stream);
     const a=ctx.createAnalyser(); a.fftSize=2048; src.connect(a); vsMicAnalyser=a;
     const mr=new MediaRecorder(stream);
@@ -4673,6 +4697,7 @@ async function toggleVSRec(){
       document.getElementById('vsPlayBtn').style.display='';
       document.getElementById('vsAnalyzeBtn').style.display='';
       document.getElementById('vsDiscardBtn').style.display='';
+      document.getElementById('vsCloneBtn').style.display='';
       updateFusionBar();
     };
     mr.start(100); vsRecMR=mr;
@@ -4692,7 +4717,7 @@ function stopVSRec(){
   clearInterval(vsRecTimerID); cancelAnimationFrame(vsWaveAnim);
   document.getElementById('vsRecBtn').classList.remove('on');
   setIconClass('vsRecIcon','fas fa-microphone');
-  document.getElementById('vsRecLbl').textContent='Grabación completada — '+(vsRecSecs>10?'✅ Muestra suficiente':'⚠️ Graba más para mejor análisis');
+  document.getElementById('vsRecLbl').textContent='Grabación completada — '+(vsRecSecs>=60?'✅ Duración ideal para clonar tu voz':'⚠️ Para que la voz clonada se parezca más, graba al menos 1 minuto');
   document.getElementById('vsRecStopBtn').style.display='none';
 }
 function drawVSWave(){
@@ -4757,12 +4782,13 @@ function showVoiceWavesurfer(blob){
     voiceWavesurfer.load(url);
   } catch(e){}
 }
-function playVS(){ if(vsRecBlob){const a=new Audio(URL.createObjectURL(vsRecBlob));a.play();} }
+function playVS(){ if(vsRecBlob) playTake('vsAudio','vsPlayBtn',vsRecBlob); }
 function discardVS(){
+  stopTakes(true);
   vsRecBlob=null; vsRecBuffer=null; vsRecChunks=[]; vsRecSecs=0;
   document.getElementById('vsRecTimer').textContent='0:00';
-  document.getElementById('vsRecLbl').textContent='Graba al menos 10 segundos para un buen mapeo vocal';
-  ['vsPlayBtn','vsAnalyzeBtn','vsDiscardBtn'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('vsRecLbl').textContent='Graba de 1 a 2 minutos cantando';
+  ['vsPlayBtn','vsCloneBtn','vsAnalyzeBtn','vsDiscardBtn'].forEach(id=>document.getElementById(id).style.display='none');
   document.getElementById('vsMapping').style.display='none';
   document.getElementById('pitchShifterPanel').style.display='none';
   if(vsSurferInst){try{vsSurferInst.destroy();}catch(e){} vsSurferInst=null;}
