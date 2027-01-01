@@ -457,6 +457,11 @@ async function loadVoices(quiet) {
   } catch (e) { if (!quiet) toast('⚠️ ' + e.message, 7000); }
   renderVoices();
 }
+function cloneFromTake() { // la grabación de Voice Seed ya está lista: solo falta el nombre y el permiso
+  $('cloneBox').open = true; $('cloneFiles').value = '';
+  $('cloneBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('cloneName').focus({ preventScroll: true });
+}
 async function createClone() {
   const name = val('cloneName'), files = [...$('cloneFiles').files], btn = $('cloneBtn');
   if (!files.length && vsRecBlob) files.push(new File([vsRecBlob], 'muestra.webm', { type: 'audio/webm' }));

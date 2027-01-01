@@ -258,3 +258,5 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 #singPlay[hidden]{display:none}
 .sing-foot{display:flex;gap:8px;flex-wrap:wrap}
 .sing-foot>*{flex:1 1 auto;justify-content:center}
+.take-play{display:block;width:100%;height:40px;margin-top:8px}
+.take-play[hidden]{display:none}
