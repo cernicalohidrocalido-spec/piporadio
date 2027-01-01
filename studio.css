@@ -248,3 +248,15 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .ed-foot .btn-pri{flex:1;justify-content:center}
 .ed-foot small{font-size:12px;font-weight:600;opacity:.75}
 .ed-send{margin-top:12px}
+
+/* ── Cantar con mi voz ── */
+#singModal .modal{max-height:calc(100dvh - 24px);overflow-y:auto}
+#singModal .opt{margin-bottom:6px;min-height:46px;padding:4px 0;background:none}
+#singModal .opt-l{min-width:84px}
+#singModal .lbl small{font-weight:400;color:var(--txt3)}
+#singPlay{width:100%;height:40px;margin-bottom:8px}
+#singPlay[hidden]{display:none}
+.sing-foot{display:flex;gap:8px;flex-wrap:wrap}
+.sing-foot>*{flex:1 1 auto;justify-content:center}
+.take-play{display:block;width:100%;height:40px;margin-top:8px}
+.take-play[hidden]{display:none}
