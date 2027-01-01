@@ -105,6 +105,24 @@ function karShift(lines, d) {
   d = Math.max(d, -lines[0].a);
   return lines.map(l => karLine(l.w.map(([t, a, b]) => [t, karR(a + d), karR(b + d)])));
 }
+// Compara la canción con voz y la pista sin voz por sus golpes (volumen cada 5 ms).
+// lag: segundos que la pista va retrasada (máx. 3); r: parecido, de 0 a 1.
+function karOffset(song, track) {
+  const hits = env => {
+    const floor = env.reduce((m, v) => Math.max(m, v), 0) * 0.02 || 1, n = env.length >> 1, out = new Float32Array(n);
+    const at = i => Math.log(floor + (env[2 * i] + env[2 * i + 1]) / 2);
+    for (let i = 2; i < n; i++) out[i] = Math.max(0, at(i) - at(i - 2));
+    const mean = out.reduce((a, v) => a + v, 0) / (n || 1); return out.map(v => v - mean);
+  };
+  const x = hits(song), y = hits(track); let best = { lag: 0, r: 0 }, score = 0;
+  for (let lag = -300; lag <= 300; lag++) {
+    let p = 0, a = 0, b = 0;
+    for (let i = Math.max(0, -lag), e = Math.min(x.length, y.length - lag); i < e; i++) { const u = x[i], v = y[i + lag]; p += u * v; a += u * u; b += v * v; }
+    const r = p / (Math.sqrt(a * b) || 1), top = r * (1 - Math.abs(lag) / 2000);
+    if (top > score) { score = top; best = { lag: lag / 100, r }; } // un ritmo parejo encaja cada compás: gana el desfase menor
+  }
+  return best;
+}
 // Un renglón dudoso: se canta demasiado deprisa o demasiado despacio para ser cierto.
 function karOdd(l) { const n = l.w.reduce((s, w) => s + w[0].length, 0), sec = l.b - l.a; return sec < n * 0.025 || sec > 3 + n * 0.7; }
 
@@ -271,8 +289,15 @@ async function karLoad(k, files) {
   const bufs = await Promise.all(rest.map(f => decode(f.blob)));
   k.inst = bufs.length === 1 ? bufs[0] : await karMix(bufs.map(b => [b, 1]));
   k.voc = voc ? await decode(voc.blob) : null;
+  if (k.set.shift) { k.inst = karSlide(k.inst, k.set.shift); if (k.voc) k.voc = karSlide(k.voc, k.set.shift); }
   k.env = k.voc ? envelope(toMono(k.voc), k.voc.sampleRate) : null;
   k.out = null;
+}
+// Adelanta (sec > 0) o atrasa una pista para que empiece a la vez que la canción.
+function karSlide(buf, sec) {
+  const d = Math.round(sec * buf.sampleRate), out = getCtx().createBuffer(buf.numberOfChannels, buf.length - d, buf.sampleRate);
+  for (let c = 0; c < buf.numberOfChannels; c++) out.copyToChannel(d > 0 ? buf.getChannelData(c).subarray(d) : buf.getChannelData(c), c, Math.max(0, -d));
+  return out;
 }
 async function karMix(tracks) {
   const sr = tracks[0][0].sampleRate, ctx = new OfflineAudioContext(2, Math.max(...tracks.map(([b]) => b.length)), sr);
@@ -299,7 +324,7 @@ async function karWork(text, fn) {
 
 // ── 1. Quitar la voz ──
 function karRemoveVoice() {
-  if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs, o sube la pista sin voz de Suno', 7000); nav('settings'); $('elevenKey').focus(); return; }
+  if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs, o sube la pista sin voz que te da Suno', 7000); nav('settings'); $('elevenKey').focus(); return; }
   if (S.singing) { toast('⏳ Espera a que termine «' + S.singing.name + '»'); return; }
   const k = kar;
   return karWork('Separando la voz de la música', async (say, signal) => {
@@ -307,7 +332,7 @@ function karRemoveVoice() {
     try {
       const files = await stemFiles(k.song, () => {}, signal); if (!files) return;
       const kept = await karPut(k.song.id + '/pistas', files);
-      await karLoad(k, files);
+      k.set.shift = 0; karSave(); await karLoad(k, files);
       toast(kept ? '🎤 La voz ya está separada' : '⚠️ La voz ya está separada, pero no hay espacio para guardarla. Termina el video sin cerrar la página', kept ? 4000 : 10000);
     } finally { S.singing = null; renderStudio(); }
   });
@@ -320,11 +345,19 @@ function karUploadTrack(input) {
     let list = files.map(f => ({ name: f.name, blob: f }));
     if (list.length === 1) list[0].name = 'instrumental';
     else if (list.length > 2 || list.filter(f => isVocalStem(f.name)).length !== 1) throw new Error('Elige solo la pista sin voz, o esa y la de voz (con «vocals» o «voz» en el nombre)');
-    const before = k.inst;
-    await karLoad(k, list).catch(() => { k.inst = before; throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); });
-    await karPut(k.song.id + '/pistas', list);
-    const d = k.inst.duration - (k.song.duration || k.inst.duration);
-    toast(Math.abs(d) > 1.5 ? '⚠️ La pista dura ' + fmtT(k.inst.duration) + ' y la canción ' + fmtT(k.song.duration) + '. Comprueba que sean la misma versión' : '🎤 Pista sin voz lista', Math.abs(d) > 1.5 ? 9000 : 3200);
+    const before = { inst: k.inst, voc: k.voc, env: k.env, shift: k.set.shift };
+    k.set.shift = 0;
+    try { await karLoad(k, list); } catch (e) { Object.assign(k, { inst: before.inst, voc: before.voc, env: before.env }); k.set.shift = before.shift; throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); }
+    let msg = '✅ Pista sin voz lista', ms = 3200;
+    if (await loadSongAudio(k.song) && k.song.buffer) { // las dos deben empezar a la vez, o la letra iría corrida
+      const level = b => envelope(toMono(b), b.sampleRate), { lag, r } = karOffset(level(k.song.buffer), level(k.inst));
+      if (r > 0.99) { msg = '⚠️ Esa pista parece ser la canción con voz. Comprueba que subiste la que no tiene voz'; ms = 10000; }
+      else if (r < 0.3) { msg = '⚠️ La pista no parece de la misma versión de la canción. Escúchala con la letra antes de crear el video'; ms = 10000; }
+      else if (Math.abs(lag) >= 0.02) { k.set.shift = lag; await karLoad(k, list); msg = '✅ Pista lista. Empezaba ' + Math.abs(lag).toFixed(2).replace('.', ',') + ' s ' + (lag > 0 ? 'tarde' : 'antes') + ' y la alineé con la canción'; ms = 6000; }
+    }
+    karSave();
+    if (!await karPut(k.song.id + '/pistas', list)) { msg = '⚠️ No hay espacio para guardar la pista. Termina el video sin cerrar la página'; ms = 10000; }
+    toast(msg, ms);
   });
 }
 
@@ -425,7 +458,7 @@ function karPlay() {
   const k = kar; if (!k) return;
   if (k.src) return karStop();
   const tap = k.tap, tracks = tap && !k.voc ? [[k.orig, 1]] : k.inst ? [[k.inst, 1], ...(k.voc ? [[k.voc, tap ? 1 : k.set.guide]] : [])] : null;
-  if (!tracks) { toast('🎤 Quita primero la voz de la canción'); return; }
+  if (!tracks) { toast('🎤 Sube primero la pista sin voz'); return; }
   if (S.playing) togglePlay();
   const ctx = getCtx(), out = ctx.createGain(); out.gain.value = volume() || 0.8; out.connect(ctx.destination);
   if (k.at >= karTotal() - 0.1) k.at = 0;
@@ -471,7 +504,8 @@ function karSync() {
   const { set } = k, lines = set.lines?.length || 0;
   $('karWork').querySelectorAll('button,input,textarea').forEach(e => { if (e.id !== 'karStop') e.disabled = busy; });
   $('karBusy').hidden = !busy;
-  $('karVoiceState').textContent = k.inst ? (k.voc ? 'Voz separada' : 'Pista sin voz subida') : 'Pendiente';
+  $('karVoiceState').textContent = k.inst ? (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
+  $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
   $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
   $('karLineState').textContent = lines ? lines + ' renglones' : 'Pendiente';
   const same = lines && karLyrics($('karLyrics').value).join(' ') === set.lines.map(l => l.w.map(w => w[0]).join(' ')).join(' ');
@@ -480,7 +514,7 @@ function karSync() {
   $('karGuideBox').hidden = !k.voc; $('karGuideV').textContent = set.guide ? Math.round(set.guide * 100) + '%' : 'Sin voz';
   $('karGuide').style.setProperty('--p', set.guide / 0.6);
   $('karGo').disabled = busy || !k.inst || !lines; $('karKeep').disabled = busy || !k.inst; $('karPlay').disabled = busy || !k.inst; $('karSeek').disabled = busy || !k.inst || !!k.tap;
-  $('karNeed').textContent = !k.inst ? 'Falta quitar la voz.' : !lines ? 'Falta sincronizar la letra.' : '';
+  $('karNeed').textContent = !k.inst ? 'Falta la pista sin voz.' : !lines ? 'Falta sincronizar la letra.' : '';
   document.querySelectorAll('#karThemes button').forEach(b => { const on = b.dataset.v === (k.image ? 'image' : set.theme); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   karButtons();
 }
@@ -567,13 +601,14 @@ document.addEventListener('DOMContentLoaded', () => {
   page.className = 'page'; page.id = 'page-karaoke';
   page.innerHTML = `
   <div class="sec-hdr"><div><div class="sec-title">Karaoke</div><div class="sec-sub">Quita la voz, sincroniza la letra y crea un video para YouTube</div></div></div>
-  <div class="kar-pick"><select class="inp" id="karSong" aria-label="Canción"></select><label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> Subir canción<input type="file" id="karUp" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label></div>
-  <div class="empty" id="karEmpty"><i class="fas fa-closed-captioning"></i><p>Elige una canción, o sube una que hayas descargado de suno.com</p></div>
+  <label class="lbl" for="karSong">Canción con voz</label>
+  <div class="kar-pick"><select class="inp" id="karSong"></select><label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> Subir canción<input type="file" id="karUp" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label></div>
+  <div class="empty" id="karEmpty"><i class="fas fa-closed-captioning"></i><p>Trae tres cosas de suno.com: la canción con voz, la pista sin voz y la letra.<br>Empieza por subir la canción con voz.</p></div>
   <div class="kar-grid" id="karWork" hidden>
     <div>
-      <div class="card kar-card"><div class="kar-h"><b>1. Quitar la voz</b><span id="karVoiceState"></span></div>
-        <div class="ed-tools"><button class="btn-pri" id="karSplit"><i class="fas fa-microphone-slash"></i> Quitar la voz</button><label class="btn st-up">Subir la pista sin voz<input type="file" id="karTrack" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label></div>
-        <div class="opt-note" id="karVoiceNote">«Quitar la voz» usa tu saldo de ElevenLabs y se cobra una sola vez por canción. También puedes sacar la pista en suno.com con Get Stems y subirla aquí.</div></div>
+      <div class="card kar-card"><div class="kar-h"><b>1. Pista sin voz</b><span id="karVoiceState"></span></div>
+        <div class="ed-tools"><label class="st-up" id="karTrackBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karTrackTxt"></span><input type="file" id="karTrack" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label><button class="btn" id="karSplit"><i class="fas fa-microphone-slash"></i> No la tengo: quitar la voz</button></div>
+        <div class="opt-note" id="karVoiceNote">Sube la pista que te da Suno con Get Stems. Si también tienes la voz sola, elige las dos a la vez y la letra saldrá más exacta. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
           <div class="opt-note" id="karStale" hidden>La letra cambió. Sincronízala otra vez para que el video la use.</div>
