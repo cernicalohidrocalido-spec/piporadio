@@ -328,8 +328,9 @@ async function karLoad(k, files) {
   k.env = k.voc ? envelope(toMono(k.voc), k.voc.sampleRate) : null;
   k.out = null;
 }
-// Segundas voces: rec = { blob, zip, shift, voz }. zip: junto con la voz guardada forman toda la voz;
-// voz: además se sacaron aquí de esa voz, y al quitarlas se le devuelven.
+// Segundas voces: rec = { blob, zip, shift, voz, full }. zip: junto con la voz guardada forman toda la voz;
+// voz: además se sacaron aquí de esa voz (versión anterior), y al quitarlas se le devuelven;
+// full: se sacaron de la canción completa, y solo valen con la pista que había.
 async function karLoadChoir(k, rec) {
   const raw = await decode(rec.blob);
   k.cor = { rec, raw, buf: rec.shift ? karSlide(raw, rec.shift) : raw }; k.out = null;
@@ -412,7 +413,7 @@ async function karPack(song) {
   if (song.karaoke && !song.karaoke.uid) { song.karaoke.uid = crypto.randomUUID(); if (kar?.song === song) kar.set.uid = song.karaoke.uid; await saveMeta(song); }
   const file = await songFile(song); if (!file) throw new Error('«' + song.name + '» no tiene audio guardado');
   const [tracks, cor, pic] = await Promise.all(['/pistas', '/coros', '/fondo'].map(x => karGet(song.id + x)));
-  const info = { piporadio: 'karaoke', version: 1, name: song.name, genre: song.genre, set: song.karaoke, tracks: (tracks || []).map(f => f.name), coros: cor ? { zip: !!cor.zip, voz: !!cor.voz, shift: cor.shift || 0 } : null };
+  const info = { piporadio: 'karaoke', version: 1, name: song.name, genre: song.genre, set: song.karaoke, tracks: (tracks || []).map(f => f.name), coros: cor ? { zip: !!cor.zip, voz: !!cor.voz, full: !!cor.full, shift: cor.shift || 0 } : null };
   return karZip([{ name: 'karaoke.json', blob: new Blob([JSON.stringify(info)], { type: 'application/json' }) }, { name: 'cancion.' + karExt(file.name), blob: file },
     ...(tracks || []).map((f, i) => ({ name: 'pista-' + i, blob: f.blob })), ...(cor ? [{ name: 'coros', blob: cor.blob }] : []), ...(pic ? [{ name: 'fondo', blob: pic }] : [])]);
 }
@@ -448,7 +449,7 @@ async function karUnpack(blob) {
   const cor = get(/^coros$/), pic = get(/^fondo$/);
   addSong(song);
   const put = (x, v) => karPut(song.id + '/' + x, v);
-  const kept = [!tracks.length || await put('pistas', tracks), !cor || await put('coros', { blob: new Blob([cor.data]), zip: !!info.coros?.zip, voz: !!info.coros?.voz, shift: Number.isFinite(info.coros?.shift) ? Math.min(3, Math.max(-3, info.coros.shift)) : 0 }), !pic || await put('fondo', new Blob([pic.data]))].every(Boolean);
+  const kept = [!tracks.length || await put('pistas', tracks), !cor || await put('coros', { blob: new Blob([cor.data]), zip: !!info.coros?.zip, voz: !!info.coros?.voz, full: !!info.coros?.full, shift: Number.isFinite(info.coros?.shift) ? Math.min(3, Math.max(-3, info.coros.shift)) : 0 }), !pic || await put('fondo', new Blob([pic.data]))].every(Boolean);
   const res = await saveDB(song);
   return { song, kept: kept && res === 'ok' };
 }
@@ -596,6 +597,8 @@ function karUploadTrack(input) {
     }
     karSave();
     let kept = await karPut(k.song.id + '/pistas', list.slice());
+    const lost = !list.coros && k.cor?.rec.full;
+    if (lost) { k.cor = null; await karPut(k.song.id + '/coros'); }
     if (list.coros) kept = await karSetChoir(k, { blob: list.coros, zip: true, shift: k.set.shift }) && kept;
     else if (k.cor?.rec.zip) await karSetChoir(k, { ...k.cor.rec, zip: false, voz: false }); // ya no van con estas pistas
     if (!kept) { msg = '⚠️ No hay espacio para guardar la pista. Termina el video sin cerrar la página'; ms = 10000; }
@@ -645,70 +648,48 @@ async function karChoirRun(buf, say, signal) {
     if (loud) jobs.push(from);
   }
   if (!jobs.length) return out;
-  const cores = navigator.hardwareConcurrency || 2, size = Math.min(jobs.length, Math.max(1, Math.min((navigator.deviceMemory || 4) >= 8 ? 4 : 2, Math.floor(cores / 2))));
-  const team = Array.from({ length: size }, () => new Worker('coros.mjs', { type: 'module' })); let next = 0, done = 0;
   const cut = (x, from) => { const c = new Float32Array(CHUNK), a = Math.max(0, from - TRIM); c.set(x.subarray(a, Math.min(n, from - TRIM + CHUNK)), a - (from - TRIM)); return c; };
-  say('Separando las segundas voces, 0%');
-  try {
-    await new Promise((ok, fail) => {
-      signal.addEventListener('abort', () => fail(signal.reason), { once: true });
-      for (const w of team) {
-        const give = () => { if (next >= jobs.length) return; const from = jobs[next++], l = cut(L, from), r = cut(R, from); w.postMessage({ i: from, L: l, R: r }, [l.buffer, r.buffer]); };
-        w.onerror = e => fail(new Error('El navegador no pudo arrancar el separador de voces' + (e.message ? ': ' + e.message : '')));
-        w.onmessage = ({ data: d }) => {
-          if (d.error) return fail(new Error(/memory|alloc/i.test(d.error) ? 'No hay memoria suficiente para separar las voces. Cierra otras pestañas y vuelve a intentarlo' : 'El separador de voces falló: ' + d.error));
-          if (!d.ready) {
-            [d.L, d.R].forEach((x, c) => out.copyToChannel(x.subarray(0, Math.min(STEP, n - d.i)), c, d.i));
-            say('Separando las segundas voces, ' + Math.round(++done / jobs.length * 100) + '%');
-            if (done === jobs.length) return ok();
-          }
-          give();
-        };
-        w.postMessage({ model });
-      }
-    });
-  } finally { team.forEach(w => w.terminate()); }
+  let done = 0; const left = new Set(jobs), total = jobs.length, tell = () => say('Separando las segundas voces, ' + Math.round(done / total * 100) + '%');
+  const work = async (size, gpu) => {
+    const team = Array.from({ length: Math.min(left.size, size) }, () => new Worker('coros.mjs', { type: 'module' })), queue = [...left]; let slow = 0;
+    try {
+      await new Promise((ok, fail) => {
+        const stop = () => fail(signal.reason); if (signal.aborted) return stop(); signal.addEventListener('abort', stop, { once: true });
+        for (const w of team) {
+          const give = () => { if (!queue.length) return; const from = queue.shift(), l = cut(L, from), r = cut(R, from); w.postMessage({ i: from, L: l, R: r }, [l.buffer, r.buffer]); if (gpu) { clearTimeout(slow); slow = setTimeout(() => fail(new Error('la tarjeta gráfica tarda demasiado')), 30e3); } };
+          w.onerror = e => fail(new Error('El navegador no pudo arrancar el separador de voces' + (e.message ? ': ' + e.message : '')));
+          w.onmessage = ({ data: d }) => {
+            if (d.error) return fail(new Error(/memory|alloc/i.test(d.error) ? 'No hay memoria suficiente para separar las voces. Cierra otras pestañas y vuelve a intentarlo' : 'El separador de voces falló: ' + d.error));
+            if (!d.ready) {
+              [d.L, d.R].forEach((x, c) => out.copyToChannel(x.subarray(0, Math.min(STEP, n - d.i)), c, d.i));
+              left.delete(d.i); done++; tell(); if (!left.size) return ok();
+            }
+            give();
+          };
+          w.postMessage({ model, gpu });
+        }
+      });
+    } finally { clearTimeout(slow); team.forEach(w => w.terminate()); }
+  };
+  tell();
+  // Con la tarjeta gráfica va mucho más rápido. Si no sirve, sigue el procesador desde donde quedó.
+  if (navigator.gpu) try { await work(1, true); return out; } catch (e) { signal.throwIfAborted(); console.warn('Sin tarjeta gráfica:', e); }
+  const cores = navigator.hardwareConcurrency || 2;
+  await work(Math.max(1, Math.min((navigator.deviceMemory || 4) >= 8 ? 4 : 2, Math.floor(cores / 2))), false);
   return out;
 }
+// El modelo quita solo la voz principal de la canción completa: queda la música con los coros.
+// Se guarda la diferencia con la pista, así que al 100% suena justo lo que dio el modelo.
 function karFindChoir() {
   const k = kar;
-  if (!k.voc) { $('karVoiceUp').click(); return; }
-  return karWork('Preparando el separador de voces', (say, signal) => karSplitVoice(k, say, signal));
-}
-async function karSplitVoice(k, say, signal) {
-  const files = await karGet(k.song.id + '/pistas'), voc = files?.find(f => isVocalStem(f.name));
-  if (!voc) throw new Error('La voz no está guardada en el navegador. Súbela otra vez');
-  const raw = await decode(voc.blob), back = await karChoirRun(raw, say, signal);
-  signal.throwIfAborted(); say('Guardando las dos voces');
-  const sum = b => { let s = 0; for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i += 5) s += d[i] * d[i]; } return s / b.numberOfChannels; };
-  const few = sum(back) < sum(raw) * 0.001;
-  const lead = await karMix([[raw, 1], [back, -1]], raw.length);
-  const list = files.map(f => f === voc ? null : f).filter(Boolean).concat({ name: 'voz.wav', blob: await bufferToWAV(lead) }), rec = { blob: await bufferToWAV(back), zip: true, voz: true, shift: k.set.shift || 0 };
-  signal.throwIfAborted();
-  // Primero las segundas voces: si no caben, la voz guardada sigue entera.
-  if (!await karPut(k.song.id + '/coros', rec) || !await karPut(k.song.id + '/pistas', list)) { await karPut(k.song.id + '/coros'); throw new Error('No hay espacio en el navegador para guardar las segundas voces. Borra canciones que no uses y vuelve a intentarlo'); }
-  await karLoad(k, list); await karLoadChoir(k, rec); k.set.choir = true; karSave();
-  toast(few ? '⚠️ Esa voz casi no tiene segundas voces. Escúchalas con «Oír solas»' : '✅ Segundas voces separadas. Escúchalas con «Oír solas»', 9000);
-}
-// La voz sola que da Suno, para quien había subido solo la pista.
-function karUploadVoice(input) {
-  const files = [...input.files]; input.value = ''; if (!files.length) return;
-  const k = kar;
-  return karWork('Leyendo la voz', async (say, signal) => {
-    const pick = files.length > 1 || karIsZip(files[0]) ? (await karImport(files)).find(f => isVocalStem(f.name)) : { blob: files[0] };
-    if (!pick) throw new Error('Ese archivo no trae la voz');
-    let raw; try { raw = await decode(pick.blob); } catch (e) { throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); }
-    let blob = pick.blob;
-    if (await loadSongAudio(k.song) && k.song.buffer) {
-      const { lag, r } = karOffset(toMono(k.song.buffer), toMono(raw), raw.sampleRate), move = lag - (k.set.shift || 0); // las pistas guardadas comparten un solo ajuste
-      if (r > 0.995) throw new Error('Ese audio parece ser la canción completa. Elige la voz sola que te da Suno');
-      if (r >= 0.05 && Math.abs(move) >= 0.02) blob = await bufferToWAV(karSlide(raw, move));
-    }
-    const old = await karGet(k.song.id + '/pistas'); if (!old) throw new Error('La pista no está guardada en el navegador. Súbela otra vez');
-    const list = [...old.filter(f => !isVocalStem(f.name)), { name: 'voz.' + (blob === pick.blob && karExt(files[0].name) !== 'zip' && karExt(files[0].name) || 'wav'), blob }];
-    if (!await karPut(k.song.id + '/pistas', list)) throw new Error('No hay espacio en el navegador para guardar la voz. Borra canciones que no uses y vuelve a intentarlo');
-    await karLoad(k, list); karSave();
-    await karSplitVoice(k, say, signal);
+  return karWork('Preparando el separador de voces', async (say, signal) => {
+    if (!await loadSongAudio(k.song) || !k.song.buffer) throw new Error('«' + k.song.name + '» no tiene audio guardado');
+    const full = await karChoirRun(k.song.buffer, say, signal);
+    say('Guardando las segundas voces');
+    const blob = await bufferToWAV(await karMix([[full, 1], [k.inst, -1]], k.inst.length)); signal.throwIfAborted();
+    await karGiveBack(k);
+    const kept = await karSetChoir(k, { blob, zip: false, full: true, shift: 0 }); k.set.choir = true; k.set.choirVol = 1; karSave();
+    toast(kept ? '✅ Segundas voces listas. Escucha el karaoke con «Ver y oír»' : '⚠️ No hay espacio para guardar las segundas voces. Termina el video sin cerrar la página', kept ? 7000 : 10000);
   });
 }
 
@@ -870,8 +851,8 @@ function karSync() {
   $('karStop').textContent = busy ? 'Cancelar' : 'Cerrar'; if (!busy) $('karMsg').textContent = k.err || '';
   $('karVoiceState').innerHTML = k.inst ? '<i class="fas fa-circle-check"></i> ' + (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
   $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
-  $('karSwapBox').hidden = !k.pair || !!k.cor?.rec.zip; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
-  $('karChoirBox').hidden = !k.inst; $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar' : 'Subir segundas voces'; $('karChoirNote').hidden = $('karChoirFind').hidden = !!k.cor;
+  $('karSwapBox').hidden = !k.pair || !!k.cor?.rec.zip || !!k.cor?.rec.full; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
+  $('karChoirBox').hidden = !k.inst; $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor?.rec.full || !!k.cor?.rec.zip && !k.cor.rec.voz; $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
   $('karChoirState').innerHTML = !k.cor ? 'Opcional' : set.choir ? '<i class="fas fa-circle-check"></i> Listas' : 'Apagadas';
   $('karChoir').checked = set.choir; $('karChoirVol').value = set.choirVol * 100; $('karChoirVol').style.setProperty('--p', set.choirVol / 1.5); $('karChoirV').textContent = Math.round(set.choirVol * 100) + '%'; if (!set.choir) $('karChoirVol').disabled = true;
   $('karLineState').textContent = lines ? lines + ' renglones' : 'Pendiente';
@@ -983,10 +964,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <div id="karChoirBox" class="kar-choir" hidden><div class="kar-h"><b>Segundas voces</b><span id="karChoirState"></span></div>
           <div id="karChoirOn"><label class="vc-check"><input type="checkbox" id="karChoir"> <span>Que suenen en el karaoke</span></label>
             <div class="opt"><label class="opt-l" for="karChoirVol">Volumen</label><input type="range" class="tick" id="karChoirVol" min="0" max="150" step="5"><output class="opt-v" id="karChoirV"></output></div>
-            <div class="ed-row">Si no van a tiempo <button class="st-chip sm" id="karChoirEarly">Antes</button><button class="st-chip sm" id="karChoirLate">Después</button><span class="st-sp"></span><button class="st-chip sm" id="karChoirSolo"><i class="fas fa-headphones"></i> Oír solas</button><button class="st-chip sm" id="karChoirDel">Quitar</button></div></div>
-          <button class="btn" id="karChoirFind"><i class="fas fa-wand-magic-sparkles"></i> Sacarlas de la voz</button><input type="file" id="karVoiceUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip" hidden>
+            <div class="ed-row"><span id="karChoirMove">Si no van a tiempo <button class="st-chip sm" id="karChoirEarly">Antes</button> <button class="st-chip sm" id="karChoirLate">Después</button></span><span class="st-sp"></span><button class="st-chip sm" id="karChoirSolo"><i class="fas fa-headphones"></i> Oír solas</button><button class="st-chip sm" id="karChoirDel">Quitar</button></div><div class="opt-note" id="karChoirFull">Salieron de la canción completa. En «Oír solas» es normal que quede algo de música.</div></div>
+          <button class="btn" id="karChoirFind"><i class="fas fa-wand-magic-sparkles"></i> Sacarlas de la canción</button>
           <label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karChoirTxt"></span><input type="file" id="karChoirUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
-          <div class="opt-note" id="karChoirNote">«Sacarlas de la voz» es gratis: tu computadora separa la voz principal de las segundas, en unos minutos. Necesita la voz sola que te da Suno, y la primera vez descarga unos 40 MB. Si ya las tienes aparte, súbelas.</div></div></div>
+          <div class="opt-note" id="karChoirNote">«Sacarlas de la canción» es gratis: tu computadora quita solo la voz principal y deja los coros. Tarda unos minutos, y la primera vez descarga unos 50 MB. Si ya las tienes aparte, súbelas.</div></div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
           <div class="opt-note" id="karStale" hidden>La letra cambió. Sincronízala otra vez para que el video la use.</div>
@@ -1044,7 +1025,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (kar === k) { karSync(); karRefresh(); }
   });
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; karLevels(); karSave(); karSync(); });
-  on('karChoirFind', 'click', karFindChoir); on('karVoiceUp', 'change', e => karUploadVoice(e.target));
+  on('karChoirFind', 'click', karFindChoir);
   on('karChoirSolo', 'click', () => { const k = kar, was = k.solo; karStop(); if (!was) { k.solo = true; karPlay(); } });
   on('karChoirUp', 'change', e => karUploadChoir(e.target));
   on('karChoir', 'change', e => { kar.set.choir = e.target.checked; karLevels(); karSave(); karSync(); });
