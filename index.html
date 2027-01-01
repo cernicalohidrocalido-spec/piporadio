@@ -158,6 +158,7 @@ body::after{content:'';position:fixed;inset:0;background:url("data:image/svg+xml
 .smeta{font-size:10.5px;color:var(--txt2);display:flex;gap:5px;align-items:center;flex-wrap:wrap}
 .sgenre{padding:2px 6px;border-radius:99px;background:rgba(124,58,237,.14);color:var(--na);font-size:9.5px;font-weight:700}
 .slyr{color:var(--nf);font-size:9.5px}
+.snoaudio{color:var(--gold2);font-size:9.5px;white-space:nowrap}
 .sact{display:flex;gap:5px;margin-top:7px}
 .sact .btn{padding:4px 8px;font-size:10.5px;flex:1;justify-content:center}
 
@@ -2085,10 +2086,112 @@ let db;
   req.onerror = () => loadLS();
 })();
 
-function saveDB(song){
-  const rec = {...song, buffer:null, stemBuffers:null};
-  if(db){ const tx=db.transaction('songs','readwrite'); tx.objectStore('songs').put(rec); }
+// ── Audio de las canciones ──
+// Vive en su propia base de datos ('PipoRadioAudio'), separada de los datos de
+// las canciones. Así las bibliotecas ya guardadas no se migran ni se tocan, y si
+// el audio no cabe, los datos de la canción se conservan igualmente.
+let audioDB = null;
+const audioSizes = new Map(); // id de canción → bytes guardados
+let audioListReady = false;
+const audioReady = new Promise(done => {
+  let req;
+  try{ req = indexedDB.open('PipoRadioAudio',1); }catch(e){ done(); return; }
+  req.onupgradeneeded = e => e.target.result.createObjectStore('audio',{keyPath:'id'});
+  req.onsuccess = e => { audioDB = e.target.result; done(); };
+  req.onerror = () => done();
+});
+
+// Ejecuta una operación y espera a que quede confirmada en disco.
+function idbRun(base, store, mode, fn){
+  return new Promise((ok,fail) => {
+    const tx = base.transaction(store, mode);
+    const req = fn(tx.objectStore(store));
+    tx.oncomplete = () => ok(req?.result);
+    tx.onabort = tx.onerror = () => fail(tx.error || req?.error || new Error('IndexedDB'));
+  });
+}
+
+async function loadAudioList(){
+  await audioReady;
+  if(!audioDB) return;
+  try{
+    const recs = await idbRun(audioDB,'audio','readonly',st=>st.getAll());
+    // Los datos siempre se guardan antes que el audio, así que un audio sin
+    // canción es un resto de un borrado a medias y se puede limpiar.
+    const ids = db ? new Set(await idbRun(db,'songs','readonly',st=>st.getAllKeys())) : null;
+    for(const r of recs){
+      if(ids && !ids.has(r.id)) deleteSongAudio(r.id);
+      else audioSizes.set(r.id, r.blob.size);
+    }
+    audioListReady = true;
+    refreshUI();
+  }catch(e){ console.warn('No se pudo leer la lista de audios:', e); }
+}
+
+// Copia de la canción sin audio, apta para guardarse como datos.
+function songRecord(s){
+  const {buffer, stemBuffers, stems, audioBlob, blobUrl, approx, ...rec} = s;
+  // dna.ref puede ser un AudioBuffer, que no se puede guardar
+  if(rec.dna && typeof rec.dna.ref !== 'string') rec.dna = {...rec.dna, ref:null};
+  return {...rec, buffer:null, stemBuffers:null};
+}
+
+// Guarda los datos y el audio. Devuelve 'ok', 'lleno', 'sin-audio' o 'error'.
+async function saveDB(song){
+  const isFull = e => e?.name === 'QuotaExceededError';
   saveLS();
+  try{
+    if(db) await idbRun(db,'songs','readwrite',st=>st.put(songRecord(song)));
+    if(audioSizes.has(song.id)) return 'ok'; // el audio de una canción no cambia
+    if(!song.audioBlob && (!song.buffer || song.approx)) return 'sin-audio';
+    await audioReady;
+    if(!db || !audioDB) return 'error';
+    // Pide al navegador que no borre estos datos por su cuenta (sin esperar respuesta)
+    navigator.storage?.persist?.().catch(()=>{});
+    const blob = song.audioBlob || await bufferToWAV(song.buffer);
+    if(!S.songs.includes(song)) return 'ok'; // se borró mientras se preparaba
+    await idbRun(audioDB,'audio','readwrite',st=>st.put({id:song.id, blob}));
+    if(!S.songs.includes(song)){ deleteSongAudio(song.id); return 'ok'; }
+    audioSizes.set(song.id, blob.size);
+    song.audioBlob = null;
+    refreshUI();
+    return 'ok';
+  }catch(e){
+    console.warn('No se pudo guardar la canción:', e);
+    return isFull(e) ? 'lleno' : 'error';
+  }
+}
+
+// Guarda y avisa del resultado real.
+async function saveAndTell(song, okMsg){
+  const res = await saveDB(song);
+  toast({
+    ok: okMsg,
+    lleno: '⚠️ No queda espacio: el audio de "'+song.name+'" no se guardó. Descárgala, o borra otras canciones y pulsa 💾',
+    'sin-audio': '⚠️ "'+song.name+'" está en la librería, pero no tiene audio que guardar',
+    error: '⚠️ El navegador no pudo guardar el audio de "'+song.name+'". Descárgala para no perderla',
+  }[res], res==='ok' ? 3200 : 9000);
+}
+
+// Recupera el audio guardado. Devuelve true si la canción ya se puede reproducir.
+async function loadSongAudio(song){
+  if(song.buffer || song.blobUrl) return true;
+  let blob = song.audioBlob;
+  if(!blob){
+    await audioReady;
+    if(!audioDB) return false;
+    try{ blob = (await idbRun(audioDB,'audio','readonly',st=>st.get(song.id)))?.blob; }
+    catch(e){ console.warn('No se pudo leer el audio:', e); }
+  }
+  if(!blob) return false;
+  try{ song.buffer = await getCtx().decodeAudioData(await blob.arrayBuffer()); }
+  catch(e){ song.blobUrl = URL.createObjectURL(blob); } // lo intenta el reproductor nativo
+  return true;
+}
+
+function deleteSongAudio(id){
+  audioSizes.delete(id);
+  if(audioDB) idbRun(audioDB,'audio','readwrite',st=>st.delete(id)).catch(e=>console.warn('No se pudo borrar el audio:', e));
 }
 function loadDB(){
   if(!db){loadLS();return;}
@@ -2096,9 +2199,13 @@ function loadDB(){
     (e.target.result||[]).forEach(s=>{ if(!S.songs.find(x=>x.id===s.id)) S.songs.push(s); });
     refreshUI();
     saveLS();
+    loadAudioList();
   };
 }
-function saveLS(){ localStorage.setItem('pr_songs', JSON.stringify(S.songs.map(s=>({...s,buffer:null,stemBuffers:null})))); }
+function saveLS(){
+  try{ localStorage.setItem('pr_songs', JSON.stringify(S.songs.map(songRecord))); }
+  catch(e){ console.warn('No se pudo guardar la copia en localStorage:', e); }
+}
 function loadLS(){
   try{ const r=JSON.parse(localStorage.getItem('pr_songs')||'[]'); S.songs=r; refreshUI(); }catch(e){}
 }
@@ -2836,24 +2943,31 @@ async function mixStems(stems, dur) {
 // ════════════════════════════════════════════
 // PLAYBACK
 // ════════════════════════════════════════════
-function playSong(idx){
+let playRequest = 0; // descarta cargas lentas si se eligió otra canción
+async function playSong(idx){
   if(idx<0||idx>=S.songs.length) return;
+  const mine=++playRequest;
   S.currentIdx=idx;
   const song=S.songs[idx];
   stopPlayback();
-  if(song.isExternalUrl && song.audioUrl) {
-    // Suno MP3 — play via HTML audio element
-    playExternalUrl(song.audioUrl);
-  } else if(song.buffer) {
-    playBuffer(song.buffer);
-  } else if(song.audioUrl) {
-    // Try loading and playing the URL
-    playExternalUrl(song.audioUrl);
-  } else {
-    synthStem(getCtx(),song.duration||90,song.bpm||120,song.key||'C maj',song.genre||'pop','inst').then(b=>{song.buffer=b;playBuffer(b);});
-  }
+  S.buffer=null;
+  updatePP();
   updatePlayerUI(song);
   updateCards();
+  getCtx(); // activa el audio dentro del clic, antes de esperar al disco
+  await loadSongAudio(song);
+  if(mine!==playRequest) return;
+  if(song.buffer) {
+    playBuffer(song.buffer);
+  } else if(song.blobUrl || song.audioUrl) {
+    playExternalUrl(song.blobUrl || song.audioUrl);
+  } else {
+    // Canción guardada sin audio (versiones anteriores): se sintetiza algo parecido
+    toast('ℹ️ "'+song.name+'" no tiene audio guardado: suena una versión aproximada');
+    const b=await synthStem(getCtx(),song.duration||90,song.bpm||120,song.key||'C maj',song.genre||'pop','inst');
+    song.buffer=b; song.approx=true;
+    if(mine===playRequest) playBuffer(b);
+  }
 }
 
 function playExternalUrl(url) {
@@ -2902,13 +3016,13 @@ function playBuffer(buf){
   S.source=src; S.startTime=ctx.currentTime-S.offset; S.offset=0;
   src.start(0,S.offset);
   S.playing=true;
-  src.onended=()=>{ if(S.playing){S.playing=false;S.offset=0;updatePP();pNext();} };
+  src.onended=()=>{ if(S.playing&&S.source===src){S.playing=false;S.offset=0;updatePP();pNext();} };
   updatePP();
   startPAnim();
 }
 
 function stopPlayback(){
-  if(S._externalAudio){try{S._externalAudio.pause();S._externalAudio.currentTime=0;}catch(e){}}
+  if(S._externalAudio){try{S._externalAudio.pause();S._externalAudio.currentTime=0;}catch(e){} S._externalAudio=null;}
   if(S.source){try{S.source.stop();}catch(e){}} S.source=null;
   S.playing=false; S.offset=0;
   cancelAnimationFrame(S.playerAnim);
@@ -3564,6 +3678,7 @@ function triggerDownload(blob, filename){
 
 async function doExport(){
   const song=S.songs[S.currentIdx]||S.songs[0];
+  if(song) await loadSongAudio(song);
   if(!song||!song.buffer){ toast('⚠️ Genera una canción primero'); return; }
 
   const btn=document.getElementById('exportBtn'); btn.disabled=true;
@@ -3678,6 +3793,7 @@ async function exportAllStems(song, projectName, setP){
 async function exportSong(idx, gridId){
   const songs=gridId==='libGrid'||gridId==='homeGrid'?S.songs:demos();
   const s=songs[idx]; if(!s) return;
+  await loadSongAudio(s);
   if(!s.buffer){ toast('⚠️ Esta canción no tiene audio generado'); return; }
   const i=S.songs.indexOf(s);
   if(i>=0) S.currentIdx=i;
@@ -3718,8 +3834,7 @@ async function bufferToWAV(audioBuffer){
 function saveSongFromMixer(){
   const song=S.songs[S.currentIdx]||S.songs[0];
   if(!song){toast('⚠️ Genera una canción primero');return;}
-  saveDB(song);
-  toast('💾 Guardada: '+song.name);
+  saveAndTell(song, '💾 Guardada: '+song.name);
 }
 
 // ════════════════════════════════════════════
@@ -3974,7 +4089,10 @@ function renderDemos(p){
   if(p==='explore') renderGrid('exploreGrid',d);
   if(p==='trending') renderGrid('trendGrid',d.slice(0,8));
 }
-function updateLibCount(){ const e=document.getElementById('libCount'); if(e) e.textContent=S.songs.length+' canciones guardadas'; }
+function updateLibCount(){ const e=document.getElementById('libCount'); if(!e) return;
+  let bytes=0; audioSizes.forEach(b=>bytes+=b);
+  e.textContent=S.songs.length+' canciones guardadas'+(bytes?' · '+(bytes/1048576).toFixed(1)+' MB de audio':'');
+}
 
 function renderGrid(id, songs){
   const c=document.getElementById(id); if(!c) return;
@@ -3993,6 +4111,7 @@ function renderGrid(id, songs){
           <span class="sgenre">${s.genre||'Pop'}</span>
           <span>${s.bpm?s.bpm+' BPM':'—'}</span>
           ${s.lyrics?'<span class="slyr">♪ letra</span>':''}
+          ${id!=='exploreGrid'&&id!=='trendGrid'&&audioListReady&&!audioSizes.has(s.id)?'<span class="snoaudio" title="El audio de esta canción no está guardado en este navegador">⚠ sin audio</span>':''}
         </div>
         <div class="sact">
           <button class="btn" onclick="event.stopPropagation();saveSong(${i},'${id}')" title="Guardar">
@@ -4014,9 +4133,14 @@ function renderGrid(id, songs){
 function songCardClick(idx, gridId){
   if(gridId==='libGrid'||gridId==='homeGrid') playSong(idx);
   else{
-    const d=demos(); const s=d[idx];
+    const demo=demos()[idx];
+    const at=S.songs.findIndex(x=>x.id===demo.id); // ya está en la librería
+    if(at>=0 && (S.songs[at].buffer || audioSizes.has(demo.id))){ playSong(at); return; }
+    const s=at>=0?S.songs[at]:demo;
     synthStem(getCtx(),s.duration||60,s.bpm||120,s.key||'C maj',genreToOrch(s.genre),'inst').then(buf=>{
-      s.buffer=buf; s.stems={inst:buf}; S.songs.unshift(s); saveDB(s); refreshUI(); playSong(0); toast('🎵 '+s.name+' reproduciendo');
+      s.buffer=buf; s.stems={inst:buf};
+      if(!S.songs.includes(s)) S.songs.unshift(s);
+      refreshUI(); playSong(S.songs.indexOf(s)); saveAndTell(s,'🎵 '+s.name+' reproduciendo');
     });
   }
 }
@@ -4025,14 +4149,16 @@ function saveSong(idx, gridId){
   const songs = gridId==='libGrid'||gridId==='homeGrid' ? S.songs : demos();
   const s=songs[idx]; if(!s) return;
   if(!S.songs.find(x=>x.id===s.id)){ S.songs.unshift(s); }
-  saveDB(s); refreshUI(); toast('💾 '+s.name+' guardada en librería');
+  refreshUI(); saveAndTell(s,'💾 '+s.name+' guardada en librería');
 }
 
 function deleteSong(idx, gridId){
   if(gridId!=='libGrid'&&gridId!=='homeGrid') return;
   if(!confirm('¿Eliminar "'+S.songs[idx]?.name+'"?')) return;
-  S.songs.splice(idx,1);
-  if(db){const tx=db.transaction('songs','readwrite');tx.objectStore('songs').clear();S.songs.forEach(s=>tx.objectStore('songs').put({...s,buffer:null}));}
+  const [gone]=S.songs.splice(idx,1);
+  if(gone.blobUrl) URL.revokeObjectURL(gone.blobUrl);
+  if(db) db.transaction('songs','readwrite').objectStore('songs').delete(gone.id);
+  deleteSongAudio(gone.id);
   saveLS(); refreshUI(); toast('🗑️ Canción eliminada');
 }
 
@@ -4040,6 +4166,8 @@ function clearLib(){
   if(!confirm('¿Eliminar todas las canciones?')) return;
   S.songs=[];
   if(db){const tx=db.transaction('songs','readwrite');tx.objectStore('songs').clear();}
+  audioSizes.clear();
+  if(audioDB) idbRun(audioDB,'audio','readwrite',st=>st.clear()).catch(e=>console.warn('No se pudo borrar el audio:', e));
   localStorage.removeItem('pr_songs'); refreshUI(); toast('🗑️ Librería limpiada');
 }
 
@@ -4084,7 +4212,7 @@ function mulberry(a){ return ()=>{ a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>1
 // ════════════════════════════════════════════
 function fmtT(s){ if(!s||isNaN(s)) return '0:00'; const m=Math.floor(s/60),sec=Math.floor(s%60); return m+':'+(sec<10?'0':'')+sec; }
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
-function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),3200); }
+function toast(msg, ms=3200){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),ms); }
 function addTag(el,text){ el.classList.toggle('on'); const ta=document.getElementById('songPrompt'); if(el.classList.contains('on')) ta.value+=(ta.value?', ':'')+text; }
 function genName(){ const a=['Neon','Digital','Lunar','Velvet','Crystal','Stellar','Atomic','Prism'],b=['Dreams','Horizons','Pulse','Echo','Waves','Fire','Storm','Void']; return a[(Math.random()*a.length)|0]+' '+b[(Math.random()*b.length)|0]; }
 function orchToGenre(o){ return {
@@ -4867,12 +4995,13 @@ async function generateSong() {
         buffer: sunoResult.buffer, stemBuffers: null,
         dna: dnaForSong(), createdAt: new Date().toISOString(),
         source: 'suno', sunoClipId: sunoResult.sunoClipId,
+        audioBlob: sunoResult.audioBlob, audioUrl: sunoResult.audioUrl,
       };
-      S.songs.unshift(song); saveDB(song); saveLS();
+      S.songs.unshift(song);
       refreshUI(); refreshSidebarLib();
       clearTimeout(_genTimeout);
       setTimeout(() => playSong(0), 300);
-      toast('🎵 "'+song.name+'" generada con Suno — calidad profesional real');
+      saveAndTell(song, '🎵 "'+song.name+'" generada con Suno — calidad profesional real');
       return; // Exit early, skip local synthesis
     }
 
@@ -4934,8 +5063,6 @@ async function generateSong() {
     };
 
     S.songs.unshift(song);
-    saveDB(song);
-    saveLS();
     await sleep(200);
 
     // Fill progress bar
@@ -4950,7 +5077,7 @@ async function generateSong() {
     // Auto-play
     setTimeout(() => { playSong(0); }, 300);
 
-    toast('🎵 "'+song.name+'" generada y lista para reproducir');
+    saveAndTell(song, '🎵 "'+song.name+'" generada y lista para reproducir');
 
     // Reset name field
     const nameEl = document.getElementById('songName');
@@ -4976,11 +5103,11 @@ async function generateSong() {
           artSeed: Math.random()*10000|0, buffer: mixedBuf,
           createdAt: new Date().toISOString(), source: 'local',
         };
-        S.songs.unshift(song); saveDB(song); saveLS();
+        S.songs.unshift(song);
         refreshUI(); refreshSidebarLib();
         setTimeout(() => playSong(0), 300);
         addLog('✅ Generado con síntesis local — recarga créditos para música real');
-        toast('🎵 Generado localmente — recarga créditos en udioapi.pro para música real');
+        saveAndTell(song, '🎵 Generado localmente — recarga créditos en udioapi.pro para música real');
       } catch(e2) {
         addLog('⚠️ Error en síntesis local: ' + e2.message);
         toast('⚠️ Error: ' + e2.message);
@@ -6009,18 +6136,20 @@ async function _downloadDecode(url, name) {
     const resp = await fetch(url);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     const ab = await resp.arrayBuffer();
+    // Se guarda el archivo original: ocupa mucho menos que el audio decodificado
+    const audioBlob = new Blob([ab], {type: resp.headers.get('content-type') || 'audio/mpeg'});
     addLog('🔊 Procesando ' + Math.round(ab.byteLength/1024) + ' KB...');
     
     try {
       const buffer = await getCtx().decodeAudioData(ab.slice(0)); // slice to clone
       addLog('✅ Listo — ' + Math.round(buffer.duration) + 's de audio real');
-      return { buffer, name, sunoClipId: null, audioUrl: url };
+      return { buffer, audioBlob, name, sunoClipId: null, audioUrl: url };
     } catch(decodeErr) {
       // MP3 decode failed — use URL directly as audio element source
       addLog('🎵 Usando reproductor nativo para MP3...');
       // Create a fake AudioBuffer-like object with the URL for playback
       // Store the URL so the player can use it as <audio src>
-      return { buffer: null, audioUrl: url, name, sunoClipId: null, isExternalUrl: true };
+      return { buffer: null, audioBlob, audioUrl: url, name, sunoClipId: null, isExternalUrl: true };
     }
   } catch(e) {
     addLog('⚠️ Error descargando: ' + e.message);
@@ -6779,12 +6908,10 @@ function masterAddToLibrary() {
   };
   if (typeof S !== 'undefined') {
     S.songs.unshift(song);
-    if (typeof saveDB === 'function') saveDB(song);
-    if (typeof saveLS === 'function') saveLS();
     if (typeof refreshUI === 'function') refreshUI();
     if (typeof refreshSidebarLib === 'function') refreshSidebarLib();
   }
-  toast('✅ "' + name + '" guardada en Librería');
+  saveAndTell(song, '✅ "' + name + '" guardada en Librería');
   nav('library');
 }
 
