@@ -1,30 +1,73 @@
 const https = require('https');
-const http = require('http');
-const url = require('url');
+
+// Únicos destinos permitidos: exactamente las llamadas que hace la app.
+// Para usar una ruta nueva hay que agregarla aquí.
+const SERVICES = {
+  udio: {
+    base: 'https://udioapi.pro',
+    routes: {
+      '/api/v2/generate':   { method: 'POST', params: [] },
+      '/api/feed':          { method: 'GET',  params: ['workId'] },
+      '/api/query-credits': { method: 'GET',  params: [] },
+    },
+  },
+  anthropic: {
+    base: 'https://api.anthropic.com',
+    routes: {
+      '/v1/messages': { method: 'POST', params: [] },
+    },
+  },
+};
+
+const own = (obj, key) => (Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : undefined);
+
+function hostOf(value) {
+  try { return new URL(value).host; } catch (e) { return null; }
+}
+
+// Solo acepta peticiones hechas desde el mismo sitio que sirve este archivo
+// (producción, vistas previas de Vercel o un dominio propio futuro).
+// Los navegadores no mandan Origin en los GET del mismo sitio, por eso
+// también se revisan Sec-Fetch-Site y, en navegadores viejos, Referer.
+function isSameSite(h) {
+  if (!h.host) return false;
+  if (h.origin) return hostOf(h.origin) === h.host;
+  if (h['sec-fetch-site']) return h['sec-fetch-site'] === 'same-origin';
+  return hostOf(h.referer) === h.host;
+}
+
+function reject(res, status, message) {
+  res.statusCode = status;
+  res.setHeader('content-type', 'application/json');
+  res.end(JSON.stringify({ error: message }));
+}
 
 module.exports = function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,x-api-key,xi-api-key,anthropic-version,anthropic-dangerous-direct-browser-access');
+  const h = req.headers || {};
+  if (!isSameSite(h)) return reject(res, 403, 'Origin not allowed');
 
-  if (req.method === 'OPTIONS') { res.statusCode = 200; res.end(); return; }
+  const query   = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  const service = typeof query.service === 'string' ? own(SERVICES, query.service) : undefined;
+  if (!service) return reject(res, 400, 'Unknown service');
 
-  const service = req.query ? req.query.service : (new url.URL('http://x' + req.url)).searchParams.get('service');
-  const path    = req.query ? req.query.path    : (new url.URL('http://x' + req.url)).searchParams.get('path');
-
-  const BASES = { udio:'https://udioapi.pro', anthropic:'https://api.anthropic.com', elevenlabs:'https://api.elevenlabs.io' };
-  const base = BASES[service || 'udio'];
-  if (!base) { res.statusCode = 400; res.end(JSON.stringify({error:'Unknown service'})); return; }
-
-  const targetUrl = base + (path || '');
-  const parsed    = url.parse(targetUrl);
-  const lib       = parsed.protocol === 'https:' ? https : http;
+  // Se interpreta la dirección completa y se compara ya normalizada, para que
+  // trucos como "@otro.com" o "//otro.com" no cambien el servidor de destino.
+  let target = null;
+  if (typeof query.path === 'string' && query.path.startsWith('/')) {
+    try { target = new URL(service.base + query.path); } catch (e) { /* se rechaza abajo */ }
+  }
+  const route = target && target.origin === service.base ? own(service.routes, target.pathname) : undefined;
+  if (!route || [...target.searchParams.keys()].some(k => !route.params.includes(k))) {
+    return reject(res, 403, 'Path not allowed');
+  }
+  if (req.method !== route.method) {
+    res.setHeader('Allow', route.method);
+    return reject(res, 405, 'Method not allowed');
+  }
 
   const reqHeaders = { 'content-type': 'application/json' };
-  const h = req.headers || {};
   if (h['authorization'])     reqHeaders['authorization']     = h['authorization'];
   if (h['x-api-key'])         reqHeaders['x-api-key']         = h['x-api-key'];
-  if (h['xi-api-key'])        reqHeaders['xi-api-key']        = h['xi-api-key'];
   if (h['anthropic-version']) reqHeaders['anthropic-version'] = h['anthropic-version'];
   if (h['anthropic-dangerous-direct-browser-access'])
     reqHeaders['anthropic-dangerous-direct-browser-access'] = h['anthropic-dangerous-direct-browser-access'];
@@ -35,14 +78,14 @@ module.exports = function handler(req, res) {
     if (body) reqHeaders['content-length'] = Buffer.byteLength(body);
 
     const opts = {
-      hostname: parsed.hostname,
-      port:     parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
-      path:     parsed.path,
+      hostname: target.hostname,
+      port:     443,
+      path:     target.pathname + target.search,
       method:   req.method,
       headers:  reqHeaders,
     };
 
-    const upstream = lib.request(opts, uRes => {
+    const upstream = https.request(opts, uRes => {
       res.statusCode = uRes.statusCode;
       res.setHeader('content-type', uRes.headers['content-type'] || 'application/json');
       uRes.pipe(res);
