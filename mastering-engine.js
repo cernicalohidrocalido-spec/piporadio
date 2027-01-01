@@ -264,17 +264,26 @@ const GENRE_TILT = {
   lofi:       [0, 1, 1, .5, 0, 0, -1, -2.5, -4, -5],
 };
 
-/** Ganancia correctora por octava: solo desviaciones claras, suaves y con tope. */
-function autoEq(chs, sr, genre, amount) {
-  const spec = octaveSpectrum(chs, sr), tilt = GENRE_TILT[genre] || GENRE_TILT.general;
-  const diff = spec.map((v, i) => TARGET_CURVE[i] + tilt[i] - v);
+const genreCurve = genre => TARGET_CURVE.map((v, i) => v + (GENRE_TILT[genre] || GENRE_TILT.general)[i]);
+
+/** Diferencia media de tono (dB) entre dos curvas, de 63 Hz a 8 kHz y sin contar el volumen. */
+function toneDistance(a, b) {
+  const d = a.slice(1, 9).map((v, i) => v - b[i + 1]), m = d.reduce((x, y) => x + y, 0) / d.length;
+  return d.reduce((s, v) => s + Math.abs(v - m), 0) / d.length;
+}
+
+const GENRE_LIMITS = { dead: 1.5, max: 4, sub: 0, air: 2 };      // curva general: con prudencia
+const REFERENCE_LIMITS = { dead: 0.5, max: 6, sub: 2, air: 4 };  // canción elegida: seguirla más de cerca
+
+/** Ganancia correctora por octava hacia una curva: solo desviaciones claras, suaves y con tope. */
+function autoEq(chs, sr, curve, amount, lim) {
+  const spec = octaveSpectrum(chs, sr), diff = spec.map((v, i) => curve[i] - v);
   const mid = diff.slice(1, 9), ref = mid.reduce((a, b) => a + b, 0) / mid.length;
   const want = diff.map((d, i) => {
     d -= ref;
     if (d > 24) return 0;                                   // banda vacía (p. ej. MP3 recortado): no subir ruido
-    const g = Math.sign(d) * Math.max(0, Math.abs(d) - 1.5) * amount;
-    const top = i === 0 ? 0 : i === 9 ? 2 : 4;              // nunca realzar subgraves inaudibles
-    return clamp(g, -4, top);
+    const g = Math.sign(d) * Math.max(0, Math.abs(d) - lim.dead) * amount;
+    return clamp(g, -lim.max, i === 0 ? lim.sub : i === 9 ? lim.air : lim.max);
   });
   // Los filtros vecinos se solapan: ajustar hasta que la suma dé lo pedido.
   const usable = BANDS.map(f => f < sr * 0.45), g = want.map((v, i) => usable[i] ? v : 0);
@@ -282,7 +291,7 @@ function autoEq(chs, sr, genre, amount) {
   for (let it = 0; it < 8; it++) {
     const f = g.map((v, i) => mk(i, v));
     const got = BANDS.map(c => usable[BANDS.indexOf(c)] ? f.reduce((s, k) => s + responseDb(k, sr, c), 0) : 0);
-    for (let i = 0; i < g.length; i++) if (usable[i]) g[i] = clamp(g[i] + 0.6 * (want[i] - got[i]), -6, 6);
+    for (let i = 0; i < g.length; i++) if (usable[i]) g[i] = clamp(g[i] + 0.6 * (want[i] - got[i]), -lim.max - 2, lim.max + 2);
   }
   return { want, filters: g.map((v, i) => Math.abs(v) > 0.1 ? mk(i, v) : null).filter(Boolean) };
 }
@@ -425,7 +434,8 @@ const MAX_REDUCTION = 6; // dB; más allá el limitador se oye (bombeo y distors
  * @param {Float32Array[]} input canales (no se modifican)
  * @param {object} o genre, targetLufs, ceiling (dBTP), limiter, autoEq 0..1,
  *   eq [sub, graves, medios, aire] dB o null, comp {amount 0..1, ratio} o null,
- *   width (1 = igual) o null, sat 0..1
+ *   width (1 = igual) o null, sat 0..1,
+ *   reference {spec} (opcional): curva por octava de una canción a imitar; sustituye a la del género
  */
 function master(input, sr, o, progress) {
   const say = progress || (() => {});
@@ -440,7 +450,12 @@ function master(input, sr, o, progress) {
   for (const x of chs) for (let i = 0; i < x.length; i++) x[i] *= pre;
   const filters = [biquad('hp', sr, 25, Math.SQRT1_2)];
   let tone = null;
-  if (o.autoEq > 0) { const a = autoEq(chs, sr, o.genre, o.autoEq); tone = a.want; filters.push(...a.filters); }
+  const specBefore = o.reference ? octaveSpectrum(chs, sr) : null;
+  if (o.reference || o.autoEq > 0) {
+    const a = o.reference ? autoEq(chs, sr, o.reference.spec, 0.9, REFERENCE_LIMITS)
+                          : autoEq(chs, sr, genreCurve(o.genre), o.autoEq, GENRE_LIMITS);
+    tone = a.want; filters.push(...a.filters);
+  }
   if (o.eq) [['lowshelf', 80, 0.707], ['peak', 200, 1], ['peak', 2000, 0.9], ['highshelf', 10000, 0.707]]
     .forEach(([t, f, q], i) => { if (o.eq[i]) filters.push(biquad(t, sr, f, q, o.eq[i])); });
   for (const x of chs) for (const k of filters) runBiquad(x, k);
@@ -493,6 +508,7 @@ function master(input, sr, o, progress) {
     channels: chs, before, after,
     report: {
       tone, bands: BANDS, compGr, width,
+      toneGap: o.reference ? [toneDistance(specBefore, o.reference.spec), toneDistance(octaveSpectrum(chs, sr), o.reference.spec)] : null,
       limiterMax: o.limiter ? -dB(curve.reduce((a, b) => Math.min(a, b), 1)) : 0,
       limiterHeavy: o.limiter ? heavyReduction(curve, sr) : 0,
       reached: Math.abs(after.lufs - o.targetLufs) <= 0.5,
@@ -520,7 +536,14 @@ function encodeMp3(chs, sr, kbps, progress) {
   return parts;
 }
 
-const api = { analyze, estimateTempo, master, encodeMp3, octaveSpectrum, BANDS, GENRES: Object.keys(GENRE_TILT) };
+/** Lo que se necesita de una canción de referencia: su tono y su volumen. */
+function profile(chs, sr) {
+  const { lufs } = loudnessFromPower(kPower(chs, sr), sr);
+  if (lufs <= -69) throw new Error('La canción de referencia está en silencio o es demasiado corta');
+  return { spec: octaveSpectrum(chs, sr).map(v => Math.round(v * 100) / 100), lufs: Math.round(lufs * 10) / 10 };
+}
+
+const api = { analyze, profile, toneDistance, estimateTempo, master, encodeMp3, octaveSpectrum, BANDS, GENRES: Object.keys(GENRE_TILT) };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.PipoMaster = api;
 
@@ -532,6 +555,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
     try {
       let result, transfer = [];
       if (op === 'analyze') result = { ...analyze(channels, sr), bpm: estimateTempo(channels, sr) };
+      else if (op === 'profile') result = profile(channels, sr);
       else if (op === 'master') { result = master(channels, sr, options, progress); transfer = result.channels.map(c => c.buffer); }
       else if (op === 'mp3') {
         if (!root.lamejs) root.importScripts('lib/lame.min.js');

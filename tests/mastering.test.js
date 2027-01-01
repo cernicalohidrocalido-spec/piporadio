@@ -121,4 +121,18 @@ test('saturación moderada: distorsión armónica baja en un tono puro', () => {
   assert.ok(thd > 0.0005 && thd < 0.03, `THD ${thd}`);
 });
 
+test('referencia: acerca el tono y el volumen a los de la canción elegida', () => {
+  const ref = M.profile(mix({ treble: 2, bass: 0.6, level: 0.3 }), SR), src = mix({ treble: 0.3, bass: 1.6, level: 0.2 });
+  const r = M.master(src, SR, { ...OPTS, reference: ref, targetLufs: -12 });
+  const [a, b] = r.report.toneGap;
+  assert.ok(b < a * 0.6, `diferencia de tono ${a} → ${b}`);
+  near(r.after.lufs, -12, 0.3);
+  assert.ok(r.after.truePeak <= -0.99);
+});
+
+test('referencia igual a la canción: casi no toca el tono', () => {
+  const src = mix(), r = M.master(src, SR, { ...OPTS, reference: M.profile(src, SR) });
+  for (const g of r.report.tone) near(g, 0, 0.3);
+});
+
 test('silencio: error claro', () => assert.throws(() => M.master([new Float32Array(SR * 2)], SR, OPTS), /silencio/));
