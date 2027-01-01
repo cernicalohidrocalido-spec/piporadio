@@ -26,6 +26,21 @@ test('en automático la duración la decide Suno', () => {
   assert.ok(!('duration' in body({ lyrics: '[Coro] Pura candela', autoDuration: true })));
 });
 test('orquestación automática según la descripción', () => {
-  for (const [txt, want] of [['Cumbia sonidera', 'cumbia'], ['corrido norteño', 'norteno'], ['balada grupera', 'temerarios'], ['algo bonito', '']])
+  for (const [txt, want] of [['Cumbia sonidera', 'cumbia'], ['corrido norteño', 'norteno'], ['balada grupera', 'temerarios'], ['algo bonito', null]])
     assert.equal(ctx.detectOrch(txt), want);
+});
+test('cuenta el género que la descripción menciona primero', () => {
+  for (const [txt, want] of [['Cumbia urbana moderna con toques de quebradita', 'cumbia'], ['Balada con guitarra acústica', ''], ['Balada grupera con banda', 'temerarios']])
+    assert.equal(ctx.detectOrch(txt), want, txt);
+});
+test('la descripción manda, salvo que el género se elija a mano', () => {
+  assert.equal(ctx.pickOrch('Cumbia urbana', 'samuray', false), 'cumbia');
+  assert.equal(ctx.pickOrch('Cumbia urbana', 'samuray', true), 'samuray');
+  assert.equal(ctx.pickOrch('algo bonito', 'samuray', false), 'samuray');
+  assert.equal(ctx.pickOrch('algo bonito', 'auto', true), '');
+  assert.equal(ctx.pickOrch('Balada íntima', 'samuray', false), '');
+});
+test('BPM escrito en la descripción', () => {
+  for (const [txt, want] of [['Cumbia a 96 BPM, alegre', 96], ['BPM: 72', 72], ['120bpm', 120], ['sin número', 0], ['a 999 bpm', 0]])
+    assert.equal(ctx.saidBpm(txt), want, txt);
 });

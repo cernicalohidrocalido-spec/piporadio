@@ -102,6 +102,12 @@ function syncCreate() {
   const form = createForm(), withLyrics = hasLyrics(form);
   $('optLocalNote').style.display = suno ? 'none' : '';
   $('optLyricNote').style.display = suno && !withLyrics && (!auto || form.max) ? '' : 'none';
+  const sel = $('orchStyle').value, diff = [];
+  if (sel !== 'auto' && !form.orchKnown) diff.push('sin el género de la lista');
+  else if (sel !== 'auto' && form.orchStyle !== sel) diff.push('género ' + orchToGenre(form.orchStyle));
+  if (form.bpm !== +$('bpmInput').value) diff.push(form.bpm + ' BPM');
+  $('optSaidNote').textContent = 'Se usará lo que dice tu descripción: ' + diff.join(' y ') + '.';
+  $('optSaidNote').style.display = form.tab === 'compose' && !form.simple && diff.length ? '' : 'none';
   syncVoice(); syncCover();
   const btn = $('genBtn');
   if (!btn.disabled) {
@@ -110,22 +116,36 @@ function syncCreate() {
   }
 }
 
-// Orquestación «Automática»: la primera pista clara que haya en la descripción.
+// Género que nombra la descripción: cuenta el que se menciona primero. Si dos empiezan
+// en el mismo punto («balada grupera» y «balada»), el que está antes en esta lista.
 const ORCH_HINTS = [
   ['temerarios', /balada grupera|temerarios/], ['banda', /\bbanda\b|sinaloense|tambora/], ['samuray', /quebradita/],
   ['norteno', /norte[ñn]o|norte[ñn]a|corrido/], ['ranchera', /ranchera|mariachi/], ['grupero', /gruper/],
   ['cumbia', /cumbia|vallenat|sonider/], ['tropicalisimo', /tropical/], ['bachata', /bachata|merengue/],
   ['salsa', /salsa|son cubano/], ['bolero', /bolero/], ['reggaeton', /reg+aet[oó]n|urbano|trap|dembow/],
   ['lofi', /lo-?fi|hip[- ]?hop|\brap\b/], ['jazz', /jazz|blues/], ['cinematic', /cinematogr|[ée]pic|orquest|sinf[oó]nic/],
-  ['electronic', /electr[oó]nic|synth|techno|house|edm/], ['rock', /rock|metal|punk/], ['folk', /folk|ac[uú]stic/], ['pop', /\bpop\b|balada/],
+  ['electronic', /electr[oó]nic|synth|techno|house|edm/], ['rock', /rock|metal|punk/], ['folk', /folk|ac[uú]stic/], ['pop', /\bpop\b/],
+  ['', /balada/], // a secas no dice con qué instrumentos: que lo decida Suno
 ];
 function detectOrch(text) {
   const t = (text || '').toLowerCase();
-  return ORCH_HINTS.find(([, re]) => re.test(t))?.[0] || '';
+  let best = null, at = Infinity; // null: no nombra ninguno
+  for (const [name, re] of ORCH_HINTS) { const i = t.search(re); if (i >= 0 && i < at) { best = name; at = i; } }
+  return best;
 }
+// BPM que dice un texto («a 96 BPM», «BPM: 96»), o 0
+function saidBpm(text) {
+  const m = (text || '').match(/(\d{2,3})\s*bpm\b|\bbpm\s*:?\s*(\d{2,3})\b/i), n = +(m?.[1] || m?.[2] || 0);
+  return n >= 50 && n <= 250 ? n : 0;
+}
+// La descripción manda sobre el género que pusieron una plantilla, una referencia o una canción
+// reutilizada. Solo cede ante el que la persona eligió a mano en la lista.
+function pickOrch(text, selected, chosenByHand) {
+  return selected !== 'auto' && chosenByHand ? selected : detectOrch(text) ?? (selected === 'auto' ? '' : selected);
+}
+const orchByHand = () => $('orchStyle').dataset.hand === $('orchStyle').value;
 function currentOrch() {
-  const sel = $('orchStyle')?.value || 'pop';
-  return sel !== 'auto' ? sel : detectOrch(val('songPrompt')) || 'pop';
+  return $('orchStyle') ? pickOrch(val('songPrompt'), $('orchStyle').value, orchByHand()) || 'pop' : 'pop';
 }
 
 // Todo lo que se pide al crear, según la pestaña y el modo que se ven.
@@ -145,10 +165,8 @@ function createForm() {
   let orch = $('orchStyle').value;
   if (simple) { // en Simple solo cuenta lo que se ve: descripción, plantilla e instrumental
     Object.assign(f, { exclude: '', gender: '', max: false, weird: null, styleWeight: .7, autoDuration: true });
-    const said = +f.prompt.match(/(\d{2,3})\s*bpm/i)?.[1];
-    f.sendBpm = !said && f.bpm !== 120;
+    f.sendBpm = f.bpm !== 120;
     f.sendKey = f.key !== 'C maj';
-    if (said >= 50 && said <= 250 && f.bpm === 120) f.bpm = said;
   } else if (tab === 'instrumental') {
     const s = $('insStyle');
     f.prompt = [val('insDesc'), s.selectedOptions[0].text].filter(Boolean).join('. ');
@@ -161,7 +179,9 @@ function createForm() {
     if (vocal) f.gender = ''; // manda lo que se escribió
   }
   if (f.instrumental) { f.lyrics = ''; f.gender = ''; f.myVoice = false; }
-  const found = orch === 'auto' ? detectOrch(f.prompt) : orch;
+  const said = saidBpm(f.prompt);
+  if (said) { f.bpm = said; f.sendBpm = false; } // ya va escrito en la descripción
+  const found = tab === 'instrumental' ? orch : pickOrch(f.prompt, orch, orchByHand());
   f.orchKnown = !!found;
   f.orchStyle = found || (f.prompt ? 'pop' : 'grupero');
   return f;
@@ -594,6 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   $('stList').addEventListener('click', songAction);
   $('ptVotes').addEventListener('click', songAction);
+  $('orchStyle').addEventListener('change', e => { e.target.dataset.hand = e.target.value; syncCreate(); });
   $('stCreate').addEventListener('input', e => { if (e.target.type !== 'range') syncCreate(); });
   $('songMenu').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
