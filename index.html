@@ -4779,7 +4779,8 @@ async function generateSong() {
   };
 
   const style = STYLES[orchStyle] || STYLES['pop'];
-  const bpm   = S_DNA.bpm || bpmVal || style.tempoHint || 120;
+  // Manda el campo BPM: la referencia y las plantillas ya escriben ahí su valor.
+  const bpm   = Math.min(250, Math.max(50, bpmVal || S_DNA.bpm || style.tempoHint || 120));
 
   // Timeout guard: abort after 60 seconds
   let _genAborted = false;
