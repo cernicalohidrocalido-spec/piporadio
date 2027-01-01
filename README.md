@@ -8,6 +8,8 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 
 ## ✨ Características
 
+- 🎼 **Pantalla de creación** (`studio.js`, `studio.css`) — formulario simple o avanzado a la izquierda y canciones a la derecha, con espacios, búsqueda, me gusta y papelera
+- 🌗 **Fondo claro u oscuro** — el claro es el predeterminado
 - 🎸 **Síntesis instrumental** — additive synthesis con perfiles harmónicos por instrumento (acordeón, tololoche, trompeta, piano, violines, bajo 808, etc.)
 - 🥁 **Batería con physical modeling** — kick con pitch-drop físico, snare con noise burst, hi-hats, congas, clave
 - 🎤 **Vocal Chain profesional** — 12 etapas: HPF → De-esser × 2 → Compresor dual → EQ 4 bandas → Harmonic Exciter → Plate Reverb → Limiter

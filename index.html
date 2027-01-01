@@ -5,6 +5,8 @@
 <script>
 // La copia de GitHub Pages no puede pedir contraseña: manda al sitio protegido.
 if (location.hostname.endsWith('.github.io')) location.replace('https://piporadio.vercel.app/');
+// Antes de pintar, para que no parpadee en claro
+if (localStorage.getItem('pr_theme') === 'dark') document.documentElement.dataset.theme = 'dark';
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
@@ -30,6 +32,7 @@ if (location.hostname.endsWith('.github.io')) location.replace('https://piporadi
   --na: #955800; --nb: #955800; --nc: #0b6b7d; --nd: #08734f; --ne: #a14f00; --nf: #b31a5a; --red: #b42020;
   --txt: #161a22; --txt1: #161a22; --txt2: #4a5160; --txt3: #5c6473;
   --grad: var(--accent);
+  --tint: rgba(22,26,34,.06); --blue: #1d4fc4; --on-accent: #161a22; --hover-soft: #ffe7b0;
   --glow: none; --glow-gold: none;
   --shadow: 0 1px 2px rgba(22,26,34,.05);
   --shadow-lg: 0 12px 32px rgba(22,26,34,.14);
@@ -102,7 +105,7 @@ button,input,select,textarea{font-family:inherit}
 /* Buttons */
 .btn{padding:8px 14px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--bg1);color:var(--txt);font-weight:500;font-family:var(--fb);font-size:13.5px;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn:hover{border-color:var(--txt3);background:var(--bg3)}
-.btn-pri{padding:10px 18px;border-radius:var(--rs);border:none;background:var(--grad);color:var(--txt);font-family:var(--fb);font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px;letter-spacing:-.2px;box-shadow:var(--glow);position:relative;overflow:hidden}
+.btn-pri{padding:10px 18px;border-radius:var(--rs);border:none;background:var(--grad);color:var(--on-accent);font-family:var(--fb);font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px;letter-spacing:-.2px;box-shadow:var(--glow);position:relative;overflow:hidden}
 .btn-pri::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:background .2s}
 .btn-pri:hover{background:var(--accent-h)}
 .btn-pri:active{transform:scale(.98)}
@@ -372,13 +375,13 @@ button,input,select,textarea{font-family:inherit}
 .dna-val{font-family:var(--fm);font-size:12px;color:var(--gold2);font-weight:600}
 .dna-bar-wrap{margin-top:5px}
 .dna-bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--txt3);margin-bottom:2px}
-.dna-bar-track{height:4px;background:rgba(22,26,34,.06);border-radius:99px;overflow:hidden}
+.dna-bar-track{height:4px;background:var(--tint);border-radius:99px;overflow:hidden}
 .dna-bar-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .6s ease}
 .dna-rhythm{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
 .dna-beat{width:12px;height:12px;border-radius:3px;border:1px solid rgba(232,150,0,.2);transition:background .1s}
 .dna-beat.on{background:var(--gold);box-shadow:0 0 6px rgba(232,150,0,.5)}
 .dna-apply-btn{width:100%;padding:9px;border-radius:var(--rs);border:1px solid var(--accent);background:var(--accent-soft);color:var(--gold2);font-family:var(--fb);font-size:13.5px;font-weight:600;cursor:pointer;transition:all .2s;margin-top:8px}
-.dna-apply-btn:hover{background:#ffe7b0;box-shadow:var(--glow-gold)}
+.dna-apply-btn:hover{background:var(--hover-soft);box-shadow:var(--glow-gold)}
 
 /* ── Voice Seed / Vocal Mapping ── */
 .vseed-panel{background:var(--bg2);border:1px solid rgba(232,150,0,.18);border-radius:14px;padding:16px;margin-top:14px}
@@ -388,7 +391,7 @@ button,input,select,textarea{font-family:inherit}
 .vseed-card{background:var(--bg3);border:1px solid rgba(232,150,0,.12);border-radius:var(--rs);padding:10px 12px;text-align:center}
 .vseed-val{font-family:var(--fm);font-size:18px;font-weight:700;color:var(--txt);line-height:1}
 .vseed-lbl{font-size:11px;color:var(--txt3);margin-top:3px}
-.vseed-bar{height:3px;background:rgba(22,26,34,.06);border-radius:99px;overflow:hidden;margin-top:6px}
+.vseed-bar{height:3px;background:var(--tint);border-radius:99px;overflow:hidden;margin-top:6px}
 .vseed-bar-fill{height:100%;border-radius:99px}
 
 /* Pitch Shifter dynamic */
@@ -431,7 +434,7 @@ button,input,select,textarea{font-family:inherit}
 .fusion-chip{padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
 .fusion-chip.voice{background:rgba(236,72,153,.15);border:1px solid rgba(236,72,153,.3);color:var(--nf)}
 .fusion-chip.style{background:rgba(232,150,0,.15);border:1px solid rgba(232,150,0,.3);color:var(--gold2)}
-.fusion-chip.off{background:rgba(22,26,34,.04);border:1px solid var(--border);color:var(--txt3)}
+.fusion-chip.off{background:var(--tint);border:1px solid var(--border);color:var(--txt3)}
 .fusion-plus{color:var(--txt3);font-size:13.5px}
 
 /* Lyrics mode */
@@ -459,7 +462,7 @@ button,input,select,textarea{font-family:inherit}
 .api-status-icon{font-size:22px;margin-bottom:5px}
 .api-status-name{font-size:12.5px;font-weight:700;color:var(--txt2);margin-bottom:5px}
 .api-status-badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;display:inline-block}
-.api-status-badge.off{background:rgba(22,26,34,.06);color:var(--txt3)}
+.api-status-badge.off{background:var(--tint);color:var(--txt3)}
 .api-status-badge.on{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--nd)}
 .api-status-badge.error{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:var(--red)}
 .api-tier-badge{margin-left:auto;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(232,150,0,.15);color:var(--gold);border:1px solid rgba(232,150,0,.25);}
@@ -510,7 +513,7 @@ button,input,select,textarea{font-family:inherit}
 
 /* ── Auto-Mix Engine ── */
 .automix-btn{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--rs);padding:11px 16px;color:var(--gold2);font-family:var(--fd);font-size:14.5px;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;width:100%;justify-content:center;margin-bottom:10px}
-.automix-btn:hover{background:#ffe7b0;box-shadow:var(--glow-gold)}
+.automix-btn:hover{background:var(--hover-soft);box-shadow:var(--glow-gold)}
 .automix-log{display:none;font-family:var(--fm);font-size:12px;color:var(--nc);line-height:2;max-height:80px;overflow-y:auto;background:var(--bg0);border-radius:var(--rs);padding:8px;margin-top:8px}
 .automix-log.on{display:block}
 .automix-step{display:flex;align-items:center;gap:6px;padding:1px 0}
@@ -531,7 +534,7 @@ button,input,select,textarea{font-family:inherit}
 .arch-ep{background:var(--bg3);border:1px solid rgba(6,182,212,.12);border-radius:var(--rs);padding:10px}
 .arch-ep-method{font-family:var(--fm);font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;margin-bottom:5px;display:inline-block}
 .arch-ep-method.post{background:rgba(16,185,129,.15);color:var(--nd)}
-.arch-ep-method.get{background:rgba(37,99,235,.15);color:#1d4fc4}
+.arch-ep-method.get{background:rgba(37,99,235,.15);color:var(--blue)}
 .arch-ep-path{font-family:var(--fm);font-size:12.5px;color:var(--txt);margin-bottom:3px}
 .arch-ep-desc{font-size:12px;color:var(--txt3)}
 .arch-status{display:flex;align-items:center;gap:5px;font-size:12px;padding:5px 8px;border-radius:var(--rs);margin-top:4px}
@@ -564,7 +567,7 @@ button,input,select,textarea{font-family:inherit}
 
 /* ── Ajustes de la interfaz clara ── */
 .hero .btn{background:transparent;border-color:rgba(22,26,34,.45)}
-.hero .btn:hover{background:rgba(22,26,34,.07)}
+.hero .btn:hover{background:var(--tint)}
 .hero .btn-pri{background:var(--txt);color:#fff}
 .hero .btn-pri:hover{background:#2b313d}
 .hero .dot{background:var(--txt)}
@@ -604,6 +607,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 @media(max-width:480px){.pt-art{display:none}.vseed-grid{grid-template-columns:1fr 1fr!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<link rel="stylesheet" href="studio.css">
 </head>
 <body>
 
@@ -616,19 +620,22 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
       <span class="logo-name">PipoRadio</span>
       <span class="logo-sub">PRO</span>
     </div>
+    <button class="st-ic side-tog" onclick="toggleSidebar()" title="Plegar el menú" aria-label="Plegar el menú"><i class="fas fa-table-columns"></i></button>
   </div>
 
-  <div class="nav-item active" onclick="nav('home')"><i class="fas fa-home"></i> Inicio</div>
+  <div class="nav-item active" onclick="nav('home')"><i class="fas fa-home"></i> <span>Inicio</span></div>
 
   <div class="nav-sec">Crear</div>
-  <div class="nav-item" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> Generar</div>
-  <div class="nav-item" onclick="nav('voiceseed')"><i class="fas fa-dna"></i> Voice Seed</div>
-  <div class="nav-item" onclick="nav('mixer')"><i class="fas fa-sliders"></i> Mixer Pro</div>
-  <div class="nav-item" onclick="nav('master')"><i class="fas fa-compact-disc"></i> Masterizar</div>
-  <div class="nav-item" onclick="nav('library')"><i class="fas fa-music"></i> Librería</div>
+  <div class="nav-item" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> <span>Generar</span></div>
+  <div class="nav-item" onclick="nav('voiceseed')"><i class="fas fa-dna"></i> <span>Voice Seed</span></div>
+  <div class="nav-item" onclick="nav('mixer')"><i class="fas fa-sliders"></i> <span>Mixer Pro</span></div>
+  <div class="nav-item" onclick="nav('master')"><i class="fas fa-compact-disc"></i> <span>Masterizar</span></div>
+  <div class="nav-item" onclick="nav('library')"><i class="fas fa-music"></i> <span>Librería</span></div>
 
   <div class="nav-sec">Cuenta</div>
-  <div class="nav-item" onclick="nav('settings')"><i class="fas fa-gear"></i> Ajustes & API</div>
+  <div class="nav-item" onclick="nav('settings')"><i class="fas fa-gear"></i> <span>Ajustes & API</span></div>
+
+  <button class="nav-item theme-btn" onclick="toggleTheme()"><i class="fas fa-circle-half-stroke"></i> <span id="themeLbl">Fondo oscuro</span></button>
 
   <div class="nav-sec" style="margin-top:10px">Mis canciones</div>
   <div id="sidebarLib" style="flex:1;overflow-y:auto;scrollbar-width:none;padding-bottom:6px">
@@ -636,9 +643,9 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   </div>
 
   <div class="credits">
-    <div class="credits-lbl">Créditos diarios</div>
-    <div class="credits-bar"><div class="credits-fill"></div></div>
-    <div class="credits-n">36 / 50 disponibles</div>
+    <div class="credits-lbl">Créditos de Suno</div>
+    <div class="credits-bar"><div class="credits-fill" id="creditsFill" style="width:0"></div></div>
+    <div class="credits-n" id="creditsN">Sin conectar</div>
   </div>
 </aside>
 
@@ -663,25 +670,103 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   <div class="grid" id="homeGrid"><div class="empty"><i class="fas fa-music"></i><p>Genera tu primera canción</p></div></div>
 </div>
 
-<!-- GENERATE -->
-<div class="page" id="page-generate">
-  <div class="sec-hdr">
-    <div><div class="sec-title">Generar Canción</div><div class="sec-sub">Síntesis de calidad de estudio con orquestación completa</div></div>
+<!-- GENERATE: crear a la izquierda, canciones a la derecha -->
+<div class="page studio" id="page-generate" data-view="create">
+  <div class="st-switch">
+    <button class="on" data-v="create" onclick="studioView('create')"><i class="fas fa-wand-magic-sparkles"></i> Crear</button>
+    <button data-v="songs" onclick="studioView('songs')"><i class="fas fa-music"></i> Canciones</button>
   </div>
 
-  <div class="tabs">
-    <button class="tab on" onclick="switchTab('t','compose')">✦ Componer</button>
-    <button class="tab" onclick="switchTab('t','instrumental')">🎸 Instrumental</button>
-    <button class="tab" onclick="switchTab('t','custom')">⚙ Custom</button>
+  <section class="st-panel st-create" id="stCreate" data-mode="advanced" aria-label="Crear canción">
+  <div class="st-tabs">
+    <button class="tab on" onclick="switchTab('t','compose')">Componer</button>
+    <button class="tab" onclick="switchTab('t','instrumental')">Instrumental</button>
+    <button class="tab" onclick="switchTab('t','custom')">Custom</button>
+  </div>
+  <div class="st-bar">
+    <div class="seg" id="stMode"><button data-v="simple" onclick="setCreateMode('simple')">Simple</button><button data-v="advanced" class="on" onclick="setCreateMode('advanced')">Avanzado</button></div>
+    <button class="st-chip" id="stCredits" onclick="nav('settings')" title="Créditos de Suno"><i class="fas fa-music"></i> <span class="suno-credits">—</span></button>
+    <select class="st-chip" id="stModel" onchange="pickModel(this.value)" aria-label="Motor de generación">
+      <option value="local">Síntesis local</option>
+      <option value="chirp-v6-1">Suno V6.1</option>
+      <option value="chirp-v6-1-wild">Suno V6.1 Wild</option>
+      <option value="chirp-v6">Suno V6</option>
+      <option value="chirp-v6-mini">Suno V6 Mini</option>
+    </select>
   </div>
 
+  <div class="st-scroll">
   <div id="t-compose" class="tabp on">
+      <!-- Lyrics -->
+      <div class="card adv">
+        <div class="card-title" style="margin-bottom:10px"><i class="fas fa-align-left" style="color:var(--nf)"></i> Letra <span style="margin-left:auto;font-size:11px;color:var(--txt3);font-weight:400;text-transform:none;">Opcional</span></div>
+        <div class="lmode">
+          <button class="lmbtn on" id="lm-manual" onclick="setLM('manual')">✍️ Manual</button>
+          <button class="lmbtn" id="lm-ai" onclick="setLM('ai')">✨ IA</button>
+          <button class="lmbtn" id="lm-none" onclick="setLM('none')">🎸 Sin letra</button>
+        </div>
+        <div id="ly-panel">
+          <div class="lyrics-bar">
+            <button class="lytag" onclick="insTag('[Intro]')">[Intro]</button>
+            <button class="lytag" onclick="insTag('[Verso]')">[Verso]</button>
+            <button class="lytag" onclick="insTag('[Pre-coro]')">[Pre-coro]</button>
+            <button class="lytag" onclick="insTag('[Coro]')">[Coro]</button>
+            <button class="lytag" onclick="insTag('[Puente]')">[Puente]</button>
+            <button class="lytag" onclick="insTag('[Outro]')">[Outro]</button>
+            <button class="lytag" onclick="insTag('[Solo]')">[Solo]</button>
+            <button class="lytag" style="margin-left:auto" onclick="loadLyricsTpl()" title="Plantilla">📄</button>
+            <button class="lytag btn-danger" onclick="clearLyrics()" title="Limpiar">🗑</button>
+          </div>
+          <textarea class="lyrics-ta" id="songLyrics" oninput="lyCount(this)"
+            placeholder="[Verso 1]&#10;Escribe o genera la letra aquí...&#10;&#10;[Coro]&#10;..."></textarea>
+          <div class="lyrics-footer">
+            <span class="lycount" id="lyCount">0 / 5000</span>
+            <button class="lyai-btn" id="lyAiBtn" onclick="genLyrics()"><i class="fas fa-wand-magic-sparkles"></i> Generar con IA</button>
+          </div>
+          <div class="lynotice" id="lyNotice" role="alert">
+            <span id="lyNoticeTxt"></span>
+            <button class="btn" id="lyNoticeBtn" onclick="openAnthropicSettings()"><i class="fas fa-key"></i> Ir a Ajustes</button>
+          </div>
+          <div class="lypreview" id="lyPreview"></div>
+          <div class="lypreview-actions" id="lyActions">
+            <button class="btn btn-green" onclick="acceptLyrics()"><i class="fas fa-check"></i> Usar esta letra</button>
+            <button class="btn" onclick="genLyrics()"><i class="fas fa-rotate"></i> Regenerar</button>
+            <button class="btn" onclick="dismissLyrics()"><i class="fas fa-xmark"></i></button>
+          </div>
+        </div>
+        <div id="ly-none" style="display:none;padding:12px;text-align:center;color:var(--txt3);font-size:13.5px">
+          <i class="fas fa-guitar" style="font-size:20px;margin-bottom:6px;display:block;color:var(--nb)"></i>Modo instrumental — sin voz cantada
+        </div>
+      </div>
 
+      <!-- Prompt -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-pen-nib"></i> Descripción de la canción
+          <button class="st-ic" id="stImprove" style="margin-left:auto" onclick="improvePrompt()" title="Mejorar con IA" aria-label="Mejorar la descripción con IA"><i class="fas fa-wand-magic-sparkles"></i></button>
+        </div>
+        <textarea class="inp textarea" id="songPrompt" placeholder="Describe tu canción con el mayor detalle posible: género, instrumentos, mood, tempo, historia...
+
+Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groovy y batería dinámica. Voz masculina emotiva. Letra sobre el reencuentro después de años de distancia. Tempo moderado, 95 BPM, en Do menor.'"></textarea>
+        <div class="tags" id="promptTags">
+          <span class="tag" onclick="addTag(this,'pop melódico')">pop melódico</span>
+          <span class="tag" onclick="addTag(this,'rock alternativo')">rock alternativo</span>
+          <span class="tag" onclick="addTag(this,'electrónica')">electrónica</span>
+          <span class="tag" onclick="addTag(this,'lo-fi hip hop')">lo-fi hip hop</span>
+          <span class="tag" onclick="addTag(this,'jazz suave')">jazz suave</span>
+          <span class="tag" onclick="addTag(this,'synthwave')">synthwave</span>
+          <span class="tag" onclick="addTag(this,'trap latino')">trap latino</span>
+          <span class="tag" onclick="addTag(this,'balada')">balada</span>
+          <span class="tag" onclick="addTag(this,'indie folk')">indie folk</span>
+        </div>
+      </div>
+
+
+  <div class="opt simple-only"><div class="opt-l"><i class="fas fa-guitar"></i> Instrumental, sin voz</div>
+    <div class="seg" id="stInstr"><button data-v="" class="on" onclick="setLM('manual')">No</button><button data-v="1" onclick="setLM('none')">Sí</button></div></div>
+  <details class="st-det " open>
+    <summary><i class="fas fa-star"></i> <span>Plantillas de artista</span><small>14 estilos</small></summary>
   <!-- ══ ARTIST TEMPLATES ══ -->
   <div class="card" style="margin-bottom:14px;border-color:rgba(232,150,0,.2)">
-    <div class="card-title"><i class="fas fa-star" style="color:var(--gold)"></i> Plantillas de Artista
-      <span style="margin-left:auto;font-size:11px;color:var(--txt3);font-weight:400;text-transform:none;">Elige un estilo de referencia</span>
-    </div>
     <div class="tpl-grid" id="tplGrid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">
       <div class="tpl-card" data-tpl="alejandro" onclick="applyTemplate('alejandro',this)">
         <span class="tpl-emoji">🎩</span><div class="tpl-name">Alejandro F.</div><div class="tpl-sub">Ranchera · Mariachi</div>
@@ -737,82 +822,13 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
       </div>
       <div class="tpl-card" data-tpl="lofi" onclick="applyTemplate('lofi',this)">
         <span class="tpl-emoji">☕</span><div class="tpl-name">Lo-Fi Beats</div><div class="tpl-sub">Chill · Vinyl · Jazz</div>
-        <span class="tpl-badge" style="background:rgba(37,99,235,.12);color:#1d4fc4">LFI</span>
+        <span class="tpl-badge" style="background:rgba(37,99,235,.12);color:var(--blue)">LFI</span>
       </div>
     </div>
     <div id="tplActiveInfo" style="display:none;background:var(--bg3);border:1px solid rgba(232,150,0,.2);border-radius:var(--rs);padding:10px;font-size:13px;color:var(--txt2);line-height:1.7"></div>
   </div>
 
-  <!-- ══ AUTO-PROMPT BUILDER ══ -->
-  <div class="apb-panel">
-    <div class="apb-title">
-      <span><i class="fas fa-robot"></i> Constructor de Prompt Automático</span>
-      <button class="btn" style="padding:4px 9px;font-size:12px" onclick="clearAPB()"><i class="fas fa-rotate"></i> Limpiar</button>
-    </div>
-    <div class="apb-grid">
-      <div>
-        <div class="apb-lbl">🎭 Mood / Emoción</div>
-        <select class="apb-sel" id="apbMood" onchange="buildAutoPrompt()">
-          <option value="">Seleccionar...</option>
-          <option value="romántico y apasionado">💕 Romántico / Apasionado</option>
-          <option value="alegre y festivo">🎉 Alegre / Festivo</option>
-          <option value="melancólico y nostálgico">🌧️ Melancólico / Nostálgico</option>
-          <option value="energético y poderoso">⚡ Energético / Poderoso</option>
-          <option value="tranquilo y relajante">🌿 Tranquilo / Relajante</option>
-          <option value="dramático e intenso">🎭 Dramático / Intenso</option>
-          <option value="misterioso y oscuro">🌑 Misterioso / Oscuro</option>
-          <option value="esperanzador y positivo">☀️ Esperanzador / Positivo</option>
-        </select>
-      </div>
-      <div>
-        <div class="apb-lbl">🎸 Tempo / Ritmo</div>
-        <select class="apb-sel" id="apbTempo" onchange="buildAutoPrompt()">
-          <option value="">Seleccionar...</option>
-          <option value="lento a 70 BPM, balada íntima">🐢 Balada (70 BPM)</option>
-          <option value="moderado a 90 BPM, fluido">🚶 Moderado (90 BPM)</option>
-          <option value="dinámico a 110 BPM, groove">🏃 Groove (110 BPM)</option>
-          <option value="rápido a 130 BPM, bailable">💃 Bailable (130 BPM)</option>
-          <option value="muy rápido a 150 BPM, intenso">⚡ Intenso (150 BPM)</option>
-        </select>
-      </div>
-      <div>
-        <div class="apb-lbl">🎼 Instrumentación</div>
-        <select class="apb-sel" id="apbInstr" onchange="buildAutoPrompt()">
-          <option value="">Seleccionar...</option>
-          <option value="guitarras acústicas, bajo orgánico, batería suave">🎸 Acústico</option>
-          <option value="piano eléctrico, Rhodes, bajo sintetizado, batería electrónica">🎹 Neo-Soul</option>
-          <option value="acordeón, bajo sexto, tambora, güiro">🪗 Folklórico</option>
-          <option value="cuerdas orquestales, piano de cola, oboe, flauta">🎻 Orquestal</option>
-          <option value="sintetizadores vintage, drum machine, bass synth, arpegios">🌊 Synthwave</option>
-          <option value="guitarra eléctrica con overdrive, bajo distorsionado, batería potente">⚡ Rock</option>
-          <option value="trompeta mariachi, violines, vihuela, guitarrón">🎺 Mariachi</option>
-          <option value="vinyl samples, lo-fi drums, jazz piano, bajo cálido">☕ Lo-Fi</option>
-        </select>
-      </div>
-      <div>
-        <div class="apb-lbl">🎤 Estilo Vocal</div>
-        <select class="apb-sel" id="apbVocal" onchange="buildAutoPrompt()">
-          <option value="">Seleccionar...</option>
-          <option value="voz masculina grave y cálida, emotiva">👨 Tenor Masculino</option>
-          <option value="voz masculina barítono con vibrato profundo">👨 Barítono</option>
-          <option value="voz femenina soprano cristalina y límpida">👩 Soprano</option>
-          <option value="voz femenina mezzo-soprano sensual">👩 Mezzo</option>
-          <option value="armonías vocales a tres voces, coros ricos">🎤 Coros</option>
-          <option value="voz raspy y expresiva con grit soul">🎙️ Soul</option>
-        </select>
-      </div>
-    </div>
-    <div style="margin-top:8px">
-      <div class="apb-lbl">📖 Tema de la Letra</div>
-      <input class="apb-sel" id="apbTheme" type="text" placeholder="Ej: el amor que se fue, la nostalgia del pueblo, una nueva oportunidad..." oninput="buildAutoPrompt()" style="padding:8px 11px">
-    </div>
-    <div class="apb-generated" id="apbGenerated"></div>
-    <div class="apb-actions" id="apbActions" style="display:none">
-      <button class="btn-pri" style="padding:7px 14px;font-size:13.5px" onclick="useAutoPrompt()"><i class="fas fa-arrow-down"></i> Usar este prompt</button>
-      <button class="btn" style="font-size:12.5px" onclick="buildAutoPromptAI()"><i class="fas fa-wand-magic-sparkles"></i> Mejorar con IA</button>
-    </div>
-  </div>
-
+  </details>
   <!-- ══ VOICE MATCHING PANEL ══ -->
   <div class="vmatch-panel" id="voiceMatchPanel">
     <div class="vmatch-title"><i class="fas fa-dna"></i> Voice Match — Tu voz detectada</div>
@@ -825,73 +841,10 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
     <button class="btn btn-pink" style="width:100%;margin-top:8px;justify-content:center;font-size:13.5px" onclick="injectVoiceToPrompt()"><i class="fas fa-microphone"></i> Incorporar mi voz al prompt</button>
   </div>
 
-  <div class="gen-grid">
-    <!-- LEFT -->
-    <div>
-      <!-- Prompt -->
-      <div class="card" style="margin-bottom:14px">
-        <div class="card-title"><i class="fas fa-pen-nib"></i> Descripción de la Canción</div>
-        <textarea class="inp textarea" id="songPrompt" placeholder="Describe tu canción con el mayor detalle posible: género, instrumentos, mood, tempo, historia...
-
-Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groovy y batería dinámica. Voz masculina emotiva. Letra sobre el reencuentro después de años de distancia. Tempo moderado, 95 BPM, en Do menor.'"></textarea>
-        <div class="tags" id="promptTags">
-          <span class="tag" onclick="addTag(this,'pop melódico')">pop melódico</span>
-          <span class="tag" onclick="addTag(this,'rock alternativo')">rock alternativo</span>
-          <span class="tag" onclick="addTag(this,'electrónica')">electrónica</span>
-          <span class="tag" onclick="addTag(this,'lo-fi hip hop')">lo-fi hip hop</span>
-          <span class="tag" onclick="addTag(this,'jazz suave')">jazz suave</span>
-          <span class="tag" onclick="addTag(this,'synthwave')">synthwave</span>
-          <span class="tag" onclick="addTag(this,'trap latino')">trap latino</span>
-          <span class="tag" onclick="addTag(this,'balada')">balada</span>
-          <span class="tag" onclick="addTag(this,'indie folk')">indie folk</span>
-        </div>
-      </div>
-
-      <!-- Lyrics -->
-      <div class="card" style="margin-bottom:14px">
-        <div class="card-title" style="margin-bottom:10px"><i class="fas fa-align-left" style="color:var(--nf)"></i> Letra <span style="margin-left:auto;font-size:11px;color:var(--txt3);font-weight:400;text-transform:none;">Opcional</span></div>
-        <div class="lmode">
-          <button class="lmbtn on" id="lm-manual" onclick="setLM('manual')">✍️ Manual</button>
-          <button class="lmbtn" id="lm-ai" onclick="setLM('ai')">✨ IA</button>
-          <button class="lmbtn" id="lm-none" onclick="setLM('none')">🎸 Sin letra</button>
-        </div>
-        <div id="ly-panel">
-          <div class="lyrics-bar">
-            <button class="lytag" onclick="insTag('[Intro]')">[Intro]</button>
-            <button class="lytag" onclick="insTag('[Verso]')">[Verso]</button>
-            <button class="lytag" onclick="insTag('[Pre-coro]')">[Pre-coro]</button>
-            <button class="lytag" onclick="insTag('[Coro]')">[Coro]</button>
-            <button class="lytag" onclick="insTag('[Puente]')">[Puente]</button>
-            <button class="lytag" onclick="insTag('[Outro]')">[Outro]</button>
-            <button class="lytag" onclick="insTag('[Solo]')">[Solo]</button>
-            <button class="lytag" style="margin-left:auto" onclick="loadLyricsTpl()" title="Plantilla">📄</button>
-            <button class="lytag btn-danger" onclick="clearLyrics()" title="Limpiar">🗑</button>
-          </div>
-          <textarea class="lyrics-ta" id="songLyrics" oninput="lyCount(this)"
-            placeholder="[Verso 1]&#10;Escribe o genera la letra aquí...&#10;&#10;[Coro]&#10;..."></textarea>
-          <div class="lyrics-footer">
-            <span class="lycount" id="lyCount">0 / 3000</span>
-            <button class="lyai-btn" id="lyAiBtn" onclick="genLyrics()"><i class="fas fa-wand-magic-sparkles"></i> Generar con IA</button>
-          </div>
-          <div class="lynotice" id="lyNotice" role="alert">
-            <span id="lyNoticeTxt"></span>
-            <button class="btn" id="lyNoticeBtn" onclick="openAnthropicSettings()"><i class="fas fa-key"></i> Ir a Ajustes</button>
-          </div>
-          <div class="lypreview" id="lyPreview"></div>
-          <div class="lypreview-actions" id="lyActions">
-            <button class="btn btn-green" onclick="acceptLyrics()"><i class="fas fa-check"></i> Usar esta letra</button>
-            <button class="btn" onclick="genLyrics()"><i class="fas fa-rotate"></i> Regenerar</button>
-            <button class="btn" onclick="dismissLyrics()"><i class="fas fa-xmark"></i></button>
-          </div>
-        </div>
-        <div id="ly-none" style="display:none;padding:12px;text-align:center;color:var(--txt3);font-size:13.5px">
-          <i class="fas fa-guitar" style="font-size:20px;margin-bottom:6px;display:block;color:var(--nb)"></i>Modo instrumental — sin voz cantada
-        </div>
-      </div>
-
+  <details class="st-det adv">
+    <summary><i class="fas fa-microphone"></i> <span>Grabar mi voz</span><small>Stem vocal</small></summary>
       <!-- Voice recorder -->
       <div class="card" style="margin-bottom:14px">
-        <div class="card-title"><i class="fas fa-microphone"></i> Grabar mi Voz (Stem vocal)</div>
         <div class="recbox">
           <div class="recctrl">
             <button class="recbtn" id="recBtn" onclick="toggleRec()"><i class="fas fa-microphone" id="recIcon"></i></button>
@@ -968,13 +921,11 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         </div>
       </div>
 
-    </div><!-- /left -->
-
-    <!-- RIGHT -->
-    <div>
+  </details>
+  <details class="st-det adv">
+    <summary><i class="fas fa-fingerprint"></i> <span>Referencia de estilo</span><small>Molde sonoro</small></summary>
       <!-- Style ref -->
       <div class="card-gold" style="margin-bottom:14px">
-        <div class="card-title"><i class="fas fa-fingerprint" style="color:var(--gold)"></i> Style Reference — Molde Sonoro</div>
 
         <!-- Fusion bar showing active modules -->
         <div class="fusion-bar" id="fusionBar">
@@ -1073,21 +1024,98 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         </div>
       </div>
 
-      <!-- Song params -->
-      <div class="card" style="margin-bottom:14px">
-        <div class="card-title"><i class="fas fa-sliders"></i> Parámetros</div>
-        <div class="ig"><div class="lbl">Nombre de la canción</div><input class="inp" id="songName" placeholder="Mi canción..."></div>
-        <div class="two-col" style="margin-bottom:11px">
-          <div class="ig"><div class="lbl">Duración</div>
-            <select class="inp" id="songDur">
-              <option value="30">⚡ ~30 seg (rápido)</option>
-              <option value="45" selected>🎵 ~45 seg</option>
-              <option value="60">🎶 ~60 seg</option>
-              <option value="90">🎼 ~90 seg</option>
-            </select>
-          </div>
-          <div class="ig"><div class="lbl">Orquestación</div>
+  </details>
+  <details class="st-det adv">
+    <summary><i class="fas fa-robot"></i> <span>Constructor de prompt</span><small>Paso a paso</small></summary>
+  <!-- ══ AUTO-PROMPT BUILDER ══ -->
+  <div class="apb-panel">
+    <div class="apb-title">
+      <span><i class="fas fa-robot"></i> Constructor de Prompt Automático</span>
+      <button class="btn" style="padding:4px 9px;font-size:12px" onclick="clearAPB()"><i class="fas fa-rotate"></i> Limpiar</button>
+    </div>
+    <div class="apb-grid">
+      <div>
+        <div class="apb-lbl">🎭 Mood / Emoción</div>
+        <select class="apb-sel" id="apbMood" onchange="buildAutoPrompt()">
+          <option value="">Seleccionar...</option>
+          <option value="romántico y apasionado">💕 Romántico / Apasionado</option>
+          <option value="alegre y festivo">🎉 Alegre / Festivo</option>
+          <option value="melancólico y nostálgico">🌧️ Melancólico / Nostálgico</option>
+          <option value="energético y poderoso">⚡ Energético / Poderoso</option>
+          <option value="tranquilo y relajante">🌿 Tranquilo / Relajante</option>
+          <option value="dramático e intenso">🎭 Dramático / Intenso</option>
+          <option value="misterioso y oscuro">🌑 Misterioso / Oscuro</option>
+          <option value="esperanzador y positivo">☀️ Esperanzador / Positivo</option>
+        </select>
+      </div>
+      <div>
+        <div class="apb-lbl">🎸 Tempo / Ritmo</div>
+        <select class="apb-sel" id="apbTempo" onchange="buildAutoPrompt()">
+          <option value="">Seleccionar...</option>
+          <option value="lento a 70 BPM, balada íntima">🐢 Balada (70 BPM)</option>
+          <option value="moderado a 90 BPM, fluido">🚶 Moderado (90 BPM)</option>
+          <option value="dinámico a 110 BPM, groove">🏃 Groove (110 BPM)</option>
+          <option value="rápido a 130 BPM, bailable">💃 Bailable (130 BPM)</option>
+          <option value="muy rápido a 150 BPM, intenso">⚡ Intenso (150 BPM)</option>
+        </select>
+      </div>
+      <div>
+        <div class="apb-lbl">🎼 Instrumentación</div>
+        <select class="apb-sel" id="apbInstr" onchange="buildAutoPrompt()">
+          <option value="">Seleccionar...</option>
+          <option value="guitarras acústicas, bajo orgánico, batería suave">🎸 Acústico</option>
+          <option value="piano eléctrico, Rhodes, bajo sintetizado, batería electrónica">🎹 Neo-Soul</option>
+          <option value="acordeón, bajo sexto, tambora, güiro">🪗 Folklórico</option>
+          <option value="cuerdas orquestales, piano de cola, oboe, flauta">🎻 Orquestal</option>
+          <option value="sintetizadores vintage, drum machine, bass synth, arpegios">🌊 Synthwave</option>
+          <option value="guitarra eléctrica con overdrive, bajo distorsionado, batería potente">⚡ Rock</option>
+          <option value="trompeta mariachi, violines, vihuela, guitarrón">🎺 Mariachi</option>
+          <option value="vinyl samples, lo-fi drums, jazz piano, bajo cálido">☕ Lo-Fi</option>
+        </select>
+      </div>
+      <div>
+        <div class="apb-lbl">🎤 Estilo Vocal</div>
+        <select class="apb-sel" id="apbVocal" onchange="buildAutoPrompt()">
+          <option value="">Seleccionar...</option>
+          <option value="voz masculina grave y cálida, emotiva">👨 Tenor Masculino</option>
+          <option value="voz masculina barítono con vibrato profundo">👨 Barítono</option>
+          <option value="voz femenina soprano cristalina y límpida">👩 Soprano</option>
+          <option value="voz femenina mezzo-soprano sensual">👩 Mezzo</option>
+          <option value="armonías vocales a tres voces, coros ricos">🎤 Coros</option>
+          <option value="voz raspy y expresiva con grit soul">🎙️ Soul</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:8px">
+      <div class="apb-lbl">📖 Tema de la Letra</div>
+      <input class="apb-sel" id="apbTheme" type="text" placeholder="Ej: el amor que se fue, la nostalgia del pueblo, una nueva oportunidad..." oninput="buildAutoPrompt()" style="padding:8px 11px">
+    </div>
+    <div class="apb-generated" id="apbGenerated"></div>
+    <div class="apb-actions" id="apbActions" style="display:none">
+      <button class="btn-pri" style="padding:7px 14px;font-size:13.5px" onclick="useAutoPrompt()"><i class="fas fa-arrow-down"></i> Usar este prompt</button>
+      <button class="btn" style="font-size:12.5px" onclick="buildAutoPromptAI()"><i class="fas fa-wand-magic-sparkles"></i> Mejorar con IA</button>
+    </div>
+  </div>
+
+  </details>
+  <details class="st-det adv" open>
+    <summary><i class="fas fa-sliders"></i> <span>Más opciones</span><small>Duración, voz, tempo</small></summary>
+    <div class="opt-note" id="optLocalNote">Con «Síntesis local» solo cuentan la duración, la orquestación, el BPM y la tonalidad. Elige un modelo de Suno arriba para usar el resto.</div>
+    <div class="opt suno-only"><i class="fas fa-ban"></i><input class="opt-txt" id="optExclude" maxlength="200" placeholder="Excluir estilos, p. ej. rock, autotune" aria-label="Excluir estilos"></div>
+    <div class="opt suno-only"><div class="opt-l">Género de voz</div>
+      <div class="seg" id="optGender" data-v="male"><button data-v="" onclick="setSeg(this)">Auto</button><button data-v="male" class="on" onclick="setSeg(this)">Hombre</button><button data-v="female" onclick="setSeg(this)">Mujer</button></div></div>
+    <div class="opt"><div class="opt-l">Duración <button class="opt-r" onclick="resetOpt('songDur')" title="Restablecer" aria-label="Restablecer duración"><i class="fas fa-rotate-left"></i></button></div>
+      <input type="range" class="tick" id="songDur" min="10" max="90" step="5" value="45" data-def="45" data-auto="1" oninput="touchOpt(this)" aria-label="Duración"><output class="opt-v" id="songDurV">0:45</output></div>
+    <div class="opt suno-only"><div class="opt-l">Modo Máx <span class="opt-i" title="Suno dedica más proceso a la canción. Cuesta el doble de créditos.">?</span></div>
+      <div class="seg" id="optMax" data-v=""><button data-v="" class="on" onclick="setSeg(this)">No</button><button data-v="1" onclick="setSeg(this)">Sí</button></div></div>
+    <div class="opt suno-only"><div class="opt-l">Rareza <button class="opt-r" onclick="resetOpt('optWeird')" title="Restablecer" aria-label="Restablecer rareza"><i class="fas fa-rotate-left"></i></button></div>
+      <input type="range" class="tick" id="optWeird" min="0" max="100" step="5" value="50" data-def="50" data-auto="1" oninput="touchOpt(this)" aria-label="Rareza"><output class="opt-v" id="optWeirdV">Auto</output></div>
+    <div class="opt suno-only"><div class="opt-l">Influencia del estilo <button class="opt-r" onclick="resetOpt('optStyleW')" title="Restablecer" aria-label="Restablecer influencia del estilo"><i class="fas fa-rotate-left"></i></button></div>
+      <input type="range" class="tick" id="optStyleW" min="0" max="100" step="5" value="70" data-def="70" oninput="touchOpt(this)" aria-label="Influencia del estilo"><output class="opt-v" id="optStyleWV">70%</output></div>
+    <div class="opt-note" id="optLyricNote" style="display:none">Suno solo respeta la duración y el Modo Máx cuando la canción lleva letra.</div>
+    <div class="opt-sel"><label for="orchStyle">Orquestación</label>
             <select class="inp" id="orchStyle">
+              <option value="auto" selected>✨ Automática (según tu descripción)</option>
               <optgroup label="🇲🇽 Grupero / Norteño">
                 <option value="grupero">Grupero (Los Acosta / Liberación)</option>
                 <option value="norteno">Norteño / Corrido</option>
@@ -1113,13 +1141,10 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
                 <option value="lofi">Lo-Fi / Hip-Hop</option>
                 <option value="folk">Folk / Acústico</option>
               </optgroup>
-            </select>
-          </div>
-        </div>
-        <div class="two-col" style="margin-bottom:14px">
-          <div class="ig"><div class="lbl">BPM</div><input class="inp" id="bpmInput" type="number" min="60" max="200" value="120" placeholder="120"></div>
-          <div class="ig"><div class="lbl">Tonalidad</div>
-            <select class="inp" id="keyInput">
+            </select></div>
+    <div class="two-col">
+      <div class="opt-sel"><label for="bpmInput">BPM</label><input class="inp" id="bpmInput" type="number" min="60" max="200" value="120" placeholder="120"></div>
+      <div class="opt-sel"><label for="keyInput">Tonalidad</label><select class="inp" id="keyInput">
               <option>C maj</option><option>C min</option>
               <option>D maj</option><option>D min</option>
               <option>E maj</option><option>E min</option>
@@ -1128,14 +1153,60 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
               <option>A maj</option><option>A min</option>
               <option>Bb maj</option><option>Bb min</option>
               <option>F# min</option><option>B min</option>
-            </select>
-          </div>
-        </div>
-        <button class="btn-pri btn-full" id="genBtn" onclick="generateSong()">
-          <i class="fas fa-wand-magic-sparkles"></i> Generar Canción Pro
-        </button>
-      </div>
+            </select></div>
+    </div>
+  </details>
+  </div><!-- /t-compose -->
 
+  <div id="t-instrumental" class="tabp">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-guitar"></i> Modo Instrumental</div>
+      <div class="ig"><div class="lbl">Describe el instrumental</div><textarea class="inp textarea" id="insDesc" placeholder="Ej: Pieza cinematográfica épica, orquesta completa con cuerdas dramáticas, metales y percusión masiva..."></textarea></div>
+      <div class="two-col">
+        <div class="ig"><div class="lbl">Estilo</div><select class="inp" id="insStyle"><option value="cinematic">Orquestal</option><option value="jazz">Jazz fusión</option><option value="electronic">Ambient</option><option value="rock">Post-rock</option></select></div>
+        <div class="ig"><div class="lbl">BPM</div><input class="inp" id="insBpm" type="number" min="60" max="200" value="90"></div>
+      </div>
+    </div>
+    <div class="opt-note">La tonalidad y la duración se toman de «Más opciones», en Componer.</div>
+  </div>
+
+  <div id="t-custom" class="tabp">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-code"></i> Modo Custom</div>
+      <div class="ig"><div class="lbl">Estilo vocal</div><input class="inp" id="cusVocal" placeholder="ej: tenor dramático, soprano ligero, rapper urbano..."></div>
+      <div class="ig"><div class="lbl">Estilo musical (tags de texto libre)</div><input class="inp" id="cusTags" placeholder="pop melódico, guitarra acústica, cuarteto de cuerdas, 80s synth..."></div>
+      <div class="ig"><div class="lbl">Inspiración / Referencia de artista</div><input class="inp" id="cusRef" placeholder="ej: en el estilo de Radiohead, influencias de Caetano Veloso..."></div>
+    </div>
+    <div class="opt-note">También usa la letra y «Más opciones» de Componer.</div>
+  </div>
+
+  <div class="st-save">
+    <div class="opt"><i class="fas fa-music"></i><input class="opt-txt" id="songName" maxlength="80" placeholder="Título de la canción (opcional)" aria-label="Título de la canción"></div>
+    <div class="opt"><i class="fas fa-folder"></i><label class="opt-l" for="songWs">Guardar en</label><select class="st-chip" id="songWs"></select></div>
+  </div>
+  </div><!-- /st-scroll -->
+
+  <div class="st-foot">
+    <button class="st-ic big" onclick="clearCreate()" title="Vaciar el formulario" aria-label="Vaciar el formulario"><i class="fas fa-trash"></i></button>
+    <button class="btn-pri" id="genBtn" onclick="generateSong()"><i class="fas fa-wand-magic-sparkles"></i> Crear</button>
+  </div>
+  </section>
+
+  <section class="st-panel st-songs" aria-label="Canciones">
+    <div class="st-head">
+      <select class="st-ws" id="wsView" onchange="setWs(this.value)" aria-label="Espacio de trabajo"></select>
+      <button class="st-ic" id="wsDel" onclick="deleteWs()" title="Borrar este espacio" aria-label="Borrar este espacio"><i class="fas fa-folder-minus"></i></button>
+      <button class="st-link" onclick="newWs()"><i class="fas fa-plus"></i> Nuevo espacio</button>
+      <span class="st-sp"></span>
+      <label class="st-chip st-up" title="Añadir un audio tuyo a la lista"><i class="fas fa-plus"></i> Subir audio<input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" multiple onchange="uploadAudio(this)"></label>
+      <button class="st-ic" id="stTrash" onclick="toggleTrash()" title="Papelera" aria-label="Papelera" aria-pressed="false"><i class="fas fa-trash"></i></button>
+    </div>
+    <div class="st-tools">
+      <label class="st-search"><i class="fas fa-magnifying-glass"></i><input id="stQ" type="search" placeholder="Buscar" oninput="renderStudio()" aria-label="Buscar canciones"></label>
+      <select class="st-chip" id="stSort" onchange="renderStudio()" aria-label="Ordenar"><option value="new">Más recientes</option><option value="old">Más antiguas</option><option value="name">Por nombre</option></select>
+      <select class="st-chip" id="stFilter" onchange="renderStudio()" aria-label="Filtrar"><option value="">Todas</option><option value="like">Me gustan</option><option value="suno">Hechas con Suno</option><option value="lyrics">Con letra</option><option value="upload">Subidas</option></select>
+      <div class="seg" id="stLayout"><button data-v="list" onclick="setLayout('list')" title="Lista" aria-label="Ver en lista"><i class="fas fa-list"></i></button><button data-v="grid" onclick="setLayout('grid')" title="Cuadrícula" aria-label="Ver en cuadrícula"><i class="fas fa-table-cells-large"></i></button></div>
+    </div>
       <!-- Gen progress -->
       <div class="genprog" id="genProg">
         <div class="gen-steps">
@@ -1148,31 +1219,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
         <div class="gen-log" id="genLog"></div>
       </div>
-    </div>
-  </div>
-  </div><!-- /t-compose -->
-
-  <div id="t-instrumental" class="tabp">
-    <div class="card" style="max-width:580px">
-      <div class="card-title"><i class="fas fa-guitar"></i> Modo Instrumental</div>
-      <div class="ig"><div class="lbl">Describe el instrumental</div><textarea class="inp textarea" placeholder="Ej: Pieza cinematográfica épica, orquesta completa con cuerdas dramáticas, metales y percusión masiva..."></textarea></div>
-      <div class="two-col" style="margin-bottom:14px">
-        <div class="ig"><div class="lbl">Estilo</div><select class="inp"><option>Orquestal</option><option>Jazz fusión</option><option>Ambient</option><option>Post-rock</option></select></div>
-        <div class="ig"><div class="lbl">BPM</div><input class="inp" type="number" value="90"></div>
-      </div>
-      <button class="btn-pri btn-full" onclick="generateSong()"><i class="fas fa-wand-magic-sparkles"></i> Generar instrumental</button>
-    </div>
-  </div>
-
-  <div id="t-custom" class="tabp">
-    <div class="card" style="max-width:580px">
-      <div class="card-title"><i class="fas fa-code"></i> Modo Avanzado</div>
-      <div class="ig"><div class="lbl">Estilo vocal</div><input class="inp" placeholder="ej: tenor dramático, soprano ligero, rapper urbano..."></div>
-      <div class="ig"><div class="lbl">Estilo musical (tags de texto libre)</div><input class="inp" placeholder="pop melódico, guitarra acústica, cuarteto de cuerdas, 80s synth..."></div>
-      <div class="ig"><div class="lbl">Inspiración / Referencia de artista</div><input class="inp" placeholder="ej: en el estilo de Radiohead, influencias de Caetano Veloso..."></div>
-      <button class="btn-pri btn-full" onclick="generateSong()"><i class="fas fa-wand-magic-sparkles"></i> Generar custom</button>
-    </div>
-  </div>
+    <div class="st-list" id="stList"></div>
+  </section>
 </div>
 
 <!-- MIXER PRO -->
@@ -1453,7 +1501,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
           <label id="masterMatchWrap" title="Compara el sonido sin que gane el que suena más fuerte" style="display:none;align-items:center;gap:5px;font-size:12.5px;color:var(--txt2);cursor:pointer"><input type="checkbox" id="masterMatch" checked onchange="masterSwitch(masterCurrentMode)"> Igualar volumen</label>
         </div>
       </div>
-      <div id="masterWave" style="height:64px;border-radius:6px;overflow:hidden;background:rgba(22,26,34,.03)"></div>
+      <div id="masterWave" style="height:64px;border-radius:6px;overflow:hidden;background:var(--tint)"></div>
       <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--txt3)">
         <span id="masterCurTime">0:00</span>
         <span id="masterDuration">0:00</span>
@@ -1471,7 +1519,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div class="stat-box"><div class="stat-val" id="ma-dr">—</div><div class="stat-lbl">Dinámica (LRA)</div></div>
         <div class="stat-box"><div class="stat-val" id="ma-bpm">—</div><div class="stat-lbl">BPM</div></div>
       </div>
-      <div id="masterDiagnostic" style="margin-top:10px;padding:8px 10px;border-radius:7px;background:rgba(22,26,34,.04);font-size:13px;color:var(--txt2);line-height:1.5"></div>
+      <div id="masterDiagnostic" style="margin-top:10px;padding:8px 10px;border-radius:7px;background:var(--tint);font-size:13px;color:var(--txt2);line-height:1.5"></div>
     </div>
   </div>
 
@@ -1549,7 +1597,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
             </div>
             <button class="btn" style="padding:2px 8px;font-size:12px" onclick="masterExpandModule('eq')">▸ Ajustar</button>
           </div>
-          <div id="mod-eq-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(22,26,34,.06)">
+          <div id="mod-eq-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--tint)">
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
               <div><div class="lbl" style="font-size:11px">Sub Bass</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-sub" oninput="updateMasterEQ()"><span id="eq-sub-v" style="font-size:11px;color:var(--txt3)">0dB</span></div>
               <div><div class="lbl" style="font-size:11px">Bass 200Hz</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-bass" oninput="updateMasterEQ()"><span id="eq-bass-v" style="font-size:11px;color:var(--txt3)">0dB</span></div>
@@ -1568,7 +1616,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
             </div>
             <button class="btn" style="padding:2px 8px;font-size:12px" onclick="masterExpandModule('comp')">▸ Ajustar</button>
           </div>
-          <div id="mod-comp-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid rgba(22,26,34,.06)">
+          <div id="mod-comp-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--tint)">
             <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
               <div><div class="lbl" style="font-size:11px">Intensidad</div><input type="range" min="0" max="100" value="35" step="5" class="inp" style="padding:0;height:4px" id="comp-amt" oninput="updateMasterComp()"><span id="comp-amt-v" style="font-size:11px;color:var(--txt3)">35%</span></div>
               <div><div class="lbl" style="font-size:11px">Ratio</div><input type="range" min="1" max="6" value="2" step="0.5" class="inp" style="padding:0;height:4px" id="comp-rat" oninput="updateMasterComp()"><span id="comp-rat-v" style="font-size:11px;color:var(--txt3)">2:1</span></div>
@@ -1643,7 +1691,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <i class="fas fa-compact-disc"></i> Masterizar ahora
     </button>
     <div id="masterProgress" style="display:none;margin-top:10px">
-      <div style="height:4px;background:rgba(22,26,34,.08);border-radius:2px;overflow:hidden;margin-bottom:6px">
+      <div style="height:4px;background:var(--tint);border-radius:2px;overflow:hidden;margin-bottom:6px">
         <div id="masterProgFill" style="height:100%;background:var(--accent);border-radius:2px;width:0%;transition:width .4s"></div>
       </div>
       <div id="masterProgMsg" style="font-size:13px;color:var(--txt3);text-align:center"></div>
@@ -1654,14 +1702,14 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <div id="masterResultWrap" style="display:none">
     <div class="card" style="padding:12px 14px;border-color:rgba(232,150,0,.3)">
       <div style="font-size:12.5px;font-weight:700;color:var(--gold);margin-bottom:10px">✅ Masterización completa</div>
-      <div id="masterResultWave" style="height:64px;border-radius:6px;overflow:hidden;background:rgba(22,26,34,.03);margin-bottom:10px"></div>
+      <div id="masterResultWave" style="height:64px;border-radius:6px;overflow:hidden;background:var(--tint);margin-bottom:10px"></div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-lufs" style="color:var(--gold)">—</div><div class="stat-lbl">LUFS</div></div>
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-peak" style="color:var(--gold)">—</div><div class="stat-lbl">Pico real dBTP</div></div>
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-dr" style="color:var(--gold)">—</div><div class="stat-lbl">Dinámica (LRA)</div></div>
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-gain" style="color:var(--gold)">—</div><div class="stat-lbl">Cambio de volumen</div></div>
       </div>
-      <div id="masterReport" style="margin-bottom:12px;padding:8px 10px;border-radius:7px;background:rgba(22,26,34,.04);font-size:13px;color:var(--txt2);line-height:1.6"></div>
+      <div id="masterReport" style="margin-bottom:12px;padding:8px 10px;border-radius:7px;background:var(--tint);font-size:13px;color:var(--txt2);line-height:1.6"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn-pri" id="masterResultPlayBtn" onclick="masterPlayResult()" style="flex:1"><i class="fas fa-play"></i> Reproducir</button>
         <button class="btn" onclick="masterDownload('wav')" style="flex:1"><i class="fas fa-download"></i> WAV 24-bit</button>
@@ -1731,7 +1779,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 
       <div class="ig" style="margin-bottom:12px">
         <div class="lbl">Modelo de IA</div>
-        <select class="inp" id="sunoModel">
+        <select class="inp" id="sunoModel" onchange="pickModel(this.value)">
           <option value="chirp-v6-1">Suno V6.1 — Voces más claras (recomendado)</option>
           <option value="chirp-v6-1-wild">Suno V6.1 Wild — Timbres más variados</option>
           <option value="chirp-v6">Suno V6</option>
@@ -1888,6 +1936,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
     <div class="card" style="margin-bottom:14px">
       <div class="card-title"><i class="fas fa-gear"></i> General</div>
       <div class="tog" onclick="this.querySelector('.sw').classList.toggle('on')"><div class="tog-lbl"><i class="fas fa-bell"></i> Notificaciones</div><div class="sw on"></div></div>
+      <div class="tog" style="cursor:default"><div class="tog-lbl"><i class="fas fa-circle-half-stroke"></i> Fondo</div>
+        <div class="seg" id="themeSeg"><button data-v="light" onclick="setTheme('light')">Claro</button><button data-v="dark" onclick="setTheme('dark')">Oscuro</button></div></div>
       <div class="tog" id="tog-pwa" style="cursor:pointer" onclick="installPWA()">
         <div class="tog-lbl"><i class="fas fa-mobile-alt"></i> Instalar como app en este dispositivo</div>
         <div class="btn" style="padding:4px 10px;font-size:12px">Instalar</div>
@@ -1967,7 +2017,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <div style="margin-top:14px;background:var(--bg3);border-radius:var(--rs);padding:12px;font-family:var(--fm);font-size:12.5px;color:var(--txt3);line-height:2">
     <div style="color:var(--nc);font-weight:700;margin-bottom:4px;font-size:11px;">Referencia rápida — Python FastAPI</div>
     <span style="color:var(--nd)">import librosa, subprocess</span><br>
-    <span style="color:#1d4fc4">from fastapi import FastAPI, UploadFile</span><br>
+    <span style="color:var(--blue)">from fastapi import FastAPI, UploadFile</span><br>
     <span style="color:var(--txt2)">app = FastAPI()</span><br><br>
     <span style="color:var(--nf)">@app.post</span><span style="color:var(--nc)">("/analyze")</span><br>
     <span style="color:var(--txt3);padding-left:8px">  y, sr = librosa.load(file); tempo, _ = librosa.beat.beat_track(y=y, sr=sr)</span><br>
@@ -1995,7 +2045,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <button class="ctrl" onclick="pPrev()"><i class="fas fa-backward-step"></i></button>
       <button class="playpause" id="ppBtn" onclick="togglePlay()"><i class="fas fa-play" id="ppIcon"></i></button>
       <button class="ctrl" onclick="pNext()"><i class="fas fa-forward-step"></i></button>
-      <button class="ctrl" onclick="pRepeat()"><i class="fas fa-repeat"></i></button>
+      <button class="ctrl" id="repBtn" onclick="pRepeat()"><i class="fas fa-repeat"></i></button>
     </div>
     <div class="pt-tl">
       <span class="pt-time" id="ptCur">0:00</span>
@@ -2008,8 +2058,9 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   </div>
   <div class="pt-right">
     <canvas id="ptWave" width="110" height="34"></canvas>
-    <i class="fas fa-volume-high" style="color:var(--txt3);font-size:12.5px"></i>
-    <input type="range" class="vol-sl" id="volSl" min="0" max="100" value="80">
+    <span id="ptVotes" class="pt-votes"></span>
+    <button class="ctrl" id="muteBtn" onclick="toggleMute()" title="Silenciar" aria-label="Silenciar"><i class="fas fa-volume-high"></i></button>
+    <input type="range" class="vol-sl" id="volSl" min="0" max="100" value="80" oninput="setVolume()" aria-label="Volumen">
   </div>
 </div>
 
@@ -2081,6 +2132,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <!-- ── TOAST ── -->
 <div class="toast" id="toast"></div>
 
+<script src="studio.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════
@@ -2092,8 +2144,11 @@ let vsSurferInst = null;
 let voiceWavesurfer = null;
 let dnaWavesurfer = null;
 
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+
 const S = {
   songs: [],
+  trash: [],
   currentIdx: -1,
   playing: false,
   audioCtx: null,
@@ -2196,6 +2251,7 @@ function songRecord(s){
   return {...rec, buffer:null, stemBuffers:null};
 }
 
+const isKept = song => S.songs.includes(song) || S.trash.includes(song);
 // Guarda los datos y el audio. Devuelve 'ok', 'lleno', 'sin-audio' o 'error'.
 async function saveDB(song){
   const isFull = e => e?.name === 'QuotaExceededError';
@@ -2209,9 +2265,9 @@ async function saveDB(song){
     // Pide al navegador que no borre estos datos por su cuenta (sin esperar respuesta)
     navigator.storage?.persist?.().catch(()=>{});
     const blob = song.audioBlob || await bufferToWAV(song.buffer);
-    if(!S.songs.includes(song)) return 'ok'; // se borró mientras se preparaba
+    if(!isKept(song)) return 'ok'; // se borró mientras se preparaba
     await idbRun(audioDB,'audio','readwrite',st=>st.put({id:song.id, blob}));
-    if(!S.songs.includes(song)){ deleteSongAudio(song.id); return 'ok'; }
+    if(!isKept(song)){ deleteSongAudio(song.id); return 'ok'; }
     audioSizes.set(song.id, blob.size);
     song.audioBlob = null;
     refreshUI();
@@ -2264,18 +2320,19 @@ function loadDB(){
       const st=db.transaction('songs','readwrite').objectStore('songs');
       old.forEach(s=>st.delete(s.id));
     }
-    saved.filter(s=>!isOldDemo(s)).forEach(s=>{ if(!S.songs.find(x=>x.id===s.id)) S.songs.push(s); });
+    saved.filter(s=>!isOldDemo(s)).forEach(s=>{ const to=s.trashed?S.trash:S.songs; if(!to.find(x=>x.id===s.id)) to.push(s); });
+    S.songs.sort((a,b)=>b.id-a.id); // la más reciente primero, como al crearla
     refreshUI();
     saveLS();
     loadAudioList();
   };
 }
 function saveLS(){
-  try{ localStorage.setItem('pr_songs', JSON.stringify(S.songs.map(songRecord))); }
+  try{ localStorage.setItem('pr_songs', JSON.stringify([...S.songs,...S.trash].map(songRecord))); }
   catch(e){ console.warn('No se pudo guardar la copia en localStorage:', e); }
 }
 function loadLS(){
-  try{ const r=JSON.parse(localStorage.getItem('pr_songs')||'[]'); S.songs=r.filter(s=>!isOldDemo(s)); refreshUI(); }catch(e){}
+  try{ const r=JSON.parse(localStorage.getItem('pr_songs')||'[]'); const ok=r.filter(s=>!isOldDemo(s)); S.songs=ok.filter(s=>!s.trashed); S.trash=ok.filter(s=>s.trashed); refreshUI(); }catch(e){}
 }
 function saveAPIKeys(){
   const get = id => { const el=document.getElementById(id); return el?el.value.trim():''; };
@@ -2290,6 +2347,7 @@ function saveAPIKeys(){
     Object.entries(keys).forEach(([k,v]) => tx.objectStore('settings').put({k,v}));
   }
   Object.keys(keys).forEach(k => checkAPIStatus(k, keys[k]));
+  syncCreate(); loadCredits();
   toast('✅ Configuración guardada');
 }
 function loadAPIKeys(){
@@ -2302,6 +2360,7 @@ function loadAPIKeys(){
     SUNO_MODE = localStorage.getItem('suno_mode')==='true';
     const sw=document.getElementById('sw-suno');
     if(sw) sw.classList.toggle('on', SUNO_MODE);
+    syncCreate(); loadCredits();
   }catch(e){}
 }
 function getAPIKey(k){
@@ -2317,7 +2376,8 @@ function switchTab(g,t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
   const panel = document.getElementById(`${g}-${t}`);
   if(panel) panel.classList.add('on');
-  event?.target?.classList.add('on');
+  event?.target?.closest?.('.tab')?.classList.add('on');
+  S.createTab=t; syncCreate();
 }
 
 // ════════════════════════════════════════════
@@ -3050,20 +3110,12 @@ function playExternalUrl(url) {
   audioEl.src = url;
   audioEl.currentTime = 0;
   audioEl.play().catch(e => console.warn('External audio play failed:', e));
+  audioEl.volume = volume();
+  audioEl.loop = !!S.repeat;
   S.playing = true;
   updatePP();
-  // Update progress bar
-  audioEl.ontimeupdate = () => {
-    const pct = audioEl.duration ? audioEl.currentTime / audioEl.duration : 0;
-    const el = document.getElementById('seekBar');
-    if (el) el.value = pct * 100;
-    const cur = document.getElementById('curTime');
-    if (cur) {
-      const s = Math.floor(audioEl.currentTime);
-      cur.textContent = Math.floor(s/60)+':'+ String(s%60).padStart(2,'0');
-    }
-  };
-  audioEl.onended = () => { S.playing = false; updatePP(); };
+  audioEl.ontimeupdate = () => showProgress(audioEl.currentTime, audioEl.duration);
+  audioEl.onended = () => { S.playing = false; updatePP(); pNext(); };
   // Override stopPlayback for external audio
   S._externalAudio = audioEl;
 }
@@ -3078,11 +3130,13 @@ function playBuffer(buf){
   comp.threshold.value=-14; comp.knee.value=6; comp.ratio.value=4; comp.attack.value=0.003; comp.release.value=0.2;
 
   const analyser=ctx.createAnalyser(); analyser.fftSize=256; S.analyser=analyser;
-  const gain=ctx.createGain(); gain.gain.value=(document.getElementById('volSl').value||80)/100;
+  const gain=ctx.createGain(); gain.gain.value=volume(); S.gain=gain;
+  src.loop=!!S.repeat;
 
   src.connect(comp); comp.connect(analyser); analyser.connect(gain); gain.connect(ctx.destination);
-  S.source=src; S.startTime=ctx.currentTime-S.offset; S.offset=0;
-  src.start(0,S.offset);
+  S.source=src; S.startTime=ctx.currentTime-S.offset;
+  src.start(0,S.offset); // continúa donde se pausó
+  S.offset=0;
   S.playing=true;
   src.onended=()=>{ if(S.playing&&S.source===src){S.playing=false;S.offset=0;updatePP();pNext();} };
   updatePP();
@@ -3107,7 +3161,7 @@ function togglePlay(){
   }
   const ctx=getCtx();
   if(S.playing){
-    S.offset=ctx.currentTime-S.startTime;
+    S.offset=(ctx.currentTime-S.startTime)%S.duration;
     if(S.source){try{S.source.stop();}catch(e){}} S.source=null;
     S.playing=false; cancelAnimationFrame(S.playerAnim);
   } else {
@@ -3116,15 +3170,31 @@ function togglePlay(){
   updatePP();
 }
 
-function updatePP(){ const b=document.getElementById('ppBtn'); if(b) b.innerHTML='<i class="fas fa-'+(S.playing?'pause':'play')+'" id="ppIcon"></i>'; }
+function updatePP(){ const b=document.getElementById('ppBtn'); if(b) b.innerHTML='<i class="fas fa-'+(S.playing?'pause':'play')+'" id="ppIcon"></i>';  syncPlayIcon(); }
 function pNext(){ if(S.songs.length){S.offset=0;playSong((S.currentIdx+1)%S.songs.length);} }
 function pPrev(){ if(S.songs.length){S.offset=0;playSong((S.currentIdx-1+S.songs.length)%S.songs.length);} }
 function pShuffle(){ if(S.songs.length) playSong((Math.random()*S.songs.length)|0); }
-function pRepeat(){ if(S.source) S.source.loop=!S.source.loop; toast('🔁 Repetición '+(S.source?.loop?'on':'off')); }
+function pRepeat(){
+  S.repeat=!S.repeat;
+  if(S.source) S.source.loop=S.repeat;
+  if(S._externalAudio) S._externalAudio.loop=S.repeat;
+  document.getElementById('repBtn')?.classList.toggle('on',S.repeat);
+  toast('🔁 Repetición '+(S.repeat?'activada':'desactivada'));
+}
+function showProgress(el,dur){
+  const r=dur?Math.min(el/dur,1):0;
+  document.getElementById('ptFill').style.width=(r*100)+'%';
+  document.getElementById('ptThumb').style.left=(r*100)+'%';
+  document.getElementById('ptCur').textContent=fmtT(el);
+  if(dur) document.getElementById('ptTot').textContent=fmtT(dur);
+}
 function seek(e){
-  if(!S.buffer) return;
   const r=(e.clientX-e.currentTarget.getBoundingClientRect().left)/e.currentTarget.offsetWidth;
+  const ext=S._externalAudio;
+  if(ext){ if(ext.duration){ ext.currentTime=r*ext.duration; showProgress(ext.currentTime,ext.duration); } return; }
+  if(!S.buffer) return;
   S.offset=r*S.duration;
+  showProgress(S.offset,S.duration);
   if(S.playing){if(S.source){try{S.source.stop();}catch(e2){}}S.source=null;S.playing=false;playBuffer(S.buffer);}
 }
 
@@ -3135,7 +3205,8 @@ function startPAnim(){
 
   function frame(){
     if(!S.playing||!S.audioCtx) return;
-    const el=S.audioCtx.currentTime-S.startTime;
+    let el=S.audioCtx.currentTime-S.startTime;
+    if(S.source?.loop) el%=S.duration;
     const r=Math.min(el/S.duration,1);
     if(fill){fill.style.width=(r*100)+'%';} if(thumb){thumb.style.left=(r*100)+'%';}
     if(cur) cur.textContent=fmtT(el); if(tot) tot.textContent=fmtT(S.duration);
@@ -3159,9 +3230,11 @@ function updatePlayerUI(song){
   document.getElementById('ptSub').textContent=(song.genre||'—')+(song.bpm?' · '+song.bpm+' BPM':'');
   document.getElementById('ptTot').textContent=fmtT(song.duration||0);
   drawArt(document.getElementById('ptArt'),song.artSeed||1);
+  showProgress(0,song.duration);
+  renderPlayerVotes();
 }
 
-function updateCards(){ document.querySelectorAll('.scard').forEach((c,i)=>c.classList.toggle('playing',i===S.currentIdx)); }
+function updateCards(){ document.querySelectorAll('.scard').forEach(c=>c.classList.toggle('playing',+c.dataset.i===S.currentIdx)); renderStudio(); }
 
 // ════════════════════════════════════════════
 // RECORDING
@@ -3501,7 +3574,7 @@ function drawVU(id, level){
     const seg=document.createElement('div'); seg.className='vu-seg';
     const active=i<Math.round(level*segs);
     const hue = i<8?120:i<10?60:0;
-    seg.style.background=active?`hsl(${hue},65%,42%)`:'#dfe2e8';
+    seg.style.background=active?`hsl(${hue},65%,42%)`:'var(--bg4)';
     el.appendChild(seg);
   }
 }
@@ -3531,14 +3604,14 @@ function initPanKnob(id, idx){
   function drawKnob(pan){
     ctx.clearRect(0,0,36,36);
     ctx.beginPath(); ctx.arc(18,18,15,0,Math.PI*2);
-    ctx.fillStyle='#ffffff'; ctx.fill();
-    ctx.strokeStyle='#c9ced7'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle=isDark()?'#1e2126':'#ffffff'; ctx.fill();
+    ctx.strokeStyle=isDark()?'#434953':'#c9ced7'; ctx.lineWidth=2; ctx.stroke();
     const angle=(-Math.PI*0.75)+(pan+100)/200*(Math.PI*1.5);
     ctx.beginPath(); ctx.moveTo(18,18);
     ctx.lineTo(18+12*Math.cos(angle),18+12*Math.sin(angle));
-    ctx.strokeStyle='#0b6b7d'; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.strokeStyle=(isDark()?'#5fd0e4':'#0b6b7d'); ctx.lineWidth=2.5; ctx.stroke();
     ctx.beginPath(); ctx.arc(18+10*Math.cos(angle),18+10*Math.sin(angle),2.5,0,Math.PI*2);
-    ctx.fillStyle='#0b6b7d'; ctx.fill();
+    ctx.fillStyle=(isDark()?'#5fd0e4':'#0b6b7d'); ctx.fill();
   }
   drawKnob(S.mixerChannels[idx].pan);
 
@@ -3664,7 +3737,7 @@ function drawTLWaveform(canvas, buf, color){
       ctx.moveTo(i,H/2-h); ctx.lineTo(i,H/2+h);
     }
     ctx.stroke(); ctx.globalAlpha=1;
-    ctx.fillStyle='#4a5160'; ctx.font='500 12px Figtree, sans-serif'; ctx.fillText('Genera una canción para ver este stem',8,H/2+3);
+    ctx.fillStyle=isDark()?'#b6bcc8':'#4a5160'; ctx.font='500 12px Figtree, sans-serif'; ctx.fillText('Genera una canción para ver este stem',8,H/2+3);
   }
 }
 
@@ -3912,6 +3985,7 @@ function setLM(m){
   ['manual','ai','none'].forEach(x=>document.getElementById('lm-'+x).classList.toggle('on',x===m));
   document.getElementById('ly-panel').style.display=m==='none'?'none':'block';
   document.getElementById('ly-none').style.display=m==='none'?'block':'none';
+  syncCreate();
 }
 function insTag(t){
   const ta=document.getElementById('songLyrics'); if(!ta) return;
@@ -3925,9 +3999,9 @@ function clearLyrics(){
   if(ta.value&&!confirm('¿Limpiar toda la letra?')) return;
   ta.value=''; lyCount(ta); dismissLyrics();
 }
-function lyCount(ta){ const l=ta.value.length; const el=document.getElementById('lyCount'); if(el) el.textContent=l+' / 3000'; }
+function lyCount(ta){ const l=ta.value.length; const el=document.getElementById('lyCount'); if(el) el.textContent=l+' / 5000'; syncCreate(); }
 function loadLyricsTpl(){
-  const g=orchToGenre(document.getElementById('orchStyle')?.value||'pop');
+  const g=orchToGenre(currentOrch());
   const tpls={
     'Pop':'[Intro]\n\n[Verso 1]\nDesde que llegaste aquí\nTodo cambió para mí\nTu sonrisa ilumina\nCada noche que se inclina\n\n[Pre-coro]\nY no sé qué decirte\nPero siento que contigo\n\n[Coro]\nEres tú, la razón\nEres tú, mi canción\nEres tú, lo que buscaba\nEres tú, siempre estabas\n\n[Verso 2]\nEn tus ojos puedo ver\nTodo lo que quiero ser\n\n[Coro]\nEres tú, la razón\nEres tú, mi canción\n\n[Puente]\nNo te vayas, quédate aquí\n\n[Outro]',
     'Rock':'[Intro]\n\n[Verso 1]\nEn las calles de hormigón\nLa noche grita mi canción\n\n[Pre-coro]\nY el mundo gira sin parar\n\n[Coro]\nArde, el fuego interior\nArde, más fuerte que el dolor\n\n[Verso 2]\nEntre ruido y distorsión\n\n[Coro]\nArde, el fuego interior\n\n[Puente]\nNo hay vuelta atrás\n\n[Outro]',
@@ -3993,7 +4067,7 @@ async function genLyrics(){
   const prompt=document.getElementById('songPrompt').value||'';
   const btn=document.getElementById('lyAiBtn'); btn.disabled=true;
   btn.innerHTML='<i class="fas fa-circle-notch" style="animation:spin .8s linear infinite"></i> Generando...';
-  const genre=orchToGenre(document.getElementById('orchStyle')?.value||'pop');
+  const genre=orchToGenre(currentOrch());
   const mood=moodFromPrompt(prompt);
   const bpm=document.getElementById('bpmInput')?.value||120;
   const key=document.getElementById('keyInput')?.value||'C maj';
@@ -4150,6 +4224,7 @@ function refreshUI(){
   renderGrid('libGrid',S.songs);
   updateLibCount();
   refreshSidebarLib();
+  renderStudio();
 }
 function updateLibCount(){ const e=document.getElementById('libCount'); if(!e) return;
   let bytes=0; audioSizes.forEach(b=>bytes+=b);
@@ -4160,7 +4235,7 @@ function renderGrid(id, songs){
   const c=document.getElementById(id); if(!c) return;
   if(!songs||!songs.length){c.innerHTML='<div class="empty"><i class="fas fa-music"></i><p>No hay canciones</p></div>';return;}
   c.innerHTML=songs.map((s,i)=>`
-    <div class="scard ${S.currentIdx===i?'playing':''}" onclick="playSong(${i})">
+    <div class="scard ${S.currentIdx===i?'playing':''}" data-i="${i}" onclick="playSong(${i})">
       <div class="sart">
         <canvas id="art-${id}-${i}" width="180" height="180"></canvas>
         <div class="sart-ov">
@@ -4168,7 +4243,7 @@ function renderGrid(id, songs){
         </div>
       </div>
       <div class="sinfo">
-        <div class="stitle">${s.name||'Sin título'}</div>
+        <div class="stitle">${esc(s.name||'Sin título')}</div>
         <div class="smeta">
           <span class="sgenre">${s.genre||'Pop'}</span>
           <span>${s.bpm?s.bpm+' BPM':'—'}</span>
@@ -4197,18 +4272,12 @@ function saveSong(idx){
   refreshUI(); saveAndTell(s,'💾 '+s.name+' guardada en librería');
 }
 
-function deleteSong(idx){
-  if(!confirm('¿Eliminar "'+S.songs[idx]?.name+'"?')) return;
-  const [gone]=S.songs.splice(idx,1);
-  if(gone.blobUrl) URL.revokeObjectURL(gone.blobUrl);
-  if(db) db.transaction('songs','readwrite').objectStore('songs').delete(gone.id);
-  deleteSongAudio(gone.id);
-  saveLS(); refreshUI(); toast('🗑️ Canción eliminada');
-}
+function deleteSong(idx){ if(S.songs[idx]) trashSong(S.songs[idx].id); }
 
 function clearLib(){
-  if(!confirm('¿Eliminar todas las canciones?')) return;
-  S.songs=[];
+  if(!confirm('¿Eliminar para siempre todas las canciones, también las de la papelera?')) return;
+  stopPlayback(); updatePP(); S.currentIdx=-1; S.buffer=null;
+  S.songs=[]; S.trash=[];
   if(db){const tx=db.transaction('songs','readwrite');tx.objectStore('songs').clear();}
   audioSizes.clear();
   if(audioDB) idbRun(audioDB,'audio','readwrite',st=>st.clear()).catch(e=>console.warn('No se pudo borrar el audio:', e));
@@ -4819,7 +4888,7 @@ function startVisualizers(){
   function drawOsc(){
     const ctx2d=oscCanvas.getContext('2d');
     const W=oscCanvas.width, H=oscCanvas.height;
-    ctx2d.fillStyle='rgba(245,246,248,.55)';
+    ctx2d.fillStyle=isDark()?'rgba(11,12,14,.55)':'rgba(245,246,248,.55)';
     ctx2d.fillRect(0,0,W,H);
     // Grid
     ctx2d.strokeStyle='rgba(184,112,0,.06)'; ctx2d.lineWidth=1;
@@ -4836,7 +4905,7 @@ function startVisualizers(){
       const dBFS = peak>0.0001 ? (20*Math.log10(peak)).toFixed(1) : '-∞';
       const lbl=document.getElementById('oscPeakLbl');
       if(lbl) lbl.textContent=dBFS+' dBFS';
-      if(lbl) lbl.style.color=peak>0.8?'#c62828':peak>0.5?'#a14f00':'#08734f';
+      if(lbl) lbl.style.color=peak>0.8?'var(--red)':peak>0.5?'var(--ne)':'var(--nd)';
 
       ctx2d.strokeStyle='rgba(184,112,0,.9)'; ctx2d.lineWidth=1.5; ctx2d.shadowColor='rgba(184,112,0,.5)'; ctx2d.shadowBlur=4;
       ctx2d.beginPath();
@@ -4858,7 +4927,7 @@ function startVisualizers(){
   function drawSpec(){
     const ctx2d=specCanvas.getContext('2d');
     const W=specCanvas.width, H=specCanvas.height;
-    ctx2d.fillStyle='rgba(245,246,248,.4)';
+    ctx2d.fillStyle=isDark()?'rgba(11,12,14,.4)':'rgba(245,246,248,.4)';
     ctx2d.fillRect(0,0,W,H);
 
     if(S.analyser){
@@ -4917,7 +4986,7 @@ function refreshSidebarLib(){
     <div class="lib-mini ${S.currentIdx===i?'playing':''}" onclick="playSong(${i})">
       <div class="lib-mini-art"><canvas id="sbArt${i}" width="28" height="28"></canvas></div>
       <div class="lib-mini-info">
-        <div class="lib-mini-name">${song.name||'Sin título'}</div>
+        <div class="lib-mini-name">${esc(song.name||'Sin título')}</div>
         <div class="lib-mini-sub">${song.genre||'—'} · ${song.bpm||'—'} BPM</div>
       </div>
       <i class="fas fa-play lib-mini-play"></i>
@@ -4958,19 +5027,18 @@ function nav(p){
 async function generateSong() {
   const btn = document.getElementById('genBtn');
   if (btn && btn.disabled) return;
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...'; }
-
-  const prompt   = document.getElementById('songPrompt')?.value?.trim() || '';
-  const orchStyle= document.getElementById('orchStyle')?.value || 'pop';
-  const durVal   = parseInt(document.getElementById('songDur')?.value || '90');
-  const bpmVal   = parseInt(document.getElementById('bpmInput')?.value || '120');
-  const keyVal   = document.getElementById('keyInput')?.value || 'C maj';
-  const nameVal  = document.getElementById('songName')?.value?.trim() || genName();
-  const lyrics   = document.getElementById('songLyrics')?.value?.trim() || '';
+  const useSuno = sunoOn();
+  const form = createForm();
+  if (useSuno && !form.prompt && !form.lyrics && !form.orchKnown) { toast('✍️ Describe tu canción o elige una plantilla'); return; }
+  const { prompt, orchStyle, lyrics } = form;
+  const durVal = form.duration, bpmVal = form.bpm, keyVal = form.key;
+  const nameVal = form.name || genName();
+  setCreateBusy(nameVal);
 
   // Show progress
   const prog = document.getElementById('genProg');
   if (prog) prog.classList.add('on');
+  const logEl = document.getElementById('genLog'); if (logEl) logEl.innerHTML = '';
   const setStep = (n, s) => {
     for(let i=1;i<=5;i++){
       const el=document.getElementById('gs'+i);
@@ -4995,10 +5063,9 @@ async function generateSong() {
   let _genAborted = false;
   const _genTimeout = setTimeout(() => {
     _genAborted = true;
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Generar Canción Pro'; }
-    toast('⚠️ Timeout — reduciendo duración e intentando de nuevo...');
-    document.getElementById('songDur').value = '45';
-  }, 480000); // 8 minutes timeout
+    setCreateBusy(null);
+    toast(useSuno ? '⚠️ Suno está tardando demasiado' : '⚠️ Está tardando demasiado: prueba con una duración más corta');
+  }, useSuno ? 780000 : 480000); // Suno puede tardar hasta 12 minutos
 
   try {
     // ── STEP 1: Análisis ──
@@ -5013,24 +5080,27 @@ async function generateSong() {
     const ctx = getCtx();
 
     // Use Suno if mode active and key configured
-    if (SUNO_MODE && getAPIKey('suno')) {
+    if (useSuno) {
       addLog('🎵 Usando Suno API — generando audio profesional real...');
-      const sunoResult = await generateWithSuno(prompt, orchStyle, bpm, keyVal, durVal);
+      const sunoResult = await generateWithSuno({...form, bpm});
       setStep(3); setStep(4); setStep(5);
       addLog('✅ Audio Suno recibido: ' + sunoResult.name);
       const song = {
         id: Date.now(), name: sunoResult.name || nameVal || genName(),
-        genre: orchToGenre(orchStyle), orchStyle, bpm, key: keyVal, duration: durVal,
-        prompt, lyrics, artSeed: Math.random()*10000|0,
+        genre: songGenre(form), orchStyle, bpm, key: keyVal,
+        duration: Math.round(sunoResult.buffer?.duration || sunoResult.duration || durVal),
+        prompt, lyrics, ...formMeta(form), model: sunoResult.model, artSeed: Math.random()*10000|0,
         buffer: sunoResult.buffer, stemBuffers: null,
         dna: dnaForSong(), createdAt: new Date().toISOString(),
         source: 'suno', sunoClipId: sunoResult.sunoClipId,
         audioBlob: sunoResult.audioBlob, audioUrl: sunoResult.audioUrl,
       };
-      S.songs.unshift(song);
-      refreshUI(); refreshSidebarLib();
+      addSong(song);
+      // Suno puede entregar más de una versión por el mismo pedido
+      await addVersions(song, sunoResult.extras);
       clearTimeout(_genTimeout);
-      setTimeout(() => playSong(0), 300);
+      setTimeout(() => playSong(S.songs.indexOf(song)), 300);
+      loadCredits();
       saveAndTell(song, '🎵 "'+song.name+'" generada con Suno — calidad profesional real');
       return; // Exit early, skip local synthesis
     }
@@ -5053,7 +5123,7 @@ async function generateSong() {
     const stemInst   = await makeStem('inst',   'Instrumentos (' + orchToGenre(orchStyle) + ')');
     const stemAccomp = await makeStem('accomp', 'Acompañamiento armónico');
     const stemDrums  = await makeStem('drums',  'Ritmo / Percusión');
-    const stemVocal  = await makeStem('vocal',  'Voz sintetizada');
+    const stemVocal  = form.instrumental ? null : await makeStem('vocal',  'Voz sintetizada');
     
     if (!stemInst && !stemAccomp && !stemDrums) {
       throw new Error('No se pudo generar ningún stem. Intenta con duración más corta (30 seg).');
@@ -5078,6 +5148,7 @@ async function generateSong() {
       id: Date.now(),
       name: nameVal || genName(),
       genre: orchToGenre(orchStyle),
+      ...formMeta(form),
       orchStyle,
       bpm,
       key: keyVal,
@@ -5092,17 +5163,13 @@ async function generateSong() {
       createdAt: new Date().toISOString(),
     };
 
-    S.songs.unshift(song);
+    addSong(song);
     await sleep(200);
 
     // Fill progress bar
     const fill = document.getElementById('progFill');
     if (fill) fill.style.width = '100%';
     addLog('✅ Generación completada: '+song.name+' ('+durVal+'s · '+bpm+' BPM · '+keyVal+')');
-
-    // Refresh UI
-    refreshUI();
-    refreshSidebarLib();
 
     // Auto-play
     setTimeout(() => { playSong(0); }, 300);
@@ -5129,12 +5196,11 @@ async function generateSong() {
         const song = {
           id: Date.now(), name: nameVal || genName(),
           genre: orchToGenre(orchStyle), orchStyle, bpm, key: keyVal,
-          duration: Math.min(durVal,45), prompt, lyrics,
+          duration: Math.min(durVal,45), prompt, lyrics, ...formMeta(form),
           artSeed: Math.random()*10000|0, buffer: mixedBuf,
           createdAt: new Date().toISOString(), source: 'local',
         };
-        S.songs.unshift(song);
-        refreshUI(); refreshSidebarLib();
+        addSong(song);
         setTimeout(() => playSong(0), 300);
         addLog('✅ Generado con síntesis local — recarga créditos para música real');
         saveAndTell(song, '🎵 Generado localmente — recarga créditos en udioapi.pro para música real');
@@ -5149,8 +5215,8 @@ async function generateSong() {
     }
   } finally {
     clearTimeout(_genTimeout);
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Generar Canción Pro'; }
-    setTimeout(() => { if (prog) prog.classList.remove('on'); }, 4000);
+    setCreateBusy(null);
+    setTimeout(() => { if (prog && !btn.disabled) prog.classList.remove('on'); }, 4000);
   }
 }
 
@@ -5478,34 +5544,13 @@ async function buildAutoPromptAI() {
   const el = document.getElementById('apbGenerated');
   if (!el || !el.textContent) { buildAutoPrompt(); }
   const basePrompt = el?.textContent || '';
-  const key = document.getElementById('anthropicKey')?.value?.trim() ||
-    localStorage.getItem('anthropicKey') || '';
-  if (!key) { toast('⚠️ Necesitas Anthropic API key en Ajustes'); return; }
-  
   const btn = document.querySelector('.apb-actions .btn');
   if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mejorando...'; }
-  
   try {
-    const isVercel5 = window.location.hostname.includes('vercel.app');
-    const customProxy5 = localStorage.getItem('pr_proxy') || '';
-    const lyricsUrl = customProxy5 ? customProxy5.replace(/\/+$/, '') + '/v1/messages'
-                    : isVercel5 ? '/api/proxy?service=anthropic&path=%2Fv1%2Fmessages'
-                    : 'https://api.anthropic.com/v1/messages';
-    const res = await fetch(lyricsUrl, {
-      method: 'POST',
-      headers: { 'Content-Type':'application/json', 'x-api-key': key, 'anthropic-version':'2023-06-01' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514', max_tokens: 300,
-        messages: [{ role:'user', content: `Eres un experto en producción musical. Mejora este prompt de generación musical haciéndolo más específico, técnico y detallado para producir música profesional. Responde solo con el prompt mejorado, sin explicaciones:
-
-${basePrompt}` }]
-      })
-    });
-    const data = await res.json();
-    const improved = data.content?.[0]?.text?.trim();
-    if (improved && el) { el.textContent = improved; toast('✨ Prompt mejorado con IA'); }
+    const improved = await askBetterPrompt(basePrompt);
+    if (el) { el.textContent = improved; toast('✨ Prompt mejorado con IA'); }
   } catch(e) {
-    toast('⚠️ Error de IA: ' + e.message);
+    toast('⚠️ ' + e.message, 6000);
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Mejorar con IA'; }
   }
@@ -5958,30 +6003,20 @@ function toggleSunoMode(sw) {
   updateFusionBar();
 }
 
-async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
+async function generateWithSuno(form) {
   const apiKey = getAPIKey('suno');
   if (!apiKey) throw new Error('No udioapi.pro API key configurada — ve a Ajustes & API');
 
   const addLog = msg => {
     const l = document.getElementById('genLog');
-    if (l) { l.innerHTML += '> ' + msg + '<br>'; l.scrollTop = l.scrollHeight; }
+    if (l) { l.innerHTML += '> ' + esc(msg) + '<br>'; l.scrollTop = l.scrollHeight; }
     console.log('[SUNO]', msg);
   };
 
-  const isInstrumental = document.getElementById('lm-none')?.classList.contains('on');
-  const lyrics   = !isInstrumental ? (document.getElementById('songLyrics')?.value?.trim() || '') : '';
-  const songTitle = document.getElementById('songName')?.value?.trim() || 'PipoRadio Song';
-  const model    = document.getElementById('sunoModel')?.value || 'chirp-v6-1';
-  const sunoStyle = buildSunoPrompt(prompt, orchStyle, bpm, key_sig);
-
-  // Build proxy URL — works on Vercel, GitHub Pages, or direct
-  const isHosted = window.location.hostname.includes('vercel.app') || window.location.hostname.includes('github.io');
-  const customProxy = localStorage.getItem('pr_proxy') || '';
-  const buildUrl = (path) => {
-    if (customProxy) return customProxy.replace(/\/+$/, '') + path;
-    if (isHosted)    return '/api/proxy?service=udio&path=' + encodeURIComponent(path);
-    return 'https://udioapi.pro' + path;
-  };
+  const songTitle = form.name;
+  const model     = document.getElementById('sunoModel')?.value || 'chirp-v6-1';
+  const sunoStyle = buildSunoPrompt(form);
+  const buildUrl  = sunoUrl;
 
   // Extract audio URL from any udioapi.pro response shape
   const findAudio = (d) => {
@@ -6009,24 +6044,8 @@ async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
   addLog('🎵 Enviando a Suno (' + model + ') via udioapi.pro...');
   addLog('🎼 ' + sunoStyle.substring(0, 80) + '...');
 
-  const body = {
-    model,
-    make_instrumental: isInstrumental,
-    wait_audio: false, // false = get workId immediately, then poll (more reliable)
-    style_weight: 0.7,
-    gender: 'male',
-  };
-
-  if (lyrics && lyrics.length > 10) {
-    body.prompt = lyrics.substring(0, 3000);
-    body.style  = sunoStyle.substring(0, 500);
-    body.title  = songTitle;
-    addLog('📝 Con letra (' + lyrics.length + ' chars)');
-  } else {
-    body.gpt_description_prompt = sunoStyle.substring(0, 400);
-    body.title = songTitle;
-    addLog('💡 Modo inspiración...');
-  }
+  const body = sunoBody(form, model, sunoStyle);
+  addLog(body.prompt ? '📝 Con letra (' + body.prompt.length + ' caracteres)' : '💡 Modo inspiración...');
 
   // ── Step 1: Submit generation ──
   addLog('📡 Enviando petición...');
@@ -6052,7 +6071,7 @@ async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
   const direct = findAudio(genData);
   if (direct) {
     addLog('✅ Audio directo: ' + direct.name);
-    return await _downloadDecode(direct.url, direct.name);
+    return { ...await _downloadDecode(direct.url, direct.name), model };
   }
 
   // ── Step 2: Get workId and poll ──
@@ -6075,9 +6094,7 @@ async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
 
     try {
       const feedPath = '/api/feed?workId=' + workId;
-      const feedUrl = customProxy ? customProxy.replace(/\/+$/, '') + feedPath
-                    : isHosted    ? '/api/proxy?service=udio&path=' + encodeURIComponent(feedPath)
-                    : 'https://udioapi.pro' + feedPath;
+      const feedUrl = buildUrl(feedPath);
 
       const pr = await fetch(feedUrl, { headers: { 'Authorization': 'Bearer ' + apiKey } });
       if (!pr.ok) { addLog('Feed HTTP ' + pr.status + ' — reintentando...'); continue; }
@@ -6098,7 +6115,7 @@ async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
 
       // Check for error
       if (dataType === 'ERROR' || dataType === 'FAILED' || dataType === 'CANCELLED') {
-        const errMsg = pd?.data?.response_data?.[0]?.error_message || pd?.data?.error_message || dataType;
+        const errMsg = pd?.data?.response_data?.[0]?.error_message || pd?.data?.response_data?.[0]?.fail_message || pd?.data?.error_message || dataType;
         throw new Error('Suno error: ' + errMsg);
       }
 
@@ -6140,7 +6157,9 @@ async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
         if (audioUrl && (audioUrl.startsWith('http') || audioUrl.startsWith('/'))) {
           addLog('✅ Audio listo (' + elapsed + 's): ' + audioName);
           addLog('🔗 URL: ' + audioUrl.substring(0, 60) + '...');
-          return await _downloadDecode(audioUrl, audioName);
+          const first = Array.isArray(rd) ? rd[0] : null;
+          const extras = (Array.isArray(rd) ? rd.slice(1) : []).map(x => x?.audio_url || x?.audioUrl).filter(u => u && u !== audioUrl);
+          return { ...await _downloadDecode(audioUrl, audioName), extras, model, duration: first?.duration };
         }
 
         // SUCCESS but no URL yet — could be a brief delay, keep polling 3 more times
@@ -6159,7 +6178,7 @@ async function generateWithSuno(prompt, orchStyle, bpm, key_sig, dur) {
 }
 
 async function _downloadDecode(url, name) {
-  const addLog = msg => { const l=document.getElementById('genLog'); if(l){l.innerHTML+='> '+msg+'<br>';l.scrollTop=l.scrollHeight;} };
+  const addLog = msg => { const l=document.getElementById('genLog'); if(l){l.innerHTML+='> '+esc(msg)+'<br>';l.scrollTop=l.scrollHeight;} };
   addLog('📥 Descargando: ' + url.substring(0, 60) + '...');
   try {
     // First try direct decodeAudioData (works for WAV, some MP3s)
@@ -6188,7 +6207,9 @@ async function _downloadDecode(url, name) {
 }
 
 
-function buildSunoPrompt(userPrompt, orchStyle, bpm, key_sig) {
+function buildSunoPrompt(form) {
+  const { prompt: userPrompt, bpm, key: key_sig } = form;
+  const orchStyle = form.orchKnown ? form.orchStyle : '';
   // Ultra-precise style descriptions for udioapi.pro / Suno
   const styleMap = {
     grupero:      'mexican grupero norteno, diatonic accordion with ornaments, bajo sexto percussive, tololoche bass, dry norteño drums, group vocals, emotional romantic',
@@ -6213,12 +6234,12 @@ function buildSunoPrompt(userPrompt, orchStyle, bpm, key_sig) {
 
   const styleDesc = styleMap[orchStyle] || orchStyle;
   const tpl = typeof TEMPLATES !== 'undefined' ? TEMPLATES[orchStyle] : null;
-  const mood = tpl?.mood?.split(',')[0] || 'emotivo';
-  const vocalDesc = tpl?.vocal?.split(',')[0] || '';
+  const mood = tpl?.mood?.split(',')[0] || (orchStyle ? 'emotivo' : '');
+  const vocalDesc = form.instrumental ? '' : tpl?.vocal?.split(',')[0] || '';
 
-  let parts = [styleDesc, bpm + ' BPM', key_sig, mood];
-  if (vocalDesc) parts.push(vocalDesc);
-  if (userPrompt?.length > 10) parts.push(userPrompt.substring(0,200));
+  const parts = [styleDesc, form.sendBpm && bpm + ' BPM', form.sendKey && key_sig, mood, vocalDesc].filter(Boolean);
+  const own = (userPrompt || '').substring(0, 700);
+  if (own) form.simple ? parts.unshift(own) : parts.push(own); // en Simple manda la descripción
 
   const raw = parts.join(', ');
   // Suno policy: strip any artist/band names to avoid rejection
@@ -6980,9 +7001,7 @@ function masterAddToLibrary() {
     createdAt: new Date().toISOString(), source: 'master',
   };
   if (typeof S !== 'undefined') {
-    S.songs.unshift(song);
-    if (typeof refreshUI === 'function') refreshUI();
-    if (typeof refreshSidebarLib === 'function') refreshSidebarLib();
+    addSong(song);
   }
   saveAndTell(song, '✅ "' + name + '" guardada en Librería');
   nav('library');

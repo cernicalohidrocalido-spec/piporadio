@@ -8,6 +8,7 @@ const SERVICES = {
     routes: {
       '/api/v2/generate':   { method: 'POST', params: [] },
       '/api/feed':          { method: 'GET',  params: ['workId'] },
+      '/api/v2/credits':    { method: 'GET',  params: [] },
       '/api/query-credits': { method: 'GET',  params: [] },
     },
   },
