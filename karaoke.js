@@ -330,7 +330,7 @@ async function karLoad(k, files) {
 }
 // Segundas voces: rec = { blob, zip, shift, voz, full }. zip: junto con la voz guardada forman toda la voz;
 // voz: además se sacaron aquí de esa voz (versión anterior), y al quitarlas se le devuelven;
-// full: se sacaron de la canción completa, y solo valen con la pista que había.
+// full: de una versión anterior; traen música y solo valen con la pista que había.
 async function karLoadChoir(k, rec) {
   const raw = await decode(rec.blob);
   k.cor = { rec, raw, buf: rec.shift ? karSlide(raw, rec.shift) : raw }; k.out = null;
@@ -637,9 +637,9 @@ function karDropChoir() {
   return karWork('Quitando las segundas voces', async () => { await karGiveBack(k); k.cor = null; k.out = null; await karPut(k.song.id + '/coros'); karSave(); });
 }
 // ── Sacar las segundas voces de la voz, en esta computadora (coros.mjs) ──
-async function karChoirRun(buf, say, signal) {
-  const { CHUNK, TRIM, STEP } = await import('./coros.mjs'), n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(Math.min(1, buf.numberOfChannels - 1));
-  const res = await fetch('lib/coros.onnx', { signal }).catch(e => { signal.throwIfAborted(); throw new Error('No se pudo descargar el separador de voces. Revisa tu internet'); });
+async function karChoirRun(buf, kind, step, say, signal) {
+  const { CHUNK, KINDS } = await import('./coros.mjs'), { TRIM, STEP, file } = KINDS[kind], n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(Math.min(1, buf.numberOfChannels - 1));
+  const res = await fetch(file, { signal }).catch(e => { signal.throwIfAborted(); throw new Error('No se pudo descargar el separador de voces. Revisa tu internet'); });
   if (!res.ok) throw new Error('No se pudo descargar el separador de voces (error ' + res.status + '). Recarga la página');
   const model = new Uint8Array(await res.arrayBuffer());
   const out = getCtx().createBuffer(2, n, buf.sampleRate), jobs = [];
@@ -649,7 +649,7 @@ async function karChoirRun(buf, say, signal) {
   }
   if (!jobs.length) return out;
   const cut = (x, from) => { const c = new Float32Array(CHUNK), a = Math.max(0, from - TRIM); c.set(x.subarray(a, Math.min(n, from - TRIM + CHUNK)), a - (from - TRIM)); return c; };
-  let done = 0; const left = new Set(jobs), total = jobs.length, tell = () => say('Separando las segundas voces, ' + Math.round(done / total * 100) + '%');
+  let done = 0; const left = new Set(jobs), total = jobs.length, tell = () => say(step + ', ' + Math.round(done / total * 100) + '%');
   const work = async (size, gpu) => {
     const team = Array.from({ length: Math.min(left.size, size) }, () => new Worker('coros.mjs', { type: 'module' })), queue = [...left]; let slow = 0;
     try {
@@ -666,7 +666,7 @@ async function karChoirRun(buf, say, signal) {
             }
             give();
           };
-          w.postMessage({ model, gpu });
+          w.postMessage({ model, gpu, kind });
         }
       });
     } finally { clearTimeout(slow); team.forEach(w => w.terminate()); }
@@ -678,18 +678,29 @@ async function karChoirRun(buf, say, signal) {
   await work(Math.max(1, Math.min((navigator.deviceMemory || 4) >= 8 ? 4 : 2, Math.floor(cores / 2))), false);
   return out;
 }
-// El modelo quita solo la voz principal de la canción completa: queda la música con los coros.
-// Se guarda la diferencia con la pista, así que al 100% suena justo lo que dio el modelo.
+// Los modelos se entrenaron a 44100 Hz y con canciones a buen volumen; fuera de ahí separan mucho peor.
+async function karPrepare(buf) {
+  let top = 0; for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) top = Math.max(top, Math.abs(d[i])); }
+  const gain = top > 1e-4 ? 0.85 / top : 1, wav = await (await bufferToWAV(await karMix([[buf, gain]]))).arrayBuffer();
+  return { gain, buf: await new OfflineAudioContext(2, 1, 44100).decodeAudioData(wav) };
+}
+// Dos pasos: quitar la voz principal de la canción completa y, de lo que queda, sacar solo las voces.
 function karFindChoir() {
   const k = kar;
   return karWork('Preparando el separador de voces', async (say, signal) => {
-    if (!await loadSongAudio(k.song) || !k.song.buffer) throw new Error('«' + k.song.name + '» no tiene audio guardado');
-    const full = await karChoirRun(k.song.buffer, say, signal);
+    let rest;
+    if (k.cor?.rec.full) rest = await karMix([[k.inst, 1], [k.cor.buf, 1]], k.inst.length); // de la versión anterior: el primer paso ya está hecho
+    else {
+      if (!await loadSongAudio(k.song) || !k.song.buffer) throw new Error('«' + k.song.name + '» no tiene audio guardado');
+      const song = await karPrepare(k.song.buffer);
+      rest = await karMix([[await karChoirRun(song.buf, 'coros', 'Paso 1 de 2: quitando la voz principal', say, signal), 1 / song.gain]]);
+    }
+    const { buf, gain } = await karPrepare(rest), choir = await karChoirRun(buf, 'voces', k.cor?.rec.full ? 'Quitando la música' : 'Paso 2 de 2: quitando la música', say, signal);
     say('Guardando las segundas voces');
-    const blob = await bufferToWAV(await karMix([[full, 1], [k.inst, -1]], k.inst.length)); signal.throwIfAborted();
+    const blob = await bufferToWAV(await karMix([[choir, 1 / gain]])); signal.throwIfAborted();
     await karGiveBack(k);
-    const kept = await karSetChoir(k, { blob, zip: false, full: true, shift: 0 }); k.set.choir = true; k.set.choirVol = 1; karSave();
-    toast(kept ? '✅ Segundas voces listas. Escucha el karaoke con «Ver y oír»' : '⚠️ No hay espacio para guardar las segundas voces. Termina el video sin cerrar la página', kept ? 7000 : 10000);
+    const kept = await karSetChoir(k, { blob, zip: false, shift: 0 }); k.set.choir = true; karSave();
+    toast(kept ? '✅ Segundas voces listas. Escúchalas con «Oír solas»' : '⚠️ No hay espacio para guardar las segundas voces. Termina el video sin cerrar la página', kept ? 7000 : 10000);
   });
 }
 
@@ -852,7 +863,7 @@ function karSync() {
   $('karVoiceState').innerHTML = k.inst ? '<i class="fas fa-circle-check"></i> ' + (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
   $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
   $('karSwapBox').hidden = !k.pair || !!k.cor?.rec.zip || !!k.cor?.rec.full; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
-  $('karChoirBox').hidden = !k.inst; $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor?.rec.full || !!k.cor?.rec.zip && !k.cor.rec.voz; $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
+  $('karChoirBox').hidden = !k.inst; $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor && !k.cor.rec.full && !k.cor.rec.voz; $('karChoirFindTxt').textContent = k.cor?.rec.full ? 'Quitar la música' : 'Sacarlas de la canción'; $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
   $('karChoirState').innerHTML = !k.cor ? 'Opcional' : set.choir ? '<i class="fas fa-circle-check"></i> Listas' : 'Apagadas';
   $('karChoir').checked = set.choir; $('karChoirVol').value = set.choirVol * 100; $('karChoirVol').style.setProperty('--p', set.choirVol / 1.5); $('karChoirV').textContent = Math.round(set.choirVol * 100) + '%'; if (!set.choir) $('karChoirVol').disabled = true;
   $('karLineState').textContent = lines ? lines + ' renglones' : 'Pendiente';
@@ -964,10 +975,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <div id="karChoirBox" class="kar-choir" hidden><div class="kar-h"><b>Segundas voces</b><span id="karChoirState"></span></div>
           <div id="karChoirOn"><label class="vc-check"><input type="checkbox" id="karChoir"> <span>Que suenen en el karaoke</span></label>
             <div class="opt"><label class="opt-l" for="karChoirVol">Volumen</label><input type="range" class="tick" id="karChoirVol" min="0" max="150" step="5"><output class="opt-v" id="karChoirV"></output></div>
-            <div class="ed-row"><span id="karChoirMove">Si no van a tiempo <button class="st-chip sm" id="karChoirEarly">Antes</button> <button class="st-chip sm" id="karChoirLate">Después</button></span><span class="st-sp"></span><button class="st-chip sm" id="karChoirSolo"><i class="fas fa-headphones"></i> Oír solas</button><button class="st-chip sm" id="karChoirDel">Quitar</button></div><div class="opt-note" id="karChoirFull">Salieron de la canción completa. En «Oír solas» es normal que quede algo de música.</div></div>
-          <button class="btn" id="karChoirFind"><i class="fas fa-wand-magic-sparkles"></i> Sacarlas de la canción</button>
+            <div class="ed-row"><span id="karChoirMove">Si no van a tiempo <button class="st-chip sm" id="karChoirEarly">Antes</button> <button class="st-chip sm" id="karChoirLate">Después</button></span><span class="st-sp"></span><button class="st-chip sm" id="karChoirSolo"><i class="fas fa-headphones"></i> Oír solas</button><button class="st-chip sm" id="karChoirDel">Quitar</button></div><div class="opt-note" id="karChoirFull">Estas segundas voces traen música. «Quitar la música» las deja limpias sin repetir el paso largo.</div></div>
+          <button class="btn" id="karChoirFind"><i class="fas fa-wand-magic-sparkles"></i> <span id="karChoirFindTxt"></span></button>
           <label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karChoirTxt"></span><input type="file" id="karChoirUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
-          <div class="opt-note" id="karChoirNote">«Sacarlas de la canción» es gratis: tu computadora quita solo la voz principal y deja los coros. Tarda unos minutos, y la primera vez descarga unos 50 MB. Si ya las tienes aparte, súbelas.</div></div></div>
+          <div class="opt-note" id="karChoirNote">«Sacarlas de la canción» es gratis: tu computadora quita la voz principal y la música, y deja los coros. Tarda unos minutos, y la primera vez descarga unos 70 MB. Si ya las tienes aparte, súbelas.</div></div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
           <div class="opt-note" id="karStale" hidden>La letra cambió. Sincronízala otra vez para que el video la use.</div>
