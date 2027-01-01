@@ -271,6 +271,8 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-side{position:sticky;top:0}
 .kar-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:16px}
 .kar-h span{font-size:13px;color:var(--txt2)}
+.kar-h .fa-circle-check{color:#2fb36d}
+.kar-top{margin-bottom:0}
 #page-karaoke .ed-tools>*{flex:1;justify-content:center;white-space:nowrap}
 #page-karaoke .ed-tools{margin:0 0 8px}
 #page-karaoke .textarea{min-height:200px;margin-bottom:10px}
@@ -297,5 +299,6 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 #karTapGo small{font-size:12px;font-weight:500}
 .kar-busy{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg1);border:1px solid var(--border2);border-radius:14px;box-shadow:var(--shadow-lg)}
 .kar-busy span{flex:1}
+.kar-busy.bad{border-color:#e5484d}.kar-busy.bad svg,.kar-busy.bad i{display:none}
 @media(max-width:1000px){.kar-grid{grid-template-columns:minmax(0,1fr)}.kar-side{position:static}}
 @media(max-width:560px){.kar-row{flex-wrap:wrap}.kar-row .kar-text{flex-basis:70%}.kar-pick{flex-wrap:wrap}}

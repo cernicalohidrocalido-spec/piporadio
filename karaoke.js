@@ -301,6 +301,7 @@ async function openKaraoke(song) {
   for (const [id, k] of [['karTitle', 'title'], ['karArtist', 'artist'], ['karLyrics', 'lyrics']]) $(id).value = mine.set[k];
   $('karGuide').value = mine.set.guide * 100; $('karMaster').checked = mine.set.master;
   karSync(); karRows(); karRefresh();
+  songFile(song).catch(() => null).then(f => { mine.has = !!f; if (kar === mine) karSync(); });
   const [files, pic] = await Promise.all([karGet(song.id + '/pistas'), karGet(song.id + '/fondo')]);
   // Si se separó antes al cantar con la voz propia, se aprovecha.
   const have = files || await workGet(song.id + '/pistas');
@@ -342,11 +343,11 @@ async function karWork(text, fn) {
   if (kar.busy) return;
   const mine = kar, t0 = Date.now(), ctl = new AbortController(); let step = text;
   const show = () => { $('karMsg').textContent = step + ' · ' + fmtT((Date.now() - t0) / 1000); };
-  mine.busy = ctl; karStop(); show(); karSync();
+  mine.busy = ctl; mine.err = ''; karStop(); show(); karSync();
   const clock = setInterval(show, 1000);
   try { await fn(s => { step = s; show(); }, ctl.signal); }
-  catch (e) { if (ctl.signal.aborted) toast('Cancelado'); else { console.error('Karaoke:', e); toast('⚠️ ' + e.message, 12000); } }
-  clearInterval(clock); mine.busy = null; $('karMsg').textContent = ''; karSync(); karRefresh();
+  catch (e) { if (ctl.signal.aborted) toast('Cancelado'); else { console.error('Karaoke:', e); mine.err = e.message; } }
+  clearInterval(clock); mine.busy = null; karSync(); karRefresh();
 }
 
 // ── 1. Quitar la voz ──
@@ -465,14 +466,18 @@ function karTexts() {
   return t;
 }
 function karSetLines(lines) { kar.set.lines = lines; karSave(); karRows(); karRefresh(); karSync(); }
+// Para buscar las palabras basta un MP3 pequeño (unos 2 MB). El WAV de Suno pesa 50 MB y tarda minutos en subir.
+async function karVoiceFile(k) {
+  if (!k.voc && (!await loadSongAudio(k.song) || !k.song.buffer)) throw new Error('«' + k.song.name + '» no tiene audio guardado');
+  const src = k.voc || k.song.buffer, sr = 24000, off = new OfflineAudioContext(1, Math.ceil(src.duration * sr), sr), n = off.createBufferSource();
+  n.buffer = src; n.connect(off.destination); n.start();
+  return new File(await masterJob('mp3', await off.startRendering(), { kbps: 64 }), 'voz.mp3', { type: 'audio/mpeg' });
+}
 function karAuto() {
   const texts = karTexts(), k = kar; if (!texts.length) return;
   if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs, o marca la letra a mano', 7000); return; }
-  return karWork('Escuchando dónde se canta cada palabra', async (say, signal) => {
-    const voc = k.voc && (await karGet(k.song.id + '/pistas'))?.find(f => isVocalStem(f.name));
-    let file = voc ? new File([voc.blob], voc.name.split('/').pop(), { type: voc.blob.type || 'audio/mpeg' }) : await songFile(k.song);
-    if (voc && voc.blob.size > 15e6) file = await masterJob('mp3', k.voc).then(p => new File(p, 'voz.mp3', { type: 'audio/mpeg' })).catch(() => file); // un WAV tarda mucho en subir
-    if (!file) return;
+  return karWork('Preparando el audio', async (say, signal) => {
+    const file = await karVoiceFile(k); signal.throwIfAborted(); say('ElevenLabs está buscando cada palabra');
     const form = new FormData(); form.append('file', file, file.name); form.append('text', texts.join('\n'));
     let res;
     try { res = await (await elevenCall('/v1/forced-alignment', form, { timeout: 300e3, signal })).json(); }
@@ -596,13 +601,19 @@ function karSync() {
   const k = kar, busy = !!k?.busy;
   $('karWork').hidden = !k; $('karEmpty').hidden = !!k;
   const sel = $('karSong'), list = S.songs.filter(s => !s.instrumental || s.karaoke);
-  sel.innerHTML = '<option value="">Elige una canción</option>' + list.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  sel.innerHTML = '<option value="">Elige una canción</option>' + list.map(s => `<option value="${s.id}">${esc(s.name)}${list.some(o => o !== s && o.name === s.name) && s.duration ? ' (' + fmtT(s.duration) + ')' : ''}</option>`).join('');
   sel.value = k ? k.song.id : ''; sel.disabled = busy;
+  // En una canción generada, «duration» es la que se pidió, no la real.
+  const dur = k?.song.buffer?.duration || (k?.song.source === 'upload' && k.song.duration) || 0, off = k?.inst && dur && Math.abs(k.inst.duration - dur) > 5;
+  $('karSongState').innerHTML = k?.has ? '<i class="fas fa-circle-check"></i> Lista' + (dur ? ' · ' + fmtT(dur) : '') : k?.has === false ? 'Sin audio guardado' : '';
   if (!k) return;
+  $('karLong').hidden = !off; if (off) $('karLong').textContent = 'La pista dura ' + fmtT(k.inst.duration) + ' y la canción ' + fmtT(dur) + '. Revisa que sean de la misma versión.';
   const { set } = k, lines = set.lines?.length || 0;
   $('karWork').querySelectorAll('button,input,textarea').forEach(e => { if (e.id !== 'karStop') e.disabled = busy; });
-  $('karBusy').hidden = !busy;
-  $('karVoiceState').textContent = k.inst ? (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
+  // El motivo de un fallo se queda a la vista hasta cerrarlo o volver a intentarlo.
+  $('karBusy').hidden = !busy && !k.err; $('karBusy').classList.toggle('bad', !busy && !!k.err);
+  $('karStop').textContent = busy ? 'Cancelar' : 'Cerrar'; if (!busy) $('karMsg').textContent = k.err || '';
+  $('karVoiceState').innerHTML = k.inst ? '<i class="fas fa-circle-check"></i> ' + (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
   $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
   $('karSwapBox').hidden = !k.pair; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
   $('karLineState').textContent = lines ? lines + ' renglones' : 'Pendiente';
@@ -699,13 +710,14 @@ document.addEventListener('DOMContentLoaded', () => {
   page.className = 'page'; page.id = 'page-karaoke';
   page.innerHTML = `
   <div class="sec-hdr"><div><div class="sec-title">Karaoke</div><div class="sec-sub">Quita la voz, sincroniza la letra y crea un video para YouTube</div></div></div>
-  <label class="lbl" for="karSong">Canción con voz</label>
+  <div class="kar-h kar-top"><label class="lbl" for="karSong">Canción con voz</label><span id="karSongState"></span></div>
   <div class="kar-pick"><select class="inp" id="karSong"></select><label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> Subir canción o ZIP<input type="file" id="karUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label></div>
   <div class="empty" id="karEmpty"><i class="fas fa-closed-captioning"></i><p>Sube el ZIP que te da Suno al separar la voz. Ya trae todo el audio y solo faltará la letra.<br>También puedes subir la canción con voz, y después la pista sin voz.</p></div>
   <div class="kar-grid" id="karWork" hidden>
     <div>
       <div class="card kar-card"><div class="kar-h"><b>1. Pista sin voz</b><span id="karVoiceState"></span></div>
         <div class="ed-tools"><label class="st-up" id="karTrackBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karTrackTxt"></span><input type="file" id="karTrack" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label><button class="btn" id="karSplit"><i class="fas fa-microphone-slash"></i> No la tengo: quitar la voz</button></div>
+        <div class="opt-note" id="karLong" hidden></div>
         <div class="opt-note" id="karSwapBox">¿Se oye la voz en lugar de la música? <button class="st-chip sm" id="karSwap">Intercambiar</button></div>
         <div class="opt-note" id="karVoiceNote">Sube el ZIP de Get Stems de Suno tal como se descarga, o solo la pista sin voz. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
@@ -766,7 +778,7 @@ document.addEventListener('DOMContentLoaded', () => {
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; if (kar.src && kar.guideGain) kar.guideGain.gain.value = kar.set.guide; karSave(); karSync(); });
   on('karMaster', 'change', e => { kar.set.master = e.target.checked; karSave(); });
   on('karGo', 'click', karMakeVideo); on('karKeep', 'click', karKeepTrack);
-  on('karStop', 'click', () => kar?.busy?.abort());
+  on('karStop', 'click', () => { if (kar?.busy) kar.busy.abort(); else if (kar) { kar.err = ''; karSync(); } });
   // Al cambiar de pantalla se para el sonido; los trabajos siguen.
   document.addEventListener('click', e => { if (e.target.closest('.nav-item') && kar) { if (kar.tap) karTapEnd(); karStop(); } });
   addEventListener('beforeunload', e => { karFlush(); if (kar?.busy) e.preventDefault(); });

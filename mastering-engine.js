@@ -559,7 +559,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
       else if (op === 'master') { result = master(channels, sr, options, progress); transfer = result.channels.map(c => c.buffer); }
       else if (op === 'mp3') {
         if (!root.lamejs) root.importScripts('lib/lame.min.js');
-        result = encodeMp3(channels, sr, 320, progress);
+        result = encodeMp3(channels, sr, options?.kbps || 320, progress);
       }
       root.postMessage({ id, result }, transfer);
     } catch (e) { root.postMessage({ id, error: e.message }); }
