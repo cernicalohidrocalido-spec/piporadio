@@ -525,7 +525,7 @@ function renderStudio() {
   if (S.inTrash) html += `<div class="st-day">Papelera${S.trash.length ? ' <button class="st-link" data-act="empty">Vaciar</button>' : ''}</div>`;
   if (S.generating && !S.inTrash) html += `<div class="st-row wait"><span class="st-art"><i class="fas fa-circle-notch fa-spin"></i></span><div class="st-info"><div class="st-name"><b>${esc(S.generating)}</b></div><div class="st-desc">Creando tu canción…</div></div></div>`;
   if (!S.generating && !S.inTrash) html += pendingHTML();
-  if (S.singing && !S.inTrash) html += `<div class="st-row wait"><span class="st-art"><i class="fas fa-circle-notch fa-spin"></i></span><div class="st-info"><div class="st-name"><b>${esc(S.singing.name)}</b></div><div class="st-desc">${esc(S.singing.text)}</div></div></div>`;
+  if (S.singing && !S.inTrash) html += `<div class="st-row wait"><span class="st-art"><i class="fas fa-circle-notch fa-spin"></i></span><div class="st-info"><div class="st-name"><b>${esc(S.singing.name)}</b></div><div class="st-desc" id="singState" role="status">${esc(S.singing.text)}</div><div class="st-acts"><button class="st-chip sm" onclick="cancelSing()">Cancelar</button></div></div></div>`;
   for (const s of list) {
     if (byDate && dayName(s) !== day) html += `<div class="st-day">${day = dayName(s)}</div>`;
     html += rowHTML(s);
