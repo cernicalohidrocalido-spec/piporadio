@@ -16,9 +16,6 @@ module.exports = function handler(req, res) {
   const base = BASES[service || 'udio'];
   if (!base) { res.statusCode = 400; res.end(JSON.stringify({error:'Unknown service'})); return; }
 
-  // Sin la barra inicial, un "path" como ".otro.com" cambiaría el servidor que recibe la clave
-  if (path && !path.startsWith('/')) { res.statusCode = 400; res.end(JSON.stringify({error:'Invalid path'})); return; }
-
   const targetUrl = base + (path || '');
   const parsed    = url.parse(targetUrl);
   const lib       = parsed.protocol === 'https:' ? https : http;
