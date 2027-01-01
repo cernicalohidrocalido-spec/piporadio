@@ -58,3 +58,28 @@ test('mide la reverb de la voz original', () => {
   }
   assert.ok(ctx.matchRoom(dry, dry).mix < 0.02, 'voz seca');
 });
+// ZIP de un archivo sin comprimir, con ZIP64 si se pide, como los crean muchos servidores.
+function makeZip(name, body, z64) {
+  const n = Buffer.from(name), b = Buffer.from(body), F = 0xFFFFFFFF, u64 = (...v) => { const o = Buffer.alloc(8 * v.length); v.forEach((x, i) => o.writeBigUInt64LE(BigInt(x), i * 8)); return o; };
+  const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50); local.writeUInt16LE(8, 6); local.writeUInt16LE(n.length, 26); // tamaños a cero: van después
+  const extra = z64 ? Buffer.concat([Buffer.from([1, 0, 24, 0]), u64(b.length, b.length, 0)]) : Buffer.alloc(0);
+  const dir = Buffer.alloc(46); dir.writeUInt32LE(0x02014b50); dir.writeUInt32LE(z64 ? F : b.length, 20); dir.writeUInt32LE(z64 ? F : b.length, 24); dir.writeUInt16LE(n.length, 28); dir.writeUInt16LE(extra.length, 30); dir.writeUInt32LE(z64 ? F : 0, 42);
+  const at = 30 + n.length + b.length, size = 46 + n.length + extra.length, parts = [local, n, b, dir, n, extra];
+  if (z64) {
+    const rec = Buffer.alloc(56); rec.writeUInt32LE(0x06064b50); u64(1, 1, size, at).copy(rec, 24);
+    const loc = Buffer.alloc(20); loc.writeUInt32LE(0x07064b50); u64(at + size).copy(loc, 8); parts.push(rec, loc);
+  }
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50); end.writeUInt16LE(z64 ? 0xFFFF : 1, 10); end.writeUInt32LE(z64 ? F : size, 12); end.writeUInt32LE(z64 ? F : at, 16);
+  return new Uint8Array(Buffer.concat([...parts, end])).buffer;
+}
+test('abre ZIP normales y ZIP64', async () => {
+  for (const z64 of [false, true]) {
+    const [f, ...more] = await ctx.unzip(makeZip('Vocals.wav', 'hola', z64));
+    assert.equal(more.length, 0); assert.equal(f.name, 'Vocals.wav'); assert.equal(Buffer.from(f.data).toString(), 'hola');
+  }
+});
+test('dice por qué no abre un ZIP', async () => {
+  const whole = makeZip('Vocals.wav', 'x'.repeat(200), true);
+  await assert.rejects(ctx.unzip(whole.slice(0, 150)), /incompleto/);
+  await assert.rejects(ctx.unzip(new Uint8Array(100).buffer), /no es un ZIP/);
+});

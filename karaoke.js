@@ -372,9 +372,10 @@ async function karImport(files) {
   let list = [];
   for (const f of files) {
     if (!karIsZip(f)) { list.push({ name: f.name, blob: f }); continue; }
-    const inside = await unzip(await f.arrayBuffer()).catch(e => { console.warn('ZIP:', e); throw new Error('No se pudo abrir el ZIP. Descárgalo otra vez de Suno, o descomprímelo y sube los audios'); });
+    const data = await f.arrayBuffer().catch(e => { console.warn('ZIP:', e); throw new Error('El navegador no pudo leer el ZIP de tu disco (' + Math.round(f.size / 1e6) + ' MB). Si está en OneDrive, cópialo antes a Descargas'); });
+    const inside = await unzip(data).catch(e => { console.warn('ZIP:', e); throw new Error((e.zip ? e.message : 'No se pudo abrir el ZIP (' + e.message + ')') + '. También puedes descomprimirlo y subir los dos audios a la vez en «Subir la pista sin voz»'); });
     const songs = inside.filter(x => KAR_TYPES[karExt(x.name)] && !/(^|\/)(__MACOSX\/|\.)/.test(x.name));
-    if (!songs.length) throw new Error('El ZIP no trae audios');
+    if (!songs.length) throw new Error('El ZIP no trae audios que el navegador pueda leer. Trae: ' + (inside.map(x => x.name).slice(0, 4).join(', ') || 'nada'));
     list.push(...songs.map(x => ({ name: x.name, blob: new Blob([x.data], { type: KAR_TYPES[karExt(x.name)] }) })));
   }
   const named = (kind, x) => ({ name: kind + '.' + (karExt(x.name) || 'mp3'), blob: x.blob });
