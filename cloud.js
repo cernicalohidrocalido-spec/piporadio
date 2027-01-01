@@ -16,7 +16,8 @@ function cloudCanon(x) {
   return JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v) ?? '';
 }
 const cloudSame = (a, b) => cloudCanon(a) === cloudCanon(b);
-const cloudHash = f => !f ? '' : Array.isArray(f) ? f.map(cloudHash).join() : [f.h, f.zip ? 1 : 0, f.shift || 0, ...(f.voz ? ['voz'] : [])].join('/');
+// Las segundas voces llevan además sus propios datos (zip, shift, voz, full…), que viajan tal cual.
+const cloudHash = f => { if (!f) return ''; if (Array.isArray(f)) return f.map(x => x.h).join(); const { h, size, type, ...more } = f; return h + cloudCanon(more); };
 // Cambios de dos computadoras sobre la misma versión. Devuelve los datos unidos, o null si
 // las dos tocaron la letra, el karaoke o sus pistas: ahí no se adivina, se guardan ambas.
 function cloudMerge(base, mine, theirs, baseFiles, myFiles, theirFiles) {
@@ -145,7 +146,7 @@ async function cloudBring(id, part) {
   for (const p of parts) {
     const f = st.files[p];
     if (p === 'pistas') { got[p] = []; for (const x of f) got[p].push({ name: x.name, blob: await cloudGet(x) }); }
-    else if (p === 'coros') got[p] = { blob: await cloudGet(f), zip: !!f.zip, shift: f.shift || 0, ...(f.voz ? { voz: true } : {}) };
+    else if (p === 'coros') { const { h, size, type, ...more } = f; got[p] = { ...more, blob: await cloudGet(f) }; }
     else got[p] = await cloudGet(f);
   }
   const now = cloudSt.get(id); // mientras bajaba pudo cambiar o eliminarse
@@ -213,7 +214,7 @@ async function cloudLocal(id, st, song, blobs, fresh) {
     if (part === 'pistas') {
       files.pistas = [];
       for (const x of v) { const f = await one(x.blob, part); files.pistas.push({ ...f, name: f.type === 'audio/mpeg' ? x.name.replace(/\.\w+$/, '.mp3') : x.name }); }
-    } else if (part === 'coros') files.coros = { ...await one(v.blob, part), zip: !!v.zip, shift: v.shift || 0, ...(v.voz ? { voz: true } : {}) };
+    } else if (part === 'coros') { const { blob, ...more } = v; files.coros = { ...JSON.parse(JSON.stringify(more)), ...await one(blob, part) }; }
     else files[part] = await one(v, part);
   }
   return files;
