@@ -1,6 +1,7 @@
 coros.onnx es el modelo UVR_MDXNET_KARA_2 de Ultimate Vocal Remover (https://github.com/Anjok07/ultimatevocalremovergui),
 de Anjok07, aufr33 y colaboradores, con la arquitectura MDX-Net de KUIELab y Woosung Choi (https://github.com/kuielab/mdx-net, MIT).
-Único cambio: los pesos se guardan en 16 bits para que pese la mitad. Piporadio no tiene relación con sus autores.
+voces.onnx es el modelo UVR_MDXNET_9482, de los mismos autores.
+Único cambio en ambos: los pesos se guardan en 16 bits para que pesen la mitad. Piporadio no tiene relación con sus autores.
 
 Ultimate Vocal Remover 6
 
