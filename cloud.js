@@ -16,7 +16,7 @@ function cloudCanon(x) {
   return JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v) ?? '';
 }
 const cloudSame = (a, b) => cloudCanon(a) === cloudCanon(b);
-const cloudHash = f => !f ? '' : Array.isArray(f) ? f.map(cloudHash).join() : [f.h, f.zip ? 1 : 0, f.shift || 0].join('/');
+const cloudHash = f => !f ? '' : Array.isArray(f) ? f.map(cloudHash).join() : [f.h, f.zip ? 1 : 0, f.shift || 0, ...(f.voz ? ['voz'] : [])].join('/');
 // Cambios de dos computadoras sobre la misma versión. Devuelve los datos unidos, o null si
 // las dos tocaron la letra, el karaoke o sus pistas: ahí no se adivina, se guardan ambas.
 function cloudMerge(base, mine, theirs, baseFiles, myFiles, theirFiles) {
@@ -132,21 +132,29 @@ const cloudGets = new Map();
 function cloudFetch(key) {
   const [id, part] = [+key.split('/')[0], key.split('/')[1]];
   if (!cloudHas(id, part)) return null;
+  if (part === 'coros') key = id + '/pistas'; // la misma bajada
   if (!cloudGets.has(key)) cloudGets.set(key, cloudBring(id, part).catch(e => { console.warn('Nube:', e); toast('⚠️ No se pudo traer el audio de la nube. ' + e.message, 9000); }).finally(() => cloudGets.delete(key)));
   return cloudGets.get(key);
 }
 async function cloudBring(id, part) {
-  const st = cloudSt.get(id), f = st.files[part];
+  const st = cloudSt.get(id);
+  // Pistas y segundas voces van juntas: una nueva con otra vieja sonaría doble o incompleta.
+  const parts = part === 'audio' || part === 'fondo' ? [part] : ['pistas', 'coros'].filter(p => st.need.includes(p));
   toast('☁️ Trayendo «' + (songById(id)?.name || 'la canción') + '» de la nube...', 60000);
-  let value;
-  if (part === 'pistas') { value = []; for (const x of f) value.push({ name: x.name, blob: await cloudGet(x) }); }
-  else if (part === 'coros') value = { blob: await cloudGet(f), zip: !!f.zip, shift: f.shift || 0 };
-  else value = await cloudGet(f);
+  const got = {}, was = parts.map(p => cloudHash(st.files[p])).join();
+  for (const p of parts) {
+    const f = st.files[p];
+    if (p === 'pistas') { got[p] = []; for (const x of f) got[p].push({ name: x.name, blob: await cloudGet(x) }); }
+    else if (p === 'coros') got[p] = { blob: await cloudGet(f), zip: !!f.zip, shift: f.shift || 0, ...(f.voz ? { voz: true } : {}) };
+    else got[p] = await cloudGet(f);
+  }
   const now = cloudSt.get(id); // mientras bajaba pudo cambiar o eliminarse
-  if (!now?.need?.includes(part) || cloudHash(now.files[part]) !== cloudHash(f)) return;
-  const saved = part === 'audio' ? await cloudStoreAudio(id, value) : await karStore(id + '/' + part, value);
-  if (!saved) { toast('⚠️ No hay espacio en este navegador para guardar el audio', 9000); return part === 'audio' ? value : undefined; }
-  now.need = now.need.filter(p => p !== part); await cloudKeep(id, now);
+  if (!parts.every(p => now?.need?.includes(p)) || parts.map(p => cloudHash(now.files[p])).join() !== was) return;
+  for (const p of parts) {
+    if (p === 'audio' ? await cloudStoreAudio(id, got[p]) : await karStore(id + '/' + p, got[p])) now.need = now.need.filter(x => x !== p);
+    else { toast('⚠️ No hay espacio en este navegador para guardar el audio', 9000); if (p === 'audio') return got[p]; break; }
+  }
+  await cloudKeep(id, now);
   toast('✅ Listo', 1500); refreshUI();
 }
 async function cloudReadAudio(id) {
@@ -205,7 +213,7 @@ async function cloudLocal(id, st, song, blobs, fresh) {
     if (part === 'pistas') {
       files.pistas = [];
       for (const x of v) { const f = await one(x.blob, part); files.pistas.push({ ...f, name: f.type === 'audio/mpeg' ? x.name.replace(/\.\w+$/, '.mp3') : x.name }); }
-    } else if (part === 'coros') files.coros = { ...await one(v.blob, part), zip: !!v.zip, shift: v.shift || 0 };
+    } else if (part === 'coros') files.coros = { ...await one(v.blob, part), zip: !!v.zip, shift: v.shift || 0, ...(v.voz ? { voz: true } : {}) };
     else files[part] = await one(v, part);
   }
   return files;
