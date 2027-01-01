@@ -23,6 +23,17 @@ Los Acosta · Los Temerarios · Liberación · Samuray · Tropicalisimo Apache �
 
 ---
 
+## 🔒 Entrada con usuario y contraseña
+
+En Vercel, `middleware.js` pide usuario y contraseña antes de servir la app, sus archivos y `/api/proxy`. Las credenciales se definen en **Vercel → Settings → Environment Variables** y nunca en el código:
+
+- `PIPORADIO_USER`
+- `PIPORADIO_PASSWORD` (mínimo 12 caracteres)
+
+Después de crearlas o cambiarlas hay que volver a publicar (**Redeploy**). Cambiarlas cierra todas las sesiones abiertas; si faltan, nadie puede entrar. La copia de GitHub Pages no puede pedir contraseña, así que redirige al sitio de Vercel.
+
+---
+
 ## 🚀 Deploy en GitHub Pages (gratis, en 5 minutos)
 
 ### Paso 1 — Crear el repositorio
