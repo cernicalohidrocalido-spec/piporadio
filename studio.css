@@ -303,3 +303,14 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 @media(max-width:1000px){.kar-grid{grid-template-columns:minmax(0,1fr)}.kar-side{position:static}}
 @media(max-width:560px){.kar-row{flex-wrap:wrap}.kar-row .kar-text{flex-basis:70%}.kar-pick{flex-wrap:wrap}}
 .kar-choir{margin-top:14px;padding-top:14px;border-top:1px solid var(--border2)}
+#karHist{margin-bottom:14px}
+#karHist summary{cursor:pointer;font-weight:700;font-size:16px}
+#karHist summary span{color:var(--txt2);font-weight:500;font-size:13px}
+#karHistList{max-height:320px;overflow:auto;margin:8px 0}
+.kar-hist{display:flex;align-items:center;gap:6px;padding:8px;border-radius:10px}
+.kar-hist.on{background:var(--accent-soft)}
+.kar-hist>div{flex:1;min-width:0}
+.kar-hist b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kar-hist small{display:block;color:var(--txt2);font-size:12.5px}
+.kar-hist small::first-letter{text-transform:uppercase}
+.kar-hist .st-chip{margin:0;white-space:nowrap}
