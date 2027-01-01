@@ -4291,6 +4291,13 @@ function clearRef(){
   toast('🗑️ Referencia de estilo quitada');
 }
 
+// Copia del DNA para guardar con la canción. El audio de referencia (AudioBuffer)
+// no se puede guardar en IndexedDB, así que solo se anota que hubo uno.
+function dnaForSong(){
+  if(!S_DNA.ref) return null;
+  return {...S_DNA, ref: typeof S_DNA.ref==='string' ? S_DNA.ref : 'audio'};
+}
+
 function toggleBeat(i){ S_DNA.rhythm[i]=!S_DNA.rhythm[i]; const el=document.getElementById('dnab'+i); if(el) el.classList.toggle('on',S_DNA.rhythm[i]); }
 
 function applyDNAToGenerator(){
@@ -4772,7 +4779,8 @@ async function generateSong() {
   };
 
   const style = STYLES[orchStyle] || STYLES['pop'];
-  const bpm   = S_DNA.bpm || bpmVal || style.tempoHint || 120;
+  // Manda el campo BPM: la referencia y las plantillas ya escriben ahí su valor.
+  const bpm   = Math.min(250, Math.max(50, bpmVal || S_DNA.bpm || style.tempoHint || 120));
 
   // Timeout guard: abort after 60 seconds
   let _genAborted = false;
@@ -4806,7 +4814,7 @@ async function generateSong() {
         genre: orchToGenre(orchStyle), orchStyle, bpm, key: keyVal, duration: durVal,
         prompt, lyrics, artSeed: Math.random()*10000|0,
         buffer: sunoResult.buffer, stemBuffers: null,
-        dna: S_DNA.ref ? {...S_DNA} : null, createdAt: new Date().toISOString(),
+        dna: dnaForSong(), createdAt: new Date().toISOString(),
         source: 'suno', sunoClipId: sunoResult.sunoClipId,
       };
       S.songs.unshift(song); saveDB(song); saveLS();
@@ -4869,7 +4877,7 @@ async function generateSong() {
       artSeed: Math.random()*10000|0,
       buffer: mixedBuf,
       stemBuffers: { inst: stemInst, accomp: stemAccomp, drums: stemDrums, vocal: stemVocal },
-      dna: S_DNA.ref ? { ...S_DNA } : null,
+      dna: dnaForSong(),
       voiceProfile: (S.recBuffer||vsRecBuffer) ? (document.getElementById('vsClassVal')?.textContent||'grabada') : null,
       createdAt: new Date().toISOString(),
     };
@@ -6325,7 +6333,7 @@ async function masterAnalyzeBuffer(buffer, mode) {
     : 0;
 
   // BPM via autocorrelation (simplified)
-  const bpm = await estimateBPM(data, sr);
+  const bpm = await masterEstimateBPM(data, sr);
 
   if (mode === 'source') {
     document.getElementById('ma-lufs').textContent = lufs + ' LU';
@@ -6352,7 +6360,7 @@ async function masterAnalyzeBuffer(buffer, mode) {
   return { lufs, peakDb, dr, bpm };
 }
 
-async function estimateBPM(data, sr) {
+async function masterEstimateBPM(data, sr) {
   const blockSz = Math.floor(sr * 0.01);
   const energies = [];
   for (let i = 0; i < Math.min(data.length, sr * 30); i += blockSz) {
