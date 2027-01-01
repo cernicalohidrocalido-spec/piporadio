@@ -368,6 +368,12 @@ function karRemoveVoice() {
 const KAR_TYPES = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', flac: 'audio/flac', ogg: 'audio/ogg' };
 const karExt = n => /\.(\w+)$/.exec(n)?.[1].toLowerCase();
 const karIsZip = f => karExt(f.name) === 'zip' || /zip/.test(f.type);
+// Parte de la canción en silencio, de 0 a 1.
+function karQuiet(buf) {
+  if (!buf) return 0;
+  const e = envelope(toMono(buf), buf.sampleRate), gate = e.reduce((m, v) => Math.max(m, v), 0) * 0.03;
+  return e.filter(v => v <= gate).length / (e.length || 1);
+}
 async function karImport(files) {
   let list = [];
   for (const f of files) {
@@ -380,7 +386,9 @@ async function karImport(files) {
   }
   const named = (kind, x) => ({ name: kind + '.' + (karExt(x.name) || 'mp3'), blob: x.blob });
   if (list.length === 1) {
-    if (isVocalStem(list[0].name)) throw new Error('Ese archivo parece ser la voz sola. Sube la pista sin voz, o las dos juntas');
+    // El nombre solo no basta para dudar: además tiene que callar tanto como una voz sola.
+    if (isVocalStem(list[0].name) && karQuiet(await decode(list[0].blob).catch(() => null)) > 0.15
+      && !confirm('«' + list[0].name.split('/').pop() + '» parece ser la voz sola. ¿Seguro que es la pista sin voz?')) throw new Error('Elige la pista sin voz, o las dos a la vez');
     return [named('instrumental', list[0])];
   }
   const bufs = await Promise.all(list.map(x => decode(x.blob))).catch(() => { throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); });
@@ -388,7 +396,7 @@ async function karImport(files) {
   if (!is) {
     if (list.length > 2) throw new Error('No sé cuál de los ' + list.length + ' audios es la voz. Ponle «vocals» o «voz» en el nombre');
     // La voz calla en las partes sin canto; la música casi nunca.
-    const quiet = bufs.map(b => { const e = envelope(toMono(b), b.sampleRate), g = e.reduce((m, v) => Math.max(m, v), 0) * 0.03; return e.filter(v => v <= g).length / (e.length || 1); });
+    const quiet = bufs.map(karQuiet);
     is = [quiet[0] > quiet[1], quiet[0] <= quiet[1]];
   }
   if (list.length === 2) return [named('instrumental', list[is[0] ? 1 : 0]), named('voz', list[is[0] ? 0 : 1])];
