@@ -213,7 +213,7 @@ async function edSave() {
   edStop(); const { song, buf } = ed, btn = $('edSave'), label = btn.innerHTML;
   ed.busy = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando…'; edSync();
   // El audio ya no es el que Suno guarda, así que la copia no conserva su pedido
-  const { audioUrl, blobUrl, audioBlob, stems, stemBuffers, vote, trashed, approx, sunoClipId, workId, track, audioId, job, ...rest } = song;
+  const { audioUrl, blobUrl, audioBlob, stems, stemBuffers, vote, trashed, approx, sunoClipId, workId, track, audioId, job, karaoke, ...rest } = song; // los tiempos del karaoke ya no valen
   const audio = await masterJob('mp3', buf).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; }); // si falla, se guarda un WAV
   const fresh = { ...rest, id: Date.now(), name: song.name + ' (editada)', createdAt: new Date().toISOString(), buffer: buf, duration: Math.round(buf.duration), source: 'edit', audioBlob: audio };
   ed.busy = false; btn.innerHTML = label; closeEditor(true);

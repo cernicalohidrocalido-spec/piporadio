@@ -651,6 +651,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   <div class="nav-item" onclick="nav('voiceseed')"><i class="fas fa-dna"></i> <span>Voice Seed</span></div>
   <div class="nav-item" onclick="nav('mixer')"><i class="fas fa-sliders"></i> <span>Mixer Pro</span></div>
   <div class="nav-item" onclick="nav('master')"><i class="fas fa-compact-disc"></i> <span>Masterizar</span></div>
+  <div class="nav-item" onclick="nav('karaoke')"><i class="fas fa-closed-captioning"></i> <span>Karaoke</span></div>
   <div class="nav-item" onclick="nav('library')"><i class="fas fa-music"></i> <span>Librería</span></div>
 
   <div class="nav-sec">Cuenta</div>
@@ -1909,7 +1910,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div class="card-title"><i class="fas fa-microphone" style="color:var(--nf)"></i> ElevenLabs — Clonación de voz profesional</div>
       <div class="api-banner" style="background:rgba(236,72,153,.06);border-color:rgba(236,72,153,.2)">
         <strong style="color:var(--nf)">🎤 ElevenLabs Voice Cloning</strong>
-        Cambia al cantante de tus canciones por tu voz clonada. Al crear la clave, da acceso a <b>Voice Changer</b>, <b>Música</b> y <b>Voces</b>.
+        Cambia al cantante de tus canciones por tu voz clonada. Al crear la clave, da acceso a <b>Voice Changer</b>, <b>Música</b> y <b>Voces</b>. Para sincronizar sola la letra del karaoke, también a <b>Alineación forzada</b>.
         Clonar tu voz requiere un plan Starter o superior. <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" style="color:var(--nf)">Crear clave →</a>
       </div>
       <div class="ig">
@@ -2248,6 +2249,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="voice.js"></script>
 <script src="remix.js"></script>
 <script src="editor.js"></script>
+<script src="karaoke.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════
@@ -2422,7 +2424,7 @@ async function loadSongAudio(song){
 }
 
 function deleteSongAudio(id){
-  audioSizes.delete(id);
+  audioSizes.delete(id); dropKaraoke(id);
   if(audioDB) idbRun(audioDB,'audio','readwrite',st=>st.delete(id)).catch(e=>console.warn('No se pudo borrar el audio:', e));
 }
 // La app traía 8 canciones de muestra (ids -1 a -8) que se copiaban a la librería
@@ -5150,6 +5152,7 @@ function nav(p){
   });
   if(p==='mixer') setTimeout(()=>{ initMixer(); startVisualizers(); }, 200);
   if(p==='library') updateLibCount();
+  if(p==='karaoke') karSync();
 }
 
 // ════════════════════════════════════════════
