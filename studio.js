@@ -136,13 +136,14 @@ function createForm() {
     instrumental: S.lyricsMode === 'none',
     duration: +$('songDur').value, autoDuration: $('songDur').dataset.auto === '1',
     exclude: val('optExclude'), gender: $('optGender').dataset.v, max: $('optMax').dataset.v === '1',
+    myVoice: $('optVoice').dataset.v === '1',
     weird: $('optWeird').dataset.auto === '1' ? null : $('optWeird').value / 100,
     styleWeight: $('optStyleW').value / 100,
     sendBpm: true, sendKey: true,
   };
   let orch = $('orchStyle').value;
   if (simple) { // en Simple solo cuenta lo que se ve: descripción, plantilla e instrumental
-    Object.assign(f, { exclude: '', gender: '', max: false, weird: null, styleWeight: .7, autoDuration: true });
+    Object.assign(f, { exclude: '', gender: '', max: false, myVoice: false, weird: null, styleWeight: .7, autoDuration: true });
     const said = +f.prompt.match(/(\d{2,3})\s*bpm/i)?.[1];
     f.sendBpm = !said && f.bpm !== 120;
     f.sendKey = f.key !== 'C maj';
@@ -158,7 +159,7 @@ function createForm() {
     f.prompt = [val('cusTags'), vocal && 'voz: ' + vocal, ref && 'inspiración: ' + ref].filter(Boolean).join(', ') || f.prompt;
     if (vocal) f.gender = ''; // manda lo que se escribió
   }
-  if (f.instrumental) { f.lyrics = ''; f.gender = ''; }
+  if (f.instrumental) { f.lyrics = ''; f.gender = ''; f.myVoice = false; }
   const found = orch === 'auto' ? detectOrch(f.prompt) : orch;
   f.orchKnown = !!found;
   f.orchStyle = found || (f.prompt ? 'pop' : 'grupero');
@@ -238,7 +239,7 @@ function clearCreate() {
   ['songPrompt', 'songLyrics', 'songName', 'optExclude', 'insDesc', 'cusVocal', 'cusTags', 'cusRef'].forEach(id => { $(id).value = ''; });
   $('orchStyle').value = 'auto'; $('bpmInput').value = 120; $('keyInput').selectedIndex = 0; $('insBpm').value = 90; $('insStyle').selectedIndex = 0;
   ['songDur', 'optWeird', 'optStyleW'].forEach(resetOpt);
-  markSeg('optGender', 'male'); markSeg('optMax', '');
+  markSeg('optGender', 'male'); markSeg('optMax', ''); markSeg('optVoice', '');
   document.querySelectorAll('#promptTags .on,.tpl-card.sel').forEach(e => e.classList.remove('on', 'sel'));
   $('tplActiveInfo').style.display = 'none';
   clearAPB(); dismissLyrics(); setLM('manual'); lyCount($('songLyrics'));
@@ -408,6 +409,7 @@ const SONG_ACTIONS = {
   details: ['fa-align-left', 'Letra y detalles', s => showDetails(s)],
   reuse: ['fa-recycle', 'Reutilizar ajustes', s => reuseSong(s)],
   ref: ['fa-fingerprint', 'Usar como referencia', async s => { const f = await songFile(s); if (f) { nav('generate'); setCreateMode('advanced'); studioView('create'); $('dropZone').closest('details').open = true; analyzeRef(f); } }],
+  sing: ['fa-microphone', 'Cantar con mi voz', s => openSing(s)],
   mix: ['fa-sliders', 'Abrir en Mixer', s => mixSong(s)],
   master: ['fa-compact-disc', 'Masterizar', async s => { const f = await songFile(s); if (f) { nav('master'); masterLoadFile(f); } }],
   rename: ['fa-pen', 'Cambiar nombre', s => renameSong(s)],
@@ -514,7 +516,7 @@ function rowHTML(s) {
     <button class="st-art" data-act="${S.inTrash ? '' : 'play'}" ${S.inTrash ? 'disabled' : ''} aria-label="${cur && S.playing ? 'Pausar' : 'Reproducir'} ${esc(s.name)}"><canvas width="96" height="96"></canvas>
       <span class="st-play"><i class="fas fa-${cur && S.playing ? 'pause' : 'play'}"></i></span><span class="st-dur">${fmtT(s.duration)}</span></button>
     <div class="st-info">
-      <div class="st-name"><b>${esc(s.name || 'Sin título')}</b> <em>${esc(modelName(s))}</em>${noAudio ? '<em class="warn" title="El audio de esta canción no está guardado en este navegador">sin audio</em>' : ''}</div>
+      <div class="st-name"><b>${esc(s.name || 'Sin título')}</b> <em>${esc(modelName(s))}</em>${s.voiceOf ? '<em title="Cantada con la voz «' + esc(s.voiceOf) + '»">mi voz</em>' : ''}${noAudio ? '<em class="warn" title="El audio de esta canción no está guardado en este navegador">sin audio</em>' : ''}</div>
       <div class="st-desc">${esc(s.prompt || s.lyrics?.replace(/\s+/g, ' ') || '')}</div>
       <div class="st-acts">${acts}</div>
     </div>
@@ -527,11 +529,12 @@ function renderStudio() {
   let html = '', day = null;
   if (S.inTrash) html += `<div class="st-day">Papelera${S.trash.length ? ' <button class="st-link" data-act="empty">Vaciar</button>' : ''}</div>`;
   if (S.generating && !S.inTrash) html += `<div class="st-row wait"><span class="st-art"><i class="fas fa-circle-notch fa-spin"></i></span><div class="st-info"><div class="st-name"><b>${esc(S.generating)}</b></div><div class="st-desc">Creando tu canción…</div></div></div>`;
+  if (S.singing && !S.inTrash) html += `<div class="st-row wait"><span class="st-art"><i class="fas fa-circle-notch fa-spin"></i></span><div class="st-info"><div class="st-name"><b>${esc(S.singing.name)}</b></div><div class="st-desc">${esc(S.singing.text)}</div></div></div>`;
   for (const s of list) {
     if (byDate && dayName(s) !== day) html += `<div class="st-day">${day = dayName(s)}</div>`;
     html += rowHTML(s);
   }
-  if (!list.length && !S.generating) {
+  if (!list.length && !S.generating && !S.singing) {
     html += `<div class="empty"><i class="fas fa-${S.inTrash ? 'trash' : 'music'}"></i><p>${S.inTrash ? 'La papelera está vacía'
       : S.songs.length ? 'Ninguna canción coincide con lo que buscas' : 'Aquí aparecerán tus canciones. Describe una y pulsa «Crear».'}</p></div>`;
   }

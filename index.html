@@ -1108,6 +1108,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <input type="range" class="tick" id="songDur" min="10" max="90" step="5" value="45" data-def="45" data-auto="1" oninput="touchOpt(this)" aria-label="Duración"><output class="opt-v" id="songDurV">0:45</output></div>
     <div class="opt suno-only"><div class="opt-l">Modo Máx <span class="opt-i" title="Suno dedica más proceso a la canción. Cuesta el doble de créditos.">?</span></div>
       <div class="seg" id="optMax" data-v=""><button data-v="" class="on" onclick="setSeg(this)">No</button><button data-v="1" onclick="setSeg(this)">Sí</button></div></div>
+    <div class="opt suno-only"><div class="opt-l">Cantar con mi voz <span class="opt-i" title="Cuando Suno termina, ElevenLabs cambia la voz de la primera versión por la tuya. Gasta saldo de ElevenLabs.">?</span></div>
+      <div class="seg" id="optVoice" data-v=""><button data-v="" class="on" onclick="setAutoVoice(this)">No</button><button data-v="1" onclick="setAutoVoice(this)">Sí</button></div></div>
     <div class="opt suno-only"><div class="opt-l">Rareza <button class="opt-r" onclick="resetOpt('optWeird')" title="Restablecer" aria-label="Restablecer rareza"><i class="fas fa-rotate-left"></i></button></div>
       <input type="range" class="tick" id="optWeird" min="0" max="100" step="5" value="50" data-def="50" data-auto="1" oninput="touchOpt(this)" aria-label="Rareza"><output class="opt-v" id="optWeirdV">Auto</output></div>
     <div class="opt suno-only"><div class="opt-l">Influencia del estilo <button class="opt-r" onclick="resetOpt('optStyleW')" title="Restablecer" aria-label="Restablecer influencia del estilo"><i class="fas fa-rotate-left"></i></button></div>
@@ -1379,6 +1381,23 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 
   <div class="vs-layout">
     <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title"><i class="fas fa-microphone-lines" style="color:var(--gold)"></i> Tu voz para cantar</div>
+        <div class="opt-note">Suno crea la canción y ElevenLabs cambia al cantante por tu voz, con la misma melodía y letra. Después, abre el menú «…» de una canción y pulsa «Cantar con mi voz».</div>
+        <div style="display:flex;gap:8px">
+          <select class="inp" id="myVoiceSel" aria-label="Voz para cantar" style="flex:1;min-width:0" onchange="pickVoice(this.value)"></select>
+          <button class="btn" onclick="loadVoices()"><i class="fas fa-rotate"></i> Actualizar</button>
+        </div>
+        <div class="opt-note" id="myVoiceNote" style="margin:8px 2px 0"></div>
+        <details class="st-det" style="margin:12px 0 0">
+          <summary><i class="fas fa-plus"></i> <span>Crear mi voz clonada</span></summary>
+          <div class="opt-note">Graba aquí abajo, o elige audios donde cantes tú solo, sin música ni eco. Con 1 o 2 minutos suele bastar. Hace falta un plan Starter o superior de ElevenLabs.</div>
+          <input class="inp" id="cloneName" maxlength="60" placeholder="Nombre de la voz" aria-label="Nombre de la voz" style="margin-bottom:8px">
+          <input class="inp" id="cloneFiles" type="file" accept="audio/*" multiple aria-label="Audios de mi voz" style="margin-bottom:8px">
+          <label class="opt-note" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="cloneOk" style="margin-top:3px"> <span>Esta voz es mía, o tengo permiso de su dueño, y acepto enviar los audios a ElevenLabs.</span></label>
+          <button class="btn-pri" id="cloneBtn" onclick="createClone()"><i class="fas fa-microphone"></i> Crear mi voz</button>
+        </details>
+      </div>
       <!-- Recording -->
       <div class="card-gold" style="margin-bottom:14px">
         <div class="card-title"><i class="fas fa-microphone" style="color:var(--gold)"></i> Captura de Voz — Alta Fidelidad 48kHz</div>
@@ -1798,8 +1817,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div class="card-title"><i class="fas fa-microphone" style="color:var(--nf)"></i> ElevenLabs — Clonación de voz profesional</div>
       <div class="api-banner" style="background:rgba(236,72,153,.06);border-color:rgba(236,72,153,.2)">
         <strong style="color:var(--nf)">🎤 ElevenLabs Voice Cloning</strong>
-        Clona tu voz real con 30 segundos de muestra. PipoRadio usará tu clon para cantar las letras generadas.
-        Plan gratuito: 10,000 caracteres/mes. <a href="https://elevenlabs.io" target="_blank" style="color:var(--nf)">Registrarse gratis →</a>
+        Cambia al cantante de tus canciones por tu voz clonada. Al crear la clave, da acceso a <b>Voice Changer</b>, <b>Música</b> y <b>Voces</b>.
+        Clonar tu voz requiere un plan Starter o superior. <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" style="color:var(--nf)">Crear clave →</a>
       </div>
       <div class="ig">
         <div class="lbl">ElevenLabs API Key</div>
@@ -2133,6 +2152,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <div class="toast" id="toast"></div>
 
 <script src="studio.js"></script>
+<script src="voice.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════
@@ -5101,7 +5121,8 @@ async function generateSong() {
       clearTimeout(_genTimeout);
       setTimeout(() => playSong(S.songs.indexOf(song)), 300);
       loadCredits();
-      saveAndTell(song, '🎵 "'+song.name+'" generada con Suno — calidad profesional real');
+      const saved = saveAndTell(song, '🎵 "'+song.name+'" generada con Suno — calidad profesional real');
+      if (form.myVoice) saved.then(() => singWithMyVoice(song));
       return; // Exit early, skip local synthesis
     }
 
@@ -5949,6 +5970,7 @@ async function testElevenKey() {
       if (c) c.textContent = count;
       // Save key immediately
       saveAPIKeys();
+      loadVoices(true);
       toast('✅ ElevenLabs conectado — ' + count + ' voces disponibles');
     } else if (res.status === 401) {
       if (badge) { badge.className = 'api-status-badge error'; badge.textContent = '✗ Key incorrecta'; }
