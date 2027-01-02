@@ -755,11 +755,11 @@ async function karFromZip(files) { // un ZIP, o sus dos audios sueltos
   toast('📦 Abriendo «' + files[0].name + '»...', 60000);
   try {
     const { song, list, rec, kept } = await karSongFrom(files);
-    await openKaraoke(song);
+    await openKaraoke(song, 'audio'); // recién subida se queda en el audio, por si se quiere ajustar algo
     if (rec && !kar.cor) { await karLoadChoir(kar, rec); karSync(); }
     if (!kar.inst) { await karLoad(kar, list); karSync(); karRefresh(); } // no cupo en el navegador
     karSave();
-    toast(kept ? '✅ Voz y pista listas. Ahora pega la letra' : '⚠️ Voz y pista listas, pero no hay espacio para guardarlas. Termina el video sin cerrar la página', kept ? 5000 : 10000);
+    toast(kept ? '✅ Tu canción está lista. Ajusta el audio si quieres, o sigue con la letra' : '⚠️ Voz y pista listas, pero no hay espacio para guardarlas. Termina el video sin cerrar la página', kept ? 3500 : 10000);
   } catch (e) { console.error('ZIP:', e); toast('⚠️ ' + e.message, 10000); }
 }
 function karSwap() {
@@ -1178,7 +1178,7 @@ function karSync() {
   $('karStop').textContent = busy ? 'Cancelar' : 'Cerrar'; if (!busy) $('karMsg').textContent = k.err || '';
   $('karVoiceState').innerHTML = k.inst ? '<i class="fas fa-circle-check"></i> ' + (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
   $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
-  $('karSwapBox').hidden = !k.pair || !!k.cor?.rec.zip || !!k.cor?.rec.full; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
+  $('karSwapBox').hidden = !k.pair || !!k.cor?.rec.zip || !!k.cor?.rec.full; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst; $('karReady').hidden = !k.inst;
   $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar segundas voces' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor && !k.cor.rec.full && !k.cor.rec.voz; $('karChoirFindTxt').textContent = k.cor?.rec.full ? 'Quitar la música' : 'Sacarlas en esta computadora'; $('karChoirMvsepTxt').textContent = set.mvsep ? 'Seguir con MVSEP' : k.cor ? 'Volver a sacarlas con MVSEP' : 'Sacarlas con MVSEP'; $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
   $('karChoirState').innerHTML = !k.cor ? 'Opcional' : set.choir ? '<i class="fas fa-circle-check"></i> Listas' : 'Apagadas';
   $('karChoir').checked = set.choir; $('karChoirVol').value = set.choirVol * 100; $('karChoirVol').style.setProperty('--p', set.choirVol / 1.5); $('karChoirV').textContent = Math.round(set.choirVol * 100) + '%'; if (!set.choir) $('karChoirVol').disabled = true;
@@ -1333,6 +1333,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="kar-grid"><div>
       <section data-step="audio"><div class="card kar-card"><div class="kar-h"><b>Pista sin voz</b><span id="karVoiceState"></span></div>
         <div class="ed-tools"><label class="st-up" id="karTrackBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karTrackTxt"></span><input type="file" id="karTrack" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label><button class="btn" id="karSplit"><i class="fas fa-microphone-slash"></i> No la tengo: quitar la voz</button></div>
+        <div class="opt-note" id="karReady">Ya puedes seguir con la letra. Lo demás de este paso es opcional.</div>
         <div class="opt-note" id="karLong" hidden></div>
         <div class="opt-note" id="karSwapBox">¿Se oye la voz en lugar de la música? <button class="st-chip sm" id="karSwap">Intercambiar</button></div>
         <div class="opt-note" id="karVoiceNote">Sube el ZIP de pistas de Suno tal como se descarga, también el de Auto split con todos los instrumentos, o solo la pista sin voz. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div></div>

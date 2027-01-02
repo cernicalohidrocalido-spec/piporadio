@@ -286,6 +286,8 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 /* ── Karaoke ── */
 #page-karaoke [hidden]{display:none!important}
 .kar-pick{display:flex;gap:8px;margin-bottom:14px}
+/* En el audio casi todo es opcional: el botón de seguir queda siempre a la vista. */
+#karWork[data-step=audio] #karNext.btn-pri{position:sticky;bottom:14px;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .kar-pick .inp{flex:1;min-width:0}
 .kar-pick .btn{white-space:nowrap}
 .kar-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
