@@ -12,9 +12,9 @@ test.before(async () => {
   https.request = (opts, cb) => {
     const up = new PassThrough();
     up.setTimeout = () => up;
-    const call = { ...opts, body: '' };
+    const call = { ...opts, body: '', bytes: [] };
     sent.push(call);
-    up.on('data', c => { call.body += c; });
+    up.on('data', c => { call.body += c; call.bytes.push(c); });
     up.on('end', () => {
       const r = new PassThrough();
       r.statusCode = 200; r.headers = { 'content-type': reply || 'application/json' };
@@ -135,4 +135,21 @@ test('el audio se rechaza desde otros servidores o sitios', async () => {
   assert.equal((await call('GET', song, { 'sec-fetch-site': 'none' })).statusCode, 403);
   assert.equal((await call('POST', song)).statusCode, 405);
   assert.equal(sent.length, 0);
+});
+
+test('la canción llega entera a MVSEP', async () => {
+  const song = Buffer.from([0xff, 0xfb, 0x90, 0x00, 0xc3, 0x28, 0x80, 0xfe]), type = 'multipart/form-data; boundary=x';
+  const res = await call('POST', q('mvsep', '/api/separation/create'), { ...SAME, 'content-type': type }, song);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual([sent[0].hostname, sent[0].headers['content-type'], sent[0].headers['content-length']], ['mvsep.com', type, song.length]);
+  assert.ok(Buffer.concat(sent[0].bytes).equals(song));
+  assert.equal((await call('GET', q('mvsep', '/api/separation/get?hash=a-b.mp3'))).statusCode, 200);
+  assert.equal((await call('GET', q('mvsep', '/api/app/user?api_token=k'))).statusCode, 403);
+});
+
+test('los resultados de MVSEP pasan solo desde sus servidores', async () => {
+  reply = 'audio/mpeg';
+  for (const [url, status] of [['https://de2.mvsep.com/storage/processed/90/a_vocals-back.mp3', 200], ['https://mvsep.com/storage/a.mp3', 200],
+    ['https://de2.mvsep.com/otra/a.mp3', 403], ['https://mvsep.com.otro.example/storage/a.mp3', 403], ['https://otro.example/storage/mvsep.com', 403], ['http://mvsep.com/storage/a.mp3', 403]])
+    assert.equal((await call('GET', q('audio', url))).statusCode, status, url);
 });
