@@ -328,3 +328,7 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 #cutHead{width:2px;margin-left:-1px;background:var(--txt)}
 #cutTools .opt{margin:0}
 #cutEdit button:disabled{opacity:.45;cursor:not-allowed}
+.kar-guide{margin:14px 0;padding-top:14px;border-top:1px solid var(--border2)}
+.kar-guide .opt{margin:0 0 8px}
+.kar-guide .btn{margin-top:8px}
+.kar-guide .off{opacity:.45;cursor:not-allowed}
