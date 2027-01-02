@@ -1946,6 +1946,19 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       </div>
     </div>
 
+    <!-- MVSEP -->
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-title"><i class="fas fa-people-group"></i> MVSEP — Segundas voces para el karaoke</div>
+      <div class="api-banner">
+        Saca los coros de tus canciones. Con una cuenta gratis basta.
+        <a href="https://mvsep.com/user-api" target="_blank" rel="noopener">Copiar mi clave de MVSEP →</a>
+      </div>
+      <div class="ig">
+        <div class="lbl">MVSEP API Key</div>
+        <input class="inp" id="mvsepKey" type="password" placeholder="Pega aquí tu clave" autocomplete="off">
+      </div>
+    </div>
+
     <!-- MOISES + DOLBY -->
     <div class="two-col" style="margin-bottom:14px">
       <div class="card">
@@ -2464,7 +2477,7 @@ function saveAPIKeys(){
   const keys = {
     anthropic: get('anthropicKey'), suno: get('sunoKey'),
     sunoCookie: get('sunoCookie'),
-    eleven: get('elevenKey'), moises: get('moisesKey'), dolby: get('dolbyKey'),
+    eleven: get('elevenKey'), moises: get('moisesKey'), mvsep: get('mvsepKey'), dolby: get('dolbyKey'),
   };
   localStorage.setItem('pr_apikeys', JSON.stringify(keys));
   if(db){
@@ -2480,7 +2493,7 @@ function loadAPIKeys(){
     const keys = JSON.parse(localStorage.getItem('pr_apikeys')||'{}');
     const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v;};
     set('anthropicKey',keys.anthropic); set('sunoKey',keys.suno); set('sunoCookie',keys.sunoCookie);
-    set('elevenKey',keys.eleven); set('moisesKey',keys.moises); set('dolbyKey',keys.dolby);
+    set('elevenKey',keys.eleven); set('moisesKey',keys.moises); set('mvsepKey',keys.mvsep); set('dolbyKey',keys.dolby);
     Object.entries(keys).forEach(([k,v]) => checkAPIStatus(k, v));
     SUNO_MODE = localStorage.getItem('suno_mode')==='true';
     const sw=document.getElementById('sw-suno');

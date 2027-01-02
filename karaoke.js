@@ -416,7 +416,7 @@ async function karPack(song) {
   if (song.karaoke && !song.karaoke.uid) { song.karaoke.uid = crypto.randomUUID(); if (kar?.song === song) kar.set.uid = song.karaoke.uid; await saveMeta(song); }
   const file = await songFile(song); if (!file) throw new Error('«' + song.name + '» no tiene audio guardado');
   const [tracks, cor, pic] = await Promise.all(['/pistas', '/coros', '/fondo'].map(x => karGet(song.id + x)));
-  const info = { piporadio: 'karaoke', version: 1, name: song.name, genre: song.genre, set: song.karaoke, tracks: (tracks || []).map(f => f.name), coros: cor ? { zip: !!cor.zip, voz: !!cor.voz, full: !!cor.full, shift: cor.shift || 0 } : null };
+  const info = { piporadio: 'karaoke', version: 1, name: song.name, genre: song.genre, set: { ...song.karaoke, mvsep: undefined }, tracks: (tracks || []).map(f => f.name), coros: cor ? { zip: !!cor.zip, voz: !!cor.voz, full: !!cor.full, shift: cor.shift || 0 } : null };
   return karZip([{ name: 'karaoke.json', blob: new Blob([JSON.stringify(info)], { type: 'application/json' }) }, { name: 'cancion.' + karExt(file.name), blob: file },
     ...(tracks || []).map((f, i) => ({ name: 'pista-' + i, blob: f.blob })), ...(cor ? [{ name: 'coros', blob: cor.blob }] : []), ...(pic ? [{ name: 'fondo', blob: pic }] : [])]);
 }
@@ -707,6 +707,80 @@ function karFindChoir() {
   });
 }
 
+// ── Sacar las segundas voces con MVSEP ──
+// Lo hace un modelo mucho mayor que el de coros.mjs. MVSEP no acepta llamadas del navegador:
+// todo pasa por api/proxy.js, y Vercel no deja enviar más de 4,5 MB por esa vía.
+//   https://mvsep.com/full_api
+const MVSEP = { MAX: 4.3e6, MODELS: [8, 6], KEEP: 60 * 3600e3, LIMIT: 90 * 60e3, every: 8000 };
+const karKbps = sec => [256, 192, 160, 128, 112, 96].find(k => sec * k * 125 <= MVSEP.MAX);
+async function karMvsep(path, body, signal) {
+  const res = await fetch('/api/proxy?service=mvsep&path=' + encodeURIComponent(path), { method: body ? 'POST' : 'GET', body, signal });
+  const d = await res.json().catch(() => null);
+  if (res.ok && d) return d;
+  const why = String(d?.data?.message || d?.message || d?.errors?.[0] || '').slice(0, 200);
+  if (res.status === 401 && /token/i.test(why)) throw Object.assign(new Error('MVSEP no acepta tu clave. Cópiala otra vez de mvsep.com/user-api y guárdala en Ajustes'), { fatal: true });
+  throw Object.assign(new Error('MVSEP respondió con un error' + (why ? ': ' + why : ' ' + res.status)), { status: res.status });
+}
+async function karMvsepSend(file, signal) {
+  let first;
+  for (const model of MVSEP.MODELS) { // el mejor modelo tiene menos usos gratis al día: si no deja, va el siguiente
+    const form = new FormData();
+    for (const [k, v] of Object.entries({ api_token: getAPIKey('mvsep'), sep_type: 49, add_opt1: model, add_opt2: 1, output_format: 0, is_demo: 0 })) form.append(k, v);
+    form.append('audiofile', file, 'cancion.mp3'); // sin el título: MVSEP guarda el nombre
+    try {
+      const d = await karMvsep('/api/separation/create', form, signal);
+      if (d.success && d.data?.hash) return d.data.hash;
+      throw new Error('MVSEP no aceptó la canción' + (d.data?.message ? ': ' + String(d.data.message).slice(0, 200) : ''));
+    } catch (e) { signal.throwIfAborted(); if (e.fatal || e instanceof TypeError || e.status >= 500) throw e; first ||= e; }
+  }
+  throw first;
+}
+// Espera el resultado y devuelve la dirección de las segundas voces.
+async function karMvsepWait(hash, say, signal) {
+  const end = Date.now() + MVSEP.LIMIT, lost = m => Object.assign(new Error(m), { lost: true });
+  for (let bad = 0; Date.now() < end;) {
+    let d;
+    try { d = await karMvsep('/api/separation/get?hash=' + encodeURIComponent(hash), null, signal); bad = 0; }
+    catch (e) { signal.throwIfAborted(); if (++bad > 5) throw new Error('Se cortó la conexión con MVSEP. Pulsa «Seguir con MVSEP» para retomarlo'); }
+    if (d?.status === 'not_found') throw lost('MVSEP ya no tiene esta canción. Pulsa otra vez para enviarla de nuevo');
+    if (d?.status === 'failed') throw lost('MVSEP no pudo separar esta canción. Pulsa otra vez para volver a intentarlo');
+    if (d?.status === 'done') {
+      const f = d.data?.files?.find(f => /^(vocals back|back vocals)$/i.test(f.type) || /vocals-back\.\w+$/.test(f.url));
+      if (!f) throw lost('MVSEP no devolvió las segundas voces');
+      return f.url;
+    }
+    const q = d?.data?.queue_count;
+    if (d) say(d.status === 'waiting' ? 'En la cola de MVSEP' + (q > 0 ? ', ' + q + ' en espera' : '') : 'MVSEP está separando las voces');
+    await new Promise((ok, fail) => { const t = setTimeout(ok, MVSEP.every); signal.addEventListener('abort', () => { clearTimeout(t); fail(signal.reason); }, { once: true }); });
+  }
+  throw new Error('MVSEP sigue ocupado. Pulsa más tarde «Seguir con MVSEP» para retomarlo');
+}
+function karMvsepChoir() {
+  if (!getAPIKey('mvsep')) { toast('🔑 Guarda primero tu clave de MVSEP. La cuenta es gratis', 7000); nav('settings'); $('mvsepKey').focus(); return; }
+  const k = kar;
+  return karWork('Preparando la canción', async (say, signal) => {
+    if (!hasAudioProxy()) throw new Error('MVSEP solo funciona desde piporadio.vercel.app');
+    if (!await loadSongAudio(k.song) || !k.song.buffer) throw new Error('«' + k.song.name + '» no tiene audio guardado');
+    const song = k.song.buffer, old = k.set.mvsep;
+    let hash = old && Date.now() - old.at < MVSEP.KEEP ? old.hash : '';
+    if (!hash) {
+      const kbps = karKbps(song.duration); if (!kbps) throw new Error('La canción dura demasiado para enviarla a MVSEP desde aquí. Súbela en mvsep.com y trae el resultado con «Subir segundas voces»');
+      const file = new Blob(await masterJob('mp3', song, { kbps }), { type: 'audio/mpeg' }); signal.throwIfAborted();
+      say('Enviando la canción a MVSEP'); hash = await karMvsepSend(file, signal);
+      k.set.mvsep = { hash, at: Date.now() }; karWrite(k); // si se cierra la página, se retoma
+    }
+    let url; try { url = await karMvsepWait(hash, say, signal); } catch (e) { if (e.lost) { delete k.set.mvsep; karWrite(k); } throw e; }
+    say('Trayendo las segundas voces');
+    const res = await fetch('/api/proxy?service=audio&path=' + encodeURIComponent(url), { signal });
+    if (!res.ok) throw new Error('No se pudieron bajar las segundas voces. Pulsa «Seguir con MVSEP» para retomarlo');
+    const blob = new Blob([await res.arrayBuffer()], { type: 'audio/mpeg' }), raw = await decode(blob); signal.throwIfAborted();
+    const { lag, r } = karOffset(toMono(song), toMono(raw), raw.sampleRate), shift = r >= 0.05 && Math.abs(lag) >= 0.02 && Math.abs(lag) < 0.3 ? lag : 0;
+    await karGiveBack(k);
+    const kept = await karSetChoir(k, { blob, zip: false, shift }); k.set.choir = true; delete k.set.mvsep; karWrite(k);
+    toast(kept ? '✅ Segundas voces listas. Escúchalas con «Oír solas»' : '⚠️ No hay espacio para guardar las segundas voces. Termina el video sin cerrar la página', kept ? 7000 : 10000);
+  });
+}
+
 // ── 2. Sincronizar ──
 function karTexts() {
   const t = karLyrics($('karLyrics').value);
@@ -866,7 +940,7 @@ function karSync() {
   $('karVoiceState').innerHTML = k.inst ? '<i class="fas fa-circle-check"></i> ' + (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
   $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
   $('karSwapBox').hidden = !k.pair || !!k.cor?.rec.zip || !!k.cor?.rec.full; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
-  $('karChoirBox').hidden = !k.inst; $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor && !k.cor.rec.full && !k.cor.rec.voz; $('karChoirFindTxt').textContent = k.cor?.rec.full ? 'Quitar la música' : 'Sacarlas de la canción'; $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
+  $('karChoirBox').hidden = !k.inst; $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor && !k.cor.rec.full && !k.cor.rec.voz; $('karChoirFindTxt').textContent = k.cor?.rec.full ? 'Quitar la música' : 'Sacarlas en esta computadora'; $('karChoirMvsepTxt').textContent = set.mvsep ? 'Seguir con MVSEP' : k.cor ? 'Volver a sacarlas con MVSEP' : 'Sacarlas con MVSEP'; $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
   $('karChoirState').innerHTML = !k.cor ? 'Opcional' : set.choir ? '<i class="fas fa-circle-check"></i> Listas' : 'Apagadas';
   $('karChoir').checked = set.choir; $('karChoirVol').value = set.choirVol * 100; $('karChoirVol').style.setProperty('--p', set.choirVol / 1.5); $('karChoirV').textContent = Math.round(set.choirVol * 100) + '%'; if (!set.choir) $('karChoirVol').disabled = true;
   $('karLineState').textContent = lines ? lines + ' renglones' : 'Pendiente';
@@ -979,9 +1053,11 @@ document.addEventListener('DOMContentLoaded', () => {
           <div id="karChoirOn"><label class="vc-check"><input type="checkbox" id="karChoir"> <span>Que suenen en el karaoke</span></label>
             <div class="opt"><label class="opt-l" for="karChoirVol">Volumen</label><input type="range" class="tick" id="karChoirVol" min="0" max="150" step="5"><output class="opt-v" id="karChoirV"></output></div>
             <div class="ed-row"><span id="karChoirMove">Si no van a tiempo <button class="st-chip sm" id="karChoirEarly">Antes</button> <button class="st-chip sm" id="karChoirLate">Después</button></span><span class="st-sp"></span><button class="st-chip sm" id="karChoirSolo"><i class="fas fa-headphones"></i> Oír solas</button><button class="st-chip sm" id="karChoirDel">Quitar</button></div><div class="opt-note" id="karChoirFull">Estas segundas voces traen música. «Quitar la música» las deja limpias sin repetir el paso largo.</div></div>
+          <button class="btn btn-pri" id="karChoirMvsep"><i class="fas fa-people-group"></i> <span id="karChoirMvsepTxt"></span></button>
           <button class="btn" id="karChoirFind"><i class="fas fa-wand-magic-sparkles"></i> <span id="karChoirFindTxt"></span></button>
           <label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karChoirTxt"></span><input type="file" id="karChoirUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
-          <div class="opt-note" id="karChoirNote">«Sacarlas de la canción» es gratis: tu computadora quita la voz principal y la música, y deja los coros. Tarda unos minutos, y la primera vez descarga unos 70 MB. Si ya las tienes aparte, súbelas.</div></div></div>
+          <div class="opt-note" id="karChoirNote">Con MVSEP salen mejor. Necesitas una cuenta gratis en mvsep.com y su clave en Ajustes. También puedes sacarlas en esta computadora, con menos calidad, o subirlas si ya las tienes aparte.</div>
+          <div class="opt-note">MVSEP recibe la canción completa. Según sus normas la borra en unos 2 días y los resultados en unos 4.</div></div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
           <div class="opt-note" id="karStale" hidden>La letra cambió. Sincronízala otra vez para que el video la use.</div>
@@ -1040,6 +1116,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; karLevels(); karSave(); karSync(); });
   on('karChoirFind', 'click', karFindChoir);
+  on('karChoirMvsep', 'click', karMvsepChoir);
   on('karChoirSolo', 'click', () => { const k = kar, was = k.solo; karStop(); if (!was) { k.solo = true; karPlay(); } });
   on('karChoirUp', 'change', e => karUploadChoir(e.target));
   on('karChoir', 'change', e => { kar.set.choir = e.target.checked; karLevels(); karSave(); karSync(); });
