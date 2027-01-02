@@ -170,7 +170,7 @@ const lote = {
   // remove: quitar la voz a las que no traen pista. Va aparte porque suena peor que las pistas de Suno.
   async prepare(remove) {
     const todo = this.todo(), split = remove ? todo.split : [], sync = remove ? todo.split.filter(x => karLyrics(x.set.lyrics).length && !x.set.lines?.length) : todo.sync, list = (remove ? split : sync).map(x => x.it); if (!list.length || this.busy) return;
-    if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs. Sin ella, abre cada canción con «Revisar» y marca la letra a mano, que es gratis', 9000); return; }
+    if (!canSync()) { toast('🔑 Guarda primero tu clave de ElevenLabs. Sin ella, abre cada canción con «Revisar» y marca la letra a mano, que es gratis', 9000); return; }
     if (S.singing) { toast('⏳ Espera a que termine «' + S.singing.name + '»'); return; }
     if (split.length && !await ask(split.length === 1 ? '¿Quitar la voz a una canción?' : '¿Quitar la voz a ' + split.length + ' canciones?', { text: split.slice(0, 5).map(x => '«' + x.song.name + '»').join(', ') + (split.length > 5 ? ' y otras' : '') + (split.length === 1 ? ' no trae' : ' no traen') + ' la pista sin voz. Al sacarla de la mezcla pueden quedar ruidos donde iba la voz. Con el ZIP de pistas de Suno suena mejor. Esto usa tu saldo de ElevenLabs.', ok: 'Quitarla de todos modos' })) return;
     return this.work('Preparando', async (say, signal) => {
@@ -231,7 +231,7 @@ const lote = {
           } finally { before += long(it); }
         });
         toast((bad ? '⚠️ ' : '🎬 ') + (n === 1 ? 'Un paquete listo' : n + ' paquetes listos') + (dir ? ' en la carpeta «' + dir.name + '»' : '') + (bad ? '. ' + (bad === 1 ? 'Una canción falló' : bad + ' canciones fallaron') + ': el motivo está en la lista' : ''), 10000);
-      } finally { const at = PAGES[document.body.dataset.page]; document.title = (at ? at + ' · ' : '') + 'Piporadio'; }
+      } finally { const at = PAGES[document.body.dataset.page]; document.title = (at ? at + ' · ' : '') + APP_NAME; }
     });
   },
   // Un paquete: videos, miniatura y textos, en una carpeta o en un ZIP.

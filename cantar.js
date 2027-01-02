@@ -86,7 +86,7 @@ function cantClean(list) { return (Array.isArray(list) ? list : []).filter(x => 
 function cantStore() { store.set('pr_cola', cant.queue); store.set('pr_yt', cant.saved); store.set('pr_yt_vistos', cant.played); }
 const cantSong = x => x?.t === 'k' ? songById(x.id) : null;
 const cantName = x => x.t === 'k' ? cantSong(x)?.karaoke?.title || cantSong(x)?.name || 'Karaoke' : x.title || 'Video de YouTube';
-const cantBy = x => x.t === 'k' ? cantSong(x)?.karaoke?.artist || 'Hecho en Piporadio' : x.by || 'YouTube';
+const cantBy = x => x.t === 'k' ? cantSong(x)?.karaoke?.artist || 'Hecho en ' + APP_NAME : x.by || 'YouTube';
 const cantOn = () => $('page-cantar').classList.contains('active');
 function cantAdd(x) {
   cant.queue.push({ ...x }); cantStore(); cantSync(); cantList();
@@ -254,7 +254,7 @@ function cantSync() {
   if (card) {
     const x = queue[0];
     $('cantBig').textContent = { idle: 'Listo para cantar', start: cantNameOf(x), load: cantNameOf(cur), next: cantNameOf(x), bad: 'No se pudo abrir' }[card];
-    $('cantMsg').textContent = { idle: 'Elige uno de tus karaokes o busca una canción en YouTube', start: queue.length === 1 ? 'Hay una canción en la cola' : 'Hay ' + queue.length + ' canciones en la cola', load: 'Abriendo', next: 'Sigue', bad: cant.note }[card];
+    $('cantMsg').textContent = { idle: CLIENT ? 'Elige uno de tus karaokes' : 'Elige uno de tus karaokes o busca una canción en YouTube', start: queue.length === 1 ? 'Hay una canción en la cola' : 'Hay ' + queue.length + ' canciones en la cola', load: 'Abriendo', next: 'Sigue', bad: cant.note }[card];
     $('cantWait').hidden = card !== 'next'; $('cantSpin').hidden = card !== 'load';
     $('cantGo').hidden = !['start', 'next'].includes(card) && !(card === 'bad' && x); $('cantGoTxt').textContent = card === 'bad' ? 'Pasar a la siguiente' : card === 'next' ? 'Empezar ya' : 'Empezar';
     $('cantHold').hidden = card !== 'next';

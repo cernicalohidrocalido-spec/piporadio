@@ -2,7 +2,7 @@
 // Karaoke, por pasos: Audio, Letra, Aspecto y Video. Se ve uno a la vez y se puede saltar entre ellos.
 // El paso vive en kar.step y no se guarda con la canción.
 // Cómo sacar las pistas en Suno, con los nombres de https://help.suno.com/en/articles/13925185
-const sunoGuide = (title = 'Cómo sacar las pistas en Suno sin perder los coros', last = 'Sube aquí ese ZIP sin abrirlo. Piporadio quita la voz principal y deja los coros, que vienen en <b>Backing Vocals</b>.') => `<details class="card kar-card kar-fold kar-suno"><summary>${title}</summary><ol>
+const sunoGuide = (title = 'Cómo sacar las pistas en Suno sin perder los coros', last = 'Sube aquí ese ZIP sin abrirlo. ' + APP_NAME + ' quita la voz principal y deja los coros, que vienen en <b>Backing Vocals</b>.') => `<details class="card kar-card kar-fold kar-suno"><summary>${title}</summary><ol>
   <li>En tu Biblioteca de Suno, abre el menú <b>⋯</b> de la canción (More Actions).</li>
   <li>Elige <b>Get Stems</b> y después <b>Auto Split</b>, que separa hasta 12 pistas. Pulsa <b>Extract</b>.</li>
   <li>Cuando termine, descarga <b>todas</b> las pistas juntas, en un ZIP.</li>

@@ -89,9 +89,9 @@ test('la página pública solo pide archivos que son públicos', async () => {
   for (const path of used) assert.ok(passes(await at(PUBLIC + path)), path);
 });
 
-test('la app no se abre por el dominio público, ni con sesión', async () => {
+test('por el dominio público no se llega a Piporadio, ni con su sesión', async () => {
   const cookie = await session();
-  for (const path of ['/index.html', '/karaoke.js', '/api/proxy?service=udio', '/api/cloud', '/entrar', '/canta/otro.js', '//api/proxy']) {
+  for (const path of ['/index.html', '/api/proxy?service=udio', '/api/cloud', '/api/audio', '/api/clientes', '/api/cuenta/', '/API/cuenta', '/middleware.js', '/package.json', '/canta/otro.js', '//api/proxy', '/lib/../api/cloud']) {
     for (const headers of [{}, { cookie }]) {
       const res = await at(PUBLIC + path, { headers });
       assert.ok(!passes(res) && !res.headers.get('x-middleware-rewrite'), path);
@@ -99,6 +99,29 @@ test('la app no se abre por el dominio público, ni con sesión', async () => {
     }
   }
   assert.ok(!passes(await at(PUBLIC + '/canta/', { method: 'POST', body: 'x' })));
+});
+
+test('las herramientas solo se abren a quien tiene acceso', async t => {
+  const asked = []; let status = 200;
+  t.mock.method(globalThis, 'fetch', async (url, o) => { asked.push([url.href, o.headers.cookie]); if (!status) throw new Error('caído'); return new Response('{}', { status }); });
+  const open = () => at(PUBLIC + '/herramientas', { headers: { cookie: 'a=1' } });
+  assert.equal((await open()).headers.get('x-middleware-rewrite'), PUBLIC + '/index.html');
+  assert.deepEqual(asked[0], [PUBLIC + '/api/cuenta', 'a=1']);
+  for (const [s, to] of [[401, '/entrar'], [503, '/entrar#error'], [0, '/entrar#error']]) {
+    status = s; const res = await open(); assert.equal(res.headers.get('location'), to); assert.ok(!res.headers.get('x-middleware-rewrite'));
+  }
+  assert.equal((await at(PUBLIC + '/entrar')).headers.get('x-middleware-rewrite'), PUBLIC + '/canta/entrar.html');
+  for (const p of ['/api/cuenta', '/api/sincronizar']) assert.ok(passes(await at(PUBLIC + p, { method: 'POST', body: 'x' })));
+  assert.equal((await get('/herramientas')).status, 401); // en piporadio.vercel.app sigue haciendo falta su contraseña
+  assert.equal((await get('/api/cuenta')).status, 401);
+});
+
+test('la versión para clientes encuentra todos sus archivos', async () => {
+  const root = new URL('../', import.meta.url), html = readFileSync(new URL('index.html', root), 'utf8');
+  const used = [...html.matchAll(/<(?:script src|link rel="stylesheet" href)="([^":]+)"/g)].map(m => m[1]);
+  assert.ok(used.length > 20);
+  const lib = readdirSync(new URL('lib/', root), { recursive: true }).map(f => 'lib/' + f).filter(f => /\.(m?js|wasm|onnx|woff2)$/.test(f));
+  for (const f of [...used, ...lib, 'mastering-engine.js', 'tono-worker.js', 'coros.mjs']) assert.ok(passes(await at(PUBLIC + '/' + f)), f);
 });
 
 test('parecerse a la ruta pública no quita la contraseña', async () => {

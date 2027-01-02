@@ -31,6 +31,17 @@ Los Acosta · Los Temerarios · Liberación · Samuray · Tropicalisimo Apache �
 
 ---
 
+## 👥 Accesos por correo para clientes
+
+En `cantatucancion.com/herramientas` se abre esta misma app en su versión para clientes: karaoke, varias canciones, masterizar, mezclar y cantar. Solo entran los correos que se agregan en **Piporadio → Clientes**. Cada quien guarda sus canciones en su navegador; nada de ese dominio llega a la nube de Piporadio, al intermediario ni a la lista de clientes.
+
+La lista vive en el almacén privado de Vercel Blob (`clientes.json`). Dos variables opcionales de Vercel, que piden **Redeploy**:
+
+- `GMAIL_APP_PASSWORD`: contraseña de aplicación de cantatucancion.app@gmail.com, para mandar los códigos de entrada. Sin ella se entra con la invitación que se copia en Clientes.
+- `ELEVENLABS_API_KEY`: para que funcione «Sincronizar sola», hasta 20 canciones al mes por persona. Sin ella marcan la letra a mano. La clave nunca llega al navegador.
+
+Un archivo nuevo que use la app se agrega también a `CLIENT_FILES` en `middleware.js`. Lo que no sea para clientes lleva la clase `pipo`.
+
 ## 🔒 Entrada con usuario y contraseña
 
 En Vercel, `middleware.js` pide usuario y contraseña antes de servir la app, sus archivos y `/api/proxy`. Las credenciales se definen en **Vercel → Settings → Environment Variables** y nunca en el código:
@@ -129,6 +140,7 @@ Configúralas en **Ajustes** dentro de la app:
 - `cloud.js`, `api/cloud.js`: proyectos en la nube
 - `canta/`: página pública de Canta Tu Canción. Se sirve sin contraseña en cantatucancion.com y en `/canta/`; cada archivo nuevo se agrega a `PUBLIC_FILES` en `middleware.js`
 - `api/`, `middleware.js`: intermediario y entrada con contraseña en Vercel
+- `clientes.js`, `cliente.js`, `cliente.css`: accesos por correo y versión de la app para clientes
 - `main.py`, `requirements.txt`: servidor de Python opcional para una computadora propia; `.vercelignore` evita que Vercel lo instale
 - `lib/`: bibliotecas, iconos y letras con sus licencias
 - `test/`, `tests/`: pruebas (`npm test`)

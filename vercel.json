@@ -9,6 +9,9 @@
     },
     "api/cloud.js": {
       "maxDuration": 60
+    },
+    "api/sincronizar.js": {
+      "maxDuration": 120
     }
   }
 }
