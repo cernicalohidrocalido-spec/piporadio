@@ -80,6 +80,47 @@ const karClip = {
   },
 };
 
+// ── Tamaño del video ──
+// rate: lo que YouTube recomienda a 30 fotogramas, y menos en los grandes, porque la letra casi no se mueve: https://support.google.com/youtube/answer/1722171
+// Uno para todos los videos: se recuerda en este navegador y no viaja con la canción. q: respecto a 1080p.
+const karSizeText = b => b < 1e9 ? Math.max(1, b < 1e8 ? Math.round(b / 1e6) : Math.round(b / 1e7) * 10) + ' MB' : (b / 1e9).toFixed(1).replace('.', ',') + ' GB';
+const karRes = {
+  list: {
+    720: { name: '720p', text: 'HD', q: 2 / 3, rate: 5e6, note: 'Pesa poco y se crea antes. Va bien para WhatsApp o una tele pequeña.' },
+    1080: { name: '1080p', text: 'Full HD', q: 1, rate: 8e6, note: 'El recomendado para YouTube, Shorts, TikTok y Reels.' },
+    1440: { name: '1440p', text: '2K', q: 4 / 3, rate: 14e6, code: 'avc1.640032', note: 'Más nítido en pantallas grandes. Tarda más en crearse.' },
+    2160: { name: '4K', text: 'Ultra HD', q: 2, rate: 26e6, code: 'avc1.640033', note: 'El más nítido, para teles grandes. Es el que más tarda y más pesa.' },
+  },
+  off: new Set(), // los que este navegador no puede crear
+  id() { const v = store.get('pr_kar_res', 1080); return this.list[v] && !this.off.has(String(v)) ? v : 1080; },
+  now() { return this.list[this.id()]; },
+  tag() { const id = this.id(); return id === 1080 ? '' : ', ' + this.list[id].name; },
+  // Lo que pesa un video, en bytes. El primer cálculo es el máximo; después, según lo que pesó el último.
+  ratio: () => store.get('pr_kar_peso', 0),
+  size(sec, r = this.now()) { return (r.rate * (this.ratio() || 1) + 192e3) * sec / 8; },
+  about(sec, r) { return (this.ratio() ? 'unos ' : 'hasta ') + karSizeText(this.size(sec, r)); },
+  learn(r, bytes, sec, sound) { if (sec > 10) store.set('pr_kar_peso', Math.min(1.5, Math.max(0.01, (bytes * 8 / sec - sound) / r.rate))); },
+  async probe() { // los grandes, solo si salen en el mismo formato que el normal
+    const can = async (codec, { q, rate }) => { try { return (await VideoEncoder.isConfigSupported({ codec, width: 1920 * q, height: 1080 * q, bitrate: rate, framerate: KAR.FPS })).supported; } catch (e) { return false; } };
+    if (typeof VideoEncoder === 'undefined') return;
+    const avc = await can('avc1.640028', this.list[1080]);
+    for (const [id, r] of Object.entries(this.list)) if (r.code && !await can(avc ? r.code : 'vp09.00.51.08', r)) this.off.add(id);
+    if (this.off.size) karSync();
+  },
+  html: id => `<div class="kar-res-box"><div class="kar-h"><b>Tamaño del video</b><span id="${id}Note"></span></div><div class="kar-res" id="${id}" role="group" aria-label="Tamaño del video">${Object.entries(karRes.list).map(([v, r]) => `<button data-v="${v}"><b>${r.name}</b><small>${r.text}</small><small data-mb></small></button>`).join('')}</div><div class="opt-note" id="${id}Tip"></div></div>`,
+  // sec: segundos de todos los videos que se van a crear
+  paint(id, sec, busy, tall) {
+    const at = this.id(), { q, note } = this.list[at], w = 1920 * q, h = 1080 * q; markSeg(id, String(at));
+    for (const b of $(id).children) { const no = this.off.has(b.dataset.v), t = no ? 'No disponible' : sec ? this.about(sec, this.list[b.dataset.v]) : ''; b.disabled = busy || no; const mb = b.querySelector('[data-mb]'); if (mb.textContent !== t) mb.textContent = t; }
+    $(id + 'Note').textContent = tall ? h + ' × ' + w : w + ' × ' + h; $(id + 'Tip').textContent = note;
+  },
+  sync() { const k = kar, r = karClip.range(k); this.paint('karRes', r ? r[1] - r[0] : k.inst?.duration || 0, !!k.busy || !!lote.busy, k.tall); },
+  start() {
+    for (const id of ['karRes', 'loteRes']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { store.set('pr_kar_res', +b.dataset.v); karSync(); } });
+    this.probe();
+  },
+};
+
 // ── Varios videos de una vez ──
 // Cada formato se dibuja una vez y sirve para todas las voces: tres versiones tardan casi lo mismo que una.
 const KAR_VOICES = [['no', 'Sin voz', 0, 'sin voz'], ['low', 'Con guía bajita', 0.15, 'guía bajita'], ['high', 'Con guía fuerte', 0.5, 'guía fuerte'], ['full', 'Con la voz completa', 1, 'con voz']];
@@ -98,6 +139,7 @@ const karBatch = {
     const voices = KAR_VOICES.filter(([v, , g]) => karBatch.pick[v] && (!g || k.voc));
     return ['wide', 'tall'].filter(f => karBatch.pick[f] && voices.length).map(f => ({ tall: f === 'tall', voices }));
   },
+  sec: (k, plan) => plan.reduce((n, p) => { const r = karClip.range(karBatch.view(k, p.tall)); return n + p.voices.length * (r ? r[1] - r[0] : k.inst.duration); }, 0), // lo que duran todos juntos
   // La misma canción vista en otro formato, sin tocar lo que hay en pantalla.
   view(k, tall) { const v = Object.assign(Object.create(k), { tall, part: k.part }); if (tall && v.part === undefined && k.set.lines?.length) v.part = karChorus(k.set.lines, k.set.lyrics); return v; },
   // Crea los videos de una canción. on: { say, signal, start(vertical), step(vertical, parte, parte de todo), file(vertical, voz, video, nombre) }
@@ -144,7 +186,7 @@ const karBatch = {
     for (const e of document.querySelectorAll('#karBatch [data-pick]')) { const v = KAR_VOICES.find(x => x[0] === e.dataset.pick), off = !!v?.[2] && !k.voc; e.checked = karBatch.pick[e.dataset.pick] && !off; e.disabled = busy || off; }
     $('karBatchTxt').textContent = n === 1 ? 'Crear 1 video' : 'Crear ' + n + ' videos'; $('karBatchGo').disabled = busy || !n || !ready;
     const v = karBatch.pick.tall && ready && karBatch.view(k, true), r = v && karClip.range(v);
-    $('karBatchNote').textContent = (!k.voc ? 'Para las versiones con guía, sube la voz principal. ' : '') + (v ? 'Vertical: ' + (r ? 'el tramo de ' + fmtT(Math.round(r[1] - r[0])) + '. Cámbialo arriba, en «Vertical». ' : 'la canción completa. ') : '') + 'Puedes dejarlo trabajando en otra pestaña. Si el navegador pregunta, permite descargar varios archivos.';
+    $('karBatchNote').textContent = (!k.voc ? 'Para las versiones con guía, sube la voz principal. ' : '') + (v ? 'Vertical: ' + (r ? 'el tramo de ' + fmtT(Math.round(r[1] - r[0])) + '. Cámbialo arriba, en «Vertical». ' : 'la canción completa. ') : '') + (n && ready ? 'En ' + karRes.now().name + ', ' + karRes.about(karBatch.sec(k, karBatch.plan(k))) + ' en total. ' : '') + 'Puedes dejarlo trabajando en otra pestaña. Si el navegador pregunta, permite descargar varios archivos.';
     karBatch.list(); for (const b of document.querySelectorAll('#karBatchList button')) b.disabled = false; // lo ya hecho se puede descargar mientras sigue
   },
   start() {

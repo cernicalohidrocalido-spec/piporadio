@@ -230,3 +230,14 @@ test('los textos del paquete nombran cada video y avisan de la guía', () => {
   const t = vm.runInContext('lotePosts({ title: "Amor", artist: "Pipo", lyrics: "hola\\namor" }, files, "m.jpg")', ctx);
   for (const x of ['Archivo: a.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra)', 'Archivo: b.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra y voz guía)', 'Archivo: d.mp4\r\nTítulo: Amor - Pipo (Letra)', 'Miniatura: m.jpg', 'Archivo: c.mp4', '#Shorts']) assert.ok(t.includes(x), x);
 });
+test('tamaño del video: medidas exactas, peso aproximado y nombre', () => {
+  const run = code => plain(vm.runInContext(code, ctx));
+  assert.deepEqual(run('Object.values(karRes.list).map(r => [1920 * r.q, 1080 * r.q])'), [[1280, 720], [1920, 1080], [2560, 1440], [3840, 2160]]);
+  ctx.saved = {}; ctx.store = { get: (k, d) => ctx.saved[k] ?? d, set: (k, v) => { ctx.saved[k] = v; } };
+  assert.deepEqual(run('[karRes.id(), karRes.tag(), karRes.about(240)]'), [1080, '', 'hasta 250 MB']);
+  ctx.saved.pr_kar_res = 2160;
+  assert.deepEqual(run('[karRes.tag(), karRes.about(240)]'), [', 4K', 'hasta 790 MB']);
+  run('karRes.learn(karRes.now(), (13e6 + 192e3) * 30 / 8, 30, 192e3); 0'); // pesó la mitad de lo previsto
+  assert.equal(run('karRes.about(240)'), 'unos 400 MB');
+  run('karRes.off.add("2160")'); assert.equal(run('karRes.id()'), 1080); // si el navegador no puede, el normal
+});

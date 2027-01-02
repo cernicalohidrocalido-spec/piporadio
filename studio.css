@@ -409,3 +409,14 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 #page-karaoke .kar-go{flex-wrap:wrap}
 #page-karaoke .kar-go .btn-pri{flex-basis:100%;min-height:46px}
 @media(max-width:560px){.kar-row [data-k=del]{order:1;margin-left:auto}.kar-row .kar-text{order:2}.kar-row .kar-who,.kar-row em{order:3}}
+/* ── Tamaño del video ── */
+.kar-res-box{margin:14px 0;padding-top:14px;border-top:1px solid var(--border2)}
+.kar-res-box .kar-h{margin-bottom:8px}
+.kar-res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.kar-res button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px;border:1px solid var(--border2);border-radius:11px;background:var(--bg3);color:var(--txt);cursor:pointer;font:inherit}
+.kar-res button:hover{border-color:var(--gold)}
+.kar-res b{font-size:15px}
+.kar-res small{font-size:12px;color:var(--txt2)}
+.kar-res .on{border-color:var(--gold);background:var(--accent-soft)}
+.kar-res button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:560px){.kar-res{grid-template-columns:repeat(2,minmax(0,1fr))}}
