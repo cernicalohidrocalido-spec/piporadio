@@ -1021,7 +1021,7 @@ async function karAlignSong(k, texts, say, signal) {
   const file = await karVoiceFile(k); signal.throwIfAborted(); say(CLIENT ? 'Buscando cada palabra' : 'ElevenLabs está buscando cada palabra');
   const form = new FormData(); form.append('file', file, file.name); form.append('text', texts.join('\n'));
   let res;
-  try { res = CLIENT ? await clientSync(form, signal) : await (await elevenCall('/v1/forced-alignment', form, { timeout: 300e3, signal })).json(); }
+  try { res = CLIENT ? await clientSync(form, signal, karUid(k)) : await (await elevenCall('/v1/forced-alignment', form, { timeout: 300e3, signal })).json(); }
   catch (e) {
     if (/permission/.test(e.all || '')) throw new Error('A tu clave de ElevenLabs le falta el permiso «Alineación forzada». Actívalo en elevenlabs.io, en Claves API, o usa «Marcar a mano», que es gratis');
     throw e;
@@ -1029,6 +1029,7 @@ async function karAlignSong(k, texts, say, signal) {
   return karKeepVoices(k.set.lines, karTidy(karAlign(texts, res), k.cor?.rec.zip ? null : k.env)); // con segundas voces aparte, la voz sola no dice dónde se canta todo
 }
 // Felipe usa su propia clave; los clientes, la del servidor si está puesta (cliente.js).
+const karUid = k => { if (!k.set.uid) { k.set.uid = crypto.randomUUID(); karWrite(k); } return k.set.uid; };
 const canSync = () => CLIENT ? clientCanSync() : !!getAPIKey('eleven');
 function karAuto() {
   const texts = karTexts(), k = kar; if (!texts.length) return;
@@ -1283,6 +1284,7 @@ const karFileName = (k, tags) => (k.set.title || k.song.name).replace(/[\\/:*?"<
 function karMakeVideo() {
   const k = kar;
   return karWork('Preparando el audio', async (say, signal) => {
+    karUid(k); await pago.allow(k.set);
     const buffer = karClip.cut(k, await karAudio(k, say, signal)); signal.throwIfAborted();
     const { blobs: [blob], ext } = await karRender(k, [buffer], say, signal);
     const name = karFileName(k, karClip.tag(k)) + '.' + ext, a = $('karPlayer');

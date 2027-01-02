@@ -21,13 +21,13 @@ const FAIL_DELAY_MS = 1000;
 
 // Rutas exactas, nunca un prefijo: lo que no esté aquí sigue pidiendo contraseña.
 const PUBLIC_HOSTS = new Set(['cantatucancion.com', 'www.cantatucancion.com']);
-const PUBLIC_FILES = new Set(['/canta', '/canta/', ...['index.html', 'logo.svg', 'icono.svg', 'icono-180.png', 'favicon.ico', 'compartir.png', 'tono.png', 'muestra-original.mp4', 'muestra-karaoke.mp4', 'muestra.jpg', 'muestra-original-vertical.mp4', 'muestra-karaoke-vertical.mp4', 'muestra-vertical.jpg', 'entrar.html', 'pantalla-letra.jpg', 'pantalla-aspecto.jpg', 'pantalla-varias.jpg'].map(f => '/canta/' + f)]);
+const PUBLIC_FILES = new Set(['/canta', '/canta/', ...['index.html', 'logo.svg', 'icono.svg', 'icono-180.png', 'favicon.ico', 'compartir.png', 'tono.png', 'muestra-original.mp4', 'muestra-karaoke.mp4', 'muestra.jpg', 'muestra-original-vertical.mp4', 'muestra-karaoke-vertical.mp4', 'muestra-vertical.jpg', 'entrar.html', 'privacidad.html', 'condiciones.html', 'pantalla-letra.jpg', 'pantalla-aspecto.jpg', 'pantalla-varias.jpg'].map(f => '/canta/' + f)]);
 
-const CLIENT_API = new Set(['/api/cuenta', '/api/sincronizar']);
+const CLIENT_API = new Set(['/api/cuenta', '/api/sincronizar', '/api/cancion', '/api/pago', '/api/stripe']);
 const CLIENT_FILES = new Set([
   'studio.css', 'inicio.css', 'cantar.css', 'ocasion.css', 'cliente.css',
   'studio.js', 'suno-audio.js', 'voice.js', 'remix.js', 'editor.js', 'choir-edit.js', 'karaoke-estilo.js', 'karaoke-tono.js', 'karaoke-limpiar.js',
-  'karaoke-publicar.js', 'karaoke-lote.js', 'karaoke-pasos.js', 'karaoke.js', 'cloud.js', 'mezclar.js', 'crear.js', 'inicio.js', 'cantar.js', 'ocasion.js', 'clientes.js', 'cliente.js',
+  'karaoke-publicar.js', 'karaoke-lote.js', 'karaoke-pasos.js', 'karaoke.js', 'cloud.js', 'mezclar.js', 'crear.js', 'inicio.js', 'cantar.js', 'ocasion.js', 'clientes.js', 'cliente.js', 'pago.js',
   'mastering-engine.js', 'tono-worker.js', 'coros.mjs',
   ...['iconos.min.js', 'wavesurfer.min.js', 'lame.min.js', 'mediabunny.min.js', 'signalsmith-stretch.js', 'coros.onnx', 'voces.onnx', 'ort.wasm.min.mjs', 'ort.webgpu.min.mjs',
     'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.wasm',
@@ -149,7 +149,7 @@ async function publicPage(request) {
   if (reads && PUBLIC_FILES.has(pathname)) return proceed();
   if (!PUBLIC_HOSTS.has(hostname)) return null;
   // En el dominio público no existe Piporadio, ni con su sesión abierta.
-  if (CLIENT_API.has(pathname)) return proceed(); // cada una revisa la sesión del cliente
+  if (CLIENT_API.has(pathname)) return proceed(); // cada una revisa la sesión del cliente, o la firma de Stripe
   if (reads && pathname === '/') return rewrite(request, '/canta/index.html');
   if (reads && pathname === '/entrar') return rewrite(request, '/canta/entrar.html');
   if (reads && pathname === '/herramientas') {
