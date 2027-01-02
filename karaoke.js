@@ -207,20 +207,23 @@ function karScript(lines, wide) { // renglones de pantalla, en bloques separados
   });
   return { rows, blocks };
 }
-// { block, pos (renglón centrado, con decimales al subir), alpha, dots } o null si no hay letra
+// { block, pos (renglón centrado, con decimales al subir), alpha, dots, top, gone } o null si no hay letra.
+// Tras una pausa, el renglón que viene sube antes de la cuenta atrás y lo anterior a él (top) se borra (gone: de 0 a 1),
+// para que los puntos tengan el sitio libre.
 function karPose({ rows, blocks }, t) {
   const block = blocks.find(b => t >= b.in - 0.001 && t < b.out); if (!block) return null;
-  let pos = block.from, dots = 0;
+  let pos = block.from, dots = 0, top = block.from, gone = 1;
   for (let i = block.from; i <= block.to; i++) {
     const a = rows[i].a;
     if (i > block.from) {
-      const k = Math.min(1, Math.max(0, (t - (a - 0.4)) / 0.35));
-      if (!k) { if (rows[i].wait && a - t <= 3) dots = Math.ceil(a - t); break; }
+      const k = Math.min(1, Math.max(0, (t - (rows[i].wait ? Math.max(rows[i - 1].b, a - 3.4) : a - 0.4)) / 0.35));
+      if (!k) break;
       pos = i - 1 + k * k * (3 - 2 * k);
+      if (rows[i].wait) { top = i; gone = k; if (k < 1) break; if (a > t) { if (a - t <= 3) dots = Math.ceil(a - t); break; } }
     } else if (a - t > 0) { if (a - t <= 3) dots = Math.ceil(a - t); break; }
   }
   const alpha = Math.min(1, block.in ? (t - block.in) / 0.5 : 1, (block.out - t) / 0.5);
-  return { block, pos, alpha: Math.max(0, alpha), dots };
+  return { block, pos, alpha: Math.max(0, alpha), dots, top, gone };
 }
 function karProgress(w, t) { return t >= w[2] ? 1 : t <= w[1] ? 0 : (t - w[1]) / (w[2] - w[1]); }
 
@@ -244,10 +247,10 @@ function karMeasure(g, l, look) {
   g.font = karFont(top, look);
   const px = Math.min(top, Math.floor(top * 1700 / g.measureText(text).width));
   g.font = karFont(px, look);
-  const width = g.measureText(text).width, x0 = (KAR.W - width) / 2;
+  const { width, actualBoundingBoxAscent: up } = g.measureText(text), x0 = (KAR.W - width) / 2;
   let head = '';
   const words = l.w.map(w => { const x = x0 + g.measureText(head).width; head += w[0] + ' '; return [x, g.measureText(w[0]).width]; });
-  return { text, px, x0, width, words };
+  return { text, px, x0, width, up, words };
 }
 function karFit(g, text, px, max, look) { g.font = karFont(px, look); const w = g.measureText(text).width; if (w > max) g.font = karFont(Math.floor(px * max / w), look); }
 function karBackground(look) {
@@ -296,6 +299,7 @@ function karScene(g, lines, look) {
   });
   return { ...script, look, sung, two, ink, step: 165 * size, bg: karBackground(look), glow: look.motion ? karGlow(sung) : null, size: rows };
 }
+const karMark = s => s.step > 170 ? 96 : 140; // alto del logo arriba: con letra grande queda menos sitio
 const karLastOut = s => s.blocks.length ? s.blocks[s.blocks.length - 1].out : 0;
 // Con un mensaje de cierre, el video dura lo necesario para leerlo.
 const karEndAt = (s, total) => s.look.brand?.end && s.blocks.length ? Math.max(total, karLastOut(s) + 5) : total;
@@ -319,12 +323,18 @@ function karDraw(g, s, t, total) {
     }
   } else {
     g.textAlign = 'left';
+    const duet = look.duet && look.names?.some(Boolean), mark = logo && (look.brand.at || 'tr'), up = mark && mark[0] === 't';
+    // Al subir, un renglón se borra antes de tocar los nombres o el logo.
+    const clear = (m, y) => {
+      const roof = up && (mark[1] === 'l' ? m.x0 < 360 : m.x0 + m.width > W - 360) ? 48 + karMark(s) : duet ? 108 : -1e3;
+      return Math.min(1, Math.max(0, (y - m.up - roof) / 16));
+    };
     for (let i = p.block.from; i <= p.block.to; i++) {
-      const off = i - p.pos, low = s.step > 170 ? 1.95 : 2.9; if (off < -1.9 || off > low) continue; // con letra grande caben menos
+      const off = i - p.pos, low = s.step > 170 ? 1.95 : 2.9; if (off < -1.9 || off > low || (i < p.top && p.gone === 1)) continue; // con letra grande caben menos
       const m = s.size[i], row = s.rows[i], y = H * 0.4 + off * s.step, [plain, done] = s.ink[i];
       // Atenuados los de arriba y los que faltan; enteros los del centro
-      const show = off < 0 ? Math.max(0, 1 + off * 0.65) * (off < -1 ? Math.max(0, 1.9 + off) / 0.9 : 1) : off < 1 ? 1 - off * 0.25 : Math.max(0, Math.min(0.75, (low - off) / 0.9 * 0.75));
-      g.font = karFont(m.px, look); g.globalAlpha = p.alpha * show;
+      const show = off < 0 ? Math.max(0, 1 + off * 0.65) * (off < -1 ? Math.max(0, 1.9 + off) / 0.9 : 1) * clear(m, y) : off < 1 ? 1 - off * 0.25 : Math.max(0, Math.min(0.75, (low - off) / 0.9 * 0.75));
+      g.font = karFont(m.px, look); g.globalAlpha = p.alpha * show * (i < p.top ? 1 - p.gone : 1);
       g.fillStyle = plain; g.fillText(m.text, m.x0, y);
       if (t < row.a) continue;
       const k = row.w.findIndex(w => t < w[2]), j = k < 0 ? row.w.length - 1 : k, [x, w] = m.words[j];
@@ -334,16 +344,18 @@ function karDraw(g, s, t, total) {
     g.globalAlpha = p.alpha;
     for (let d = 0; d < p.dots; d++) { g.fillStyle = s.sung; g.beginPath(); g.arc(W / 2 + (d - (p.dots - 1) / 2) * 62, H * 0.4 - 125, 16, 0, 7); g.fill(); }
     const foot = [title, artist].filter(Boolean).join(' · ');
-    g.textAlign = 'center'; karFit(g, foot, 38, 1500, look); g.globalAlpha = p.alpha * 0.7; g.fillStyle = '#fff'; g.fillText(foot, W / 2, H - 78);
-    if (look.duet && look.names?.some(Boolean)) { g.globalAlpha = p.alpha; karSingers(g, s, 78, 40); }
+    g.textAlign = 'center'; karFit(g, foot, 38, mark && !up ? 1180 : 1500, look); g.globalAlpha = p.alpha * 0.7; g.fillStyle = '#fff'; g.fillText(foot, W / 2, H - 78);
+    if (duet) { g.globalAlpha = p.alpha; karSingers(g, s, 78, 40, up ? 1180 : 1780); }
   }
   g.shadowBlur = 0;
-  if (logo && corner > 0) { const at = look.brand.at || 'tr'; g.globalAlpha = corner * 0.92; karLogo(g, logo, at[1] === 'l' ? 60 : W - 340, at[0] === 't' ? 48 : H - 198, 280, 140, at[1] === 'l' ? 0 : 1, at[0] === 't' ? 0 : 1); }
+  if (logo && corner > 0) { const at = look.brand.at || 'tr'; g.globalAlpha = corner * 0.92; karLogo(g, logo, at[1] === 'l' ? 60 : W - 340, at[0] === 't' ? 48 : H - 198, 280, at[0] === 't' ? karMark(s) : 140, at[1] === 'l' ? 0 : 1, at[0] === 't' ? 0 : 1); }
   g.globalAlpha = 0.25; g.fillStyle = '#fff'; g.fillRect(0, H - 10, W, 10);
   g.globalAlpha = 1; g.fillStyle = s.sung; g.fillRect(0, H - 10, W * Math.min(1, t / total), 10);
 }
 // Los nombres de un dueto, cada uno con su color.
-function karSingers(g, s, y, px) {
+function karSingers(g, s, y, px, max = 1780) {
+  const all = s.look.names.filter(Boolean); g.font = karFont(px, s.look);
+  px *= Math.min(1, max / (all.reduce((w, n) => w + g.measureText(n).width, 0) + px * (all.length * 1.02 + (all.length - 1) * 1.6)));
   const list = s.look.names.map((n, i) => [n, i ? s.two : s.sung]).filter(x => x[0]), gap = px * 1.6, dot = px * 0.3;
   g.textAlign = 'left'; g.font = karFont(px, s.look);
   const wide = list.map(([n]) => g.measureText(n).width + dot * 3.4); let x = (KAR.W - wide.reduce((a, b) => a + b, gap * (list.length - 1))) / 2;
