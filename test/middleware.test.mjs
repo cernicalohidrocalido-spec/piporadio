@@ -1,7 +1,7 @@
 // Ejecutar con: node --test test/middleware.test.mjs
 import test from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 // Sin package.json, Node trataría middleware.js como CommonJS; se carga como módulo.
 const src = readFileSync(new URL('../middleware.js', import.meta.url), 'utf8');
@@ -68,4 +68,42 @@ test('sin credenciales configuradas, o con contraseña corta, nadie entra', asyn
 
 test('salir borra la sesión', async () => {
   assert.match((await get('/salir', await session())).headers.get('set-cookie'), /Max-Age=0/);
+});
+
+const PUBLIC = 'https://cantatucancion.com';
+const at = (url, init) => middleware(new Request(url, init));
+
+test('la página pública se abre sin contraseña, también si falta configurarla', async () => {
+  const files = readdirSync(new URL('../canta/', import.meta.url));
+  delete process.env.PIPORADIO_PASSWORD;
+  for (const site of [SITE, PUBLIC]) for (const f of ['', ...files]) assert.ok(passes(await at(`${site}/canta/${f}`)), f);
+  for (const site of [PUBLIC, 'https://www.cantatucancion.com']) {
+    assert.equal((await at(site + '/?x=1')).headers.get('x-middleware-rewrite'), site + '/canta/index.html');
+  }
+});
+
+test('la página pública solo pide archivos que son públicos', async () => {
+  const html = readFileSync(new URL('../canta/index.html', import.meta.url), 'utf8');
+  const used = [...html.matchAll(/(?:src|href)="(\/[^"]*)"/g)].map(m => m[1]);
+  assert.ok(used.length >= 5);
+  for (const path of used) assert.ok(passes(await at(PUBLIC + path)), path);
+});
+
+test('la app no se abre por el dominio público, ni con sesión', async () => {
+  const cookie = await session();
+  for (const path of ['/index.html', '/karaoke.js', '/api/proxy?service=udio', '/api/cloud', '/entrar', '/canta/otro.js', '//api/proxy']) {
+    for (const headers of [{}, { cookie }]) {
+      const res = await at(PUBLIC + path, { headers });
+      assert.ok(!passes(res) && !res.headers.get('x-middleware-rewrite'), path);
+      assert.equal(res.headers.get('location'), '/', path);
+    }
+  }
+  assert.ok(!passes(await at(PUBLIC + '/canta/', { method: 'POST', body: 'x' })));
+});
+
+test('parecerse a la ruta pública no quita la contraseña', async () => {
+  for (const path of ['/canta/../index.html', '/canta/%2e%2e/karaoke.js', '/canta/..%2findex.html', '/canta//index.html', '/cantar.js', '/canta.html', '/CANTA/', '/canta/karaoke.js']) {
+    assert.equal((await get(path)).status, 401, path);
+  }
+  for (const host of ['https://app.cantatucancion.com', 'https://cantatucancion.com.evil.test']) assert.equal((await at(host + '/')).status, 401, host);
 });

@@ -120,6 +120,7 @@ Configúralas en **Ajustes** dentro de la app:
 - `karaoke.js`, `karaoke-estilo.js`, `karaoke-tono.js`, `tono-worker.js`, `karaoke-publicar.js`, `karaoke-lote.js`, `choir-edit.js`, `coros.mjs`: karaoke y videos
 - `inicio.js`, `inicio.css`: Inicio, Librería, menú del celular, avisos y preguntas
 - `editor.js`, `mastering-engine.js`: edición y masterización
+- `canta/`: página pública de Canta Tu Canción. Se sirve sin contraseña en cantatucancion.com y en `/canta/`; cada archivo nuevo se agrega a `PUBLIC_FILES` en `middleware.js`
 - `api/`, `middleware.js`: intermediario y entrada con contraseña en Vercel
 - `main.py`, `requirements.txt`: servidor de Python opcional para una computadora propia; `.vercelignore` evita que Vercel lo instale
 - `lib/`: bibliotecas, iconos y letras con sus licencias

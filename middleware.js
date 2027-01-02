@@ -4,6 +4,9 @@
 // El usuario y la contraseña NO van aquí (el repositorio es público). Se leen
 // de las variables de entorno PIPORADIO_USER y PIPORADIO_PASSWORD de Vercel.
 // Si faltan, nadie entra: se muestra un aviso en lugar de la app.
+//
+// La única excepción es la página pública de Canta Tu Canción (carpeta canta/):
+// solo los archivos de PUBLIC_FILES se entregan sin contraseña.
 
 export const config = { runtime: 'nodejs' };
 
@@ -11,6 +14,10 @@ const COOKIE = '__Host-pr_sesion';
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
 const MIN_PASSWORD = 12; // no hay bloqueo por intentos, así que debe ser larga
 const FAIL_DELAY_MS = 1000;
+
+// Rutas exactas, nunca un prefijo: lo que no esté aquí sigue pidiendo contraseña.
+const PUBLIC_HOSTS = new Set(['cantatucancion.com', 'www.cantatucancion.com']);
+const PUBLIC_FILES = new Set(['/canta', '/canta/', ...['index.html', 'logo.svg', 'icono.svg', 'icono-180.png', 'favicon.ico', 'compartir.png', 'tono.png'].map(f => '/canta/' + f)]);
 
 const enc = new TextEncoder();
 
@@ -110,7 +117,24 @@ const redirect = (path, cookie) => new Response(null, {
 // Señal de Vercel para continuar hacia lo que se pidió.
 const proceed = headers => new Response(null, { headers: { 'x-middleware-next': '1', ...headers } });
 
+// Señal de Vercel para servir otro archivo sin cambiar la dirección.
+const rewrite = (request, path) => new Response(null, { headers: { 'x-middleware-rewrite': new URL(path, request.url).href } });
+
+function publicPage(request) {
+  const { pathname, hostname } = new URL(request.url);
+  const reads = request.method === 'GET' || request.method === 'HEAD';
+  if (reads && PUBLIC_FILES.has(pathname)) return proceed();
+  if (!PUBLIC_HOSTS.has(hostname)) return null;
+  // En el dominio público no existe la app, ni con la sesión abierta.
+  if (reads && pathname === '/') return rewrite(request, '/canta/index.html');
+  if (reads && pathname === '/favicon.ico') return rewrite(request, '/canta/favicon.ico');
+  return redirect('/');
+}
+
 export default async function middleware(request) {
+  const open = publicPage(request);
+  if (open) return open;
+
   const { pathname } = new URL(request.url);
   const isApi = pathname.startsWith('/api/');
   const creds = {
