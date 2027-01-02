@@ -14,13 +14,14 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 - 🥁 **Batería con physical modeling** — kick con pitch-drop físico, snare con noise burst, hi-hats, congas, clave
 - 🎤 **Vocal Chain profesional** — 12 etapas: HPF → De-esser × 2 → Compresor dual → EQ 4 bandas → Harmonic Exciter → Plate Reverb → Limiter
 - 🧬 **DNA de estilo** — sube una canción de referencia y el sistema detecta BPM, tonalidad, género y produce un prompt preciso
-- 🎚️ **Mixer Pro multitrack** — faders, mute/solo, VU meters, panorámica, cadena master
+- 🎚️ **Mezclador multipista** — faders, mute/solo, VU meters, panorámica, cadena master
 - 💿 **Masterización** — equilibrio tonal por género, compresor de 3 bandas, imagen estéreo, limitador true peak y volumen medido en LUFS (ITU-R BS.1770); exporta WAV 24-bit y MP3 320 kbps ([LAME](https://lame.sourceforge.net) vía lamejs, LGPL)
 - 🎛️ **Auto-Mix** — optimización automática de mezcla por género
 - 📦 **Export WAV/ZIP** — stems individuales o mezcla final lossless
 - 🎤 **Cover, rehacer un tramo y alargar** (`remix.js`) — cambia la letra, el estilo o la voz de una canción con Suno
 - ✂️ **Cortar, fundir, velocidad e invertir** (`editor.js`) — en el navegador y siempre sobre una copia
-- 🔌 **Backend-ready** — hooks para FastAPI + librosa + Demucs + Dolby.io
+- 🎤 **Karaoke** (`karaoke.js`, `karaoke-estilo.js`) — letra sincronizada y video de 1080p con seis letras, colores, duetos, logo, mensaje de cierre y miniatura para YouTube
+- 🗂️ **Librería** (`inicio.js`) — búsqueda, filtros y descarga de todas las canciones en un ZIP
 
 ### 🎵 Plantillas de artista incluidas
 Los Acosta · Los Temerarios · Liberación · Samuray · Tropicalisimo Apache · Los Chucos de Aguascalientes · Alejandro Fernández · Luis Miguel · Bachata · Cumbia · Ranchera · Pop · Lo-Fi
@@ -85,7 +86,7 @@ git push -u origin main
 
 ## 🔑 APIs de terceros (opcionales pero recomendadas)
 
-Configúralas en **Ajustes & API** dentro de la app:
+Configúralas en **Ajustes** dentro de la app:
 
 ### 1. Anthropic Claude — Generación de letras con IA
 - Registro: [console.anthropic.com](https://console.anthropic.com)
@@ -102,64 +103,25 @@ Configúralas en **Ajustes & API** dentro de la app:
 ### 3. ElevenLabs — Clonación de voz real
 - Registro: [elevenlabs.io](https://elevenlabs.io)
 - Plan: Starter o superior para clonar tu voz
-- Uso: en Voice Seed elige o crea tu voz; después, menú «…» de una canción → «Cantar con mi voz». Separa la voz, la cambia por la tuya y vuelve a mezclar
+- Uso: en Mi voz elige o crea tu voz; después, menú «…» de una canción → «Cantar con mi voz». Separa la voz, la cambia por la tuya y vuelve a mezclar
 - Permisos de la clave: Voice Changer, Música y Voces
 - Pega tu key en Ajustes → ElevenLabs API Key
 
-### 4. Moises.ai — Separación de stems real (Demucs en la nube)
-- Registro: [moises.ai/api](https://moises.ai/es/api/)
-- Uso: Separa vocals, drums, bass, other de cualquier canción con IA
-- Pega tu key en Ajustes → Moises.ai API Key
-
 ---
 
-## 🖥️ Backend FastAPI (para análisis musical real)
+## 📁 Estructura
 
-Si quieres análisis real con `librosa` en vez de la estimación del navegador:
+- `index.html`: las pantallas, el mezclador y la masterización
+- `studio.js`, `suno-audio.js`, `remix.js`, `generation-engine.js`: crear canciones y covers
+- `voice.js`: voz clonada y separación de la voz
+- `karaoke.js`, `karaoke-estilo.js`, `choir-edit.js`, `coros.mjs`: karaoke y videos
+- `inicio.js`, `inicio.css`: Inicio, Librería, menú del celular, avisos y preguntas
+- `editor.js`, `mastering-engine.js`: edición y masterización
+- `api/`, `middleware.js`: intermediario y entrada con contraseña en Vercel
+- `lib/`: bibliotecas, iconos y letras con sus licencias
+- `test/`, `tests/`: pruebas (`npm test`)
 
-### Instalación rápida
-
-```bash
-cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-```
-
-### En la app
-Ajustes → Arquitectura Backend → URL: `http://localhost:8000` → Probar conexión
-
-### Deploy gratuito del backend
-- **Railway.app** — [railway.app](https://railway.app) — gratis hasta 500h/mes
-- **Render.com** — [render.com](https://render.com) — gratis con sleep
-- **Fly.io** — [fly.io](https://fly.io) — gratis tier disponible
-
----
-
-## 📁 Estructura del repositorio
-
-```
-piporadio/
-├── docs/
-│   └── index.html          ← La app completa (single-file)
-├── backend/
-│   ├── main.py             ← FastAPI server
-│   ├── requirements.txt    ← Dependencias Python
-│   └── README.md           ← Instrucciones del backend
-├── _config.yml             ← Config de GitHub Pages
-└── README.md               ← Este archivo
-```
-
----
-
-## 🛠️ Desarrollo local
-
-No necesitas servidor — abre `docs/index.html` directamente en Chrome/Edge.
-
-> ⚠️ **Importante:** Algunas APIs (ElevenLabs, Suno) requieren HTTPS. Para desarrollo local con HTTPS usa:
-> ```bash
-> npx serve docs --ssl-cert cert.pem --ssl-key key.pem
-> ```
-> O simplemente despliega en GitHub Pages donde ya tienes HTTPS.
+Para verlo en tu computadora: `npx serve .`
 
 ---
 

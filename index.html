@@ -12,16 +12,15 @@ if (localStorage.getItem('pr_theme') === 'dark') document.documentElement.datase
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="PipoRadio">
-<meta name="description" content="Estudio musical IA — genera canciones con calidad profesional en tu navegador">
-<meta property="og:title" content="PipoRadio — AI Music Studio">
-<meta property="og:description" content="Genera canciones con calidad de estudio directamente en tu navegador">
-<meta property="og:type" content="website">
-<link rel="manifest" id="pwa-manifest">
-<title>PipoRadio — AI Music Studio Pro</title>
+<meta name="apple-mobile-web-app-title" content="Piporadio">
+<meta name="description" content="Estudio de música: crea canciones, mézclalas, masterízalas y haz karaokes">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="marca/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="marca/icono-192.png">
+<title>Piporadio</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/js/all.min.js" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/wavesurfer.js@7/dist/wavesurfer.min.js"></script>
+<script src="lib/iconos.min.js"></script>
+<script src="lib/wavesurfer.min.js"></script>
 <style>
 :root {
   /* Superficies claras, tinta oscura y un acento ámbar */
@@ -142,13 +141,8 @@ button,input,select,textarea{font-family:inherit}
 @media(max-width:820px){.gen-grid,.two-col{grid-template-columns:1fr}}
 
 /* Featured */
-.hero{background:#ffdf94;border-radius:20px;padding:40px;margin-bottom:32px}
-.hero-tag{font-size:11px;font-weight:700;color:var(--txt);margin-bottom:8px;display:flex;align-items:center;gap:5px}
 .dot{width:6px;height:6px;background:var(--nd);border-radius:50%;animation:blink 1.6s infinite}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
-.hero-title{font-family:var(--fd);font-size:clamp(30px,4.2vw,46px);font-weight:700;letter-spacing:-.025em;text-wrap:balance;margin-bottom:8px;line-height:1.1}
-.hero-desc{font-size:16px;color:#3a2c0c;max-width:460px;line-height:1.65}
-.hero-btns{margin-top:18px;display:flex;gap:9px;flex-wrap:wrap}
 
 /* Song cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:13px}
@@ -522,26 +516,6 @@ button,input,select,textarea{font-family:inherit}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 
 /* ── Backend Architecture Panel ── */
-.arch-panel{background:var(--bg2);border:1px solid rgba(6,182,212,.15);border-radius:14px;padding:18px;margin-top:14px}
-.arch-title{font-size:12.5px;font-weight:700;color:var(--nc);margin-bottom:14px;display:flex;align-items:center;gap:7px}
-.arch-flow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:14px}
-.arch-node{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:7px 11px;font-size:12px;font-family:var(--fm);color:var(--txt2);white-space:nowrap;transition:all .2s}
-.arch-node.active{border-color:var(--nc);color:var(--nc);background:rgba(6,182,212,.08);box-shadow:0 0 10px rgba(6,182,212,.15)}
-.arch-node.done{border-color:var(--nd);color:var(--nd);background:rgba(16,185,129,.06)}
-.arch-arrow{color:var(--txt3);font-size:12px}
-.arch-endpoints{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media(max-width:640px){.arch-endpoints{grid-template-columns:1fr}}
-.arch-ep{background:var(--bg3);border:1px solid rgba(6,182,212,.12);border-radius:var(--rs);padding:10px}
-.arch-ep-method{font-family:var(--fm);font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;margin-bottom:5px;display:inline-block}
-.arch-ep-method.post{background:rgba(16,185,129,.15);color:var(--nd)}
-.arch-ep-method.get{background:rgba(37,99,235,.15);color:var(--blue)}
-.arch-ep-path{font-family:var(--fm);font-size:12.5px;color:var(--txt);margin-bottom:3px}
-.arch-ep-desc{font-size:12px;color:var(--txt3)}
-.arch-status{display:flex;align-items:center;gap:5px;font-size:12px;padding:5px 8px;border-radius:var(--rs);margin-top:4px}
-.arch-status.offline{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:var(--ne)}
-.arch-status.online{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2);color:var(--nd)}
-.arch-url-inp{background:var(--bg3);border:1px solid rgba(6,182,212,.2);border-radius:var(--rs);padding:7px 10px;color:var(--txt);font-family:var(--fm);font-size:12.5px;width:100%;outline:none;margin-top:6px}
-.arch-url-inp:focus{border-color:var(--nc)}
 
 /* ── DNA Sliders (real controls) ── */
 .dna-sl-grid{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
@@ -587,13 +561,7 @@ button,input,select,textarea{font-family:inherit}
 .sw.sm.on::after{transform:translateX(12px)}
 
 /* ── Ajustes de la interfaz clara ── */
-.hero .btn{background:transparent;border-color:rgba(22,26,34,.45)}
-.hero .btn:hover{background:var(--tint)}
-.hero .btn-pri{background:var(--txt);color:#fff}
-.hero .btn-pri:hover{background:#2b313d}
-.hero .dot{background:var(--txt)}
 .grid>.empty{grid-column:1/-1}
-#workerCode{font-family:var(--code)}
 .vs-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
 .gen-grid{grid-template-columns:minmax(0,1fr) 360px}
 input[type=range]{accent-color:var(--txt)!important}
@@ -609,7 +577,6 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   .sidebar .logo>div:last-child,.sidebar .nav-sec,.sidebar .credits,#sidebarLib{display:none!important}
   .nav-item{flex-shrink:0;margin:0;padding:10px 12px;white-space:nowrap}
   .page{padding:20px 16px 32px}
-  .hero{padding:28px 22px}
   .sec-hdr{flex-wrap:wrap;gap:12px}
   .mixer-header,.timeline-hdr{flex-wrap:wrap;gap:10px}
   .tabs{width:100%}
@@ -629,6 +596,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="inicio.css">
 </head>
 <body>
 
@@ -636,26 +604,25 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 <!-- ── SIDEBAR ── -->
 <aside class="sidebar">
   <div class="logo">
-    <div class="logo-mark">📻</div>
-    <div style="display:flex;align-items:baseline;gap:6px">
-      <span class="logo-name">PipoRadio</span>
-      <span class="logo-sub">PRO</span>
-    </div>
+    <div class="logo-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#ffb81c"/><g fill="none" stroke="#161a22" stroke-width="5.5" stroke-linecap="round"><path d="M14 28v8M23 20v24M32 13v38M41 22v20M50 28v8"/></g></svg></div>
+    <div><span class="logo-name">Piporadio</span></div>
     <button class="st-ic side-tog" onclick="toggleSidebar()" title="Plegar el menú" aria-label="Plegar el menú"><i class="fas fa-table-columns"></i></button>
   </div>
 
-  <div class="nav-item active" onclick="nav('home')"><i class="fas fa-home"></i> <span>Inicio</span></div>
+  <button class="nav-item active" onclick="nav('home')"><i class="fas fa-house"></i> <span>Inicio</span></button>
+  <button class="nav-item" onclick="nav('library')"><i class="fas fa-music"></i> <span>Librería</span></button>
 
   <div class="nav-sec">Crear</div>
-  <div class="nav-item" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> <span>Generar</span></div>
-  <div class="nav-item" onclick="nav('voiceseed')"><i class="fas fa-dna"></i> <span>Voice Seed</span></div>
-  <div class="nav-item" onclick="nav('mixer')"><i class="fas fa-sliders"></i> <span>Mixer Pro</span></div>
-  <div class="nav-item" onclick="nav('master')"><i class="fas fa-compact-disc"></i> <span>Masterizar</span></div>
-  <div class="nav-item" onclick="nav('karaoke')"><i class="fas fa-closed-captioning"></i> <span>Karaoke</span></div>
-  <div class="nav-item" onclick="nav('library')"><i class="fas fa-music"></i> <span>Librería</span></div>
+  <button class="nav-item" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> <span>Crear canción</span></button>
+  <button class="nav-item" onclick="nav('voiceseed')"><i class="fas fa-dna"></i> <span>Mi voz</span></button>
+
+  <div class="nav-sec">Producir</div>
+  <button class="nav-item" onclick="nav('karaoke')"><i class="fas fa-closed-captioning"></i> <span>Karaoke</span></button>
+  <button class="nav-item" onclick="nav('master')"><i class="fas fa-compact-disc"></i> <span>Masterizar</span></button>
+  <button class="nav-item" onclick="nav('mixer')"><i class="fas fa-sliders"></i> <span>Mezclar</span></button>
 
   <div class="nav-sec">Cuenta</div>
-  <div class="nav-item" onclick="nav('settings')"><i class="fas fa-gear"></i> <span>Ajustes & API</span></div>
+  <button class="nav-item" onclick="nav('settings')"><i class="fas fa-gear"></i> <span>Ajustes</span></button>
 
   <button class="nav-item theme-btn" onclick="toggleTheme()"><i class="fas fa-circle-half-stroke"></i> <span id="themeLbl">Fondo oscuro</span></button>
 
@@ -676,20 +643,22 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 
 <!-- HOME -->
 <div class="page active" id="page-home">
-  <div class="hero">
-    <div class="hero-tag"><div class="dot"></div> PipoRadio Pro Studio</div>
-    <div class="hero-title">Produce música<br>de calidad profesional.</div>
-    <div class="hero-desc">Mixer multitrack, cadena de masterización, stems separados y exportación a WAV lossless o MP3 320kbps — todo en tu navegador.</div>
-    <div class="hero-btns">
-      <button class="btn-pri" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> Crear canción</button>
-      <button class="btn" onclick="nav('mixer')"><i class="fas fa-sliders"></i> Abrir Mixer</button>
-    </div>
+  <h1 class="sec-title">¿Qué hacemos hoy?</h1>
+  <div class="home-acts">
+    <button class="main-act" onclick="nav('generate')"><span class="hi"><i class="fas fa-wand-magic-sparkles"></i></span><b>Crear una canción</b><small>Describe la idea o pega tu letra</small></button>
+    <button onclick="nav('karaoke')"><span class="hi"><i class="fas fa-closed-captioning"></i></span><b>Hacer un karaoke</b><small>Video con letra, listo para YouTube</small></button>
+    <button onclick="nav('master')"><span class="hi"><i class="fas fa-compact-disc"></i></span><b>Masterizar</b><small>Volumen y brillo de estudio</small></button>
+    <button onclick="nav('voiceseed')"><span class="hi"><i class="fas fa-microphone"></i></span><b>Cantar con mi voz</b><small>Tu voz clonada en tus canciones</small></button>
   </div>
-  <div class="sec-hdr">
-    <div><div class="sec-title">Mis creaciones</div><div class="sec-sub">Últimas canciones guardadas</div></div>
-    <button class="btn" onclick="nav('library')">Ver todas <i class="fas fa-arrow-right"></i></button>
-  </div>
-  <div class="grid" id="homeGrid"><div class="empty"><i class="fas fa-music"></i><p>Genera tu primera canción</p></div></div>
+  <section class="home-part" id="homeKar" hidden>
+    <div class="sec-hdr"><h2 class="sec-title">Tus karaokes</h2><button class="btn" onclick="nav('karaoke')">Ver todos</button></div>
+    <div class="hk-list" id="homeKarList"></div>
+  </section>
+  <section class="home-part" id="homeSongs" hidden>
+    <div class="sec-hdr"><h2 class="sec-title">Canciones recientes</h2><button class="btn" onclick="nav('library')">Ver todas</button></div>
+    <div class="grid" id="homeGrid"></div>
+  </section>
+  <div class="empty" id="homeFirst" hidden><i class="fas fa-music"></i><p>Tus canciones y karaokes aparecerán aquí.</p></div>
 </div>
 
 <!-- GENERATE: crear a la izquierda, canciones a la derecha -->
@@ -742,9 +711,9 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
       <div class="card adv">
         <div class="card-title" style="margin-bottom:10px"><i class="fas fa-align-left" style="color:var(--nf)"></i> Letra <span style="margin-left:auto;font-size:11px;color:var(--txt3);font-weight:400;text-transform:none;">Opcional</span></div>
         <div class="lmode">
-          <button class="lmbtn on" id="lm-manual" onclick="setLM('manual')">✍️ Manual</button>
-          <button class="lmbtn" id="lm-ai" onclick="setLM('ai')">✨ IA</button>
-          <button class="lmbtn" id="lm-none" onclick="setLM('none')">🎸 Sin letra</button>
+          <button class="lmbtn on" id="lm-manual" onclick="setLM('manual')">Manual</button>
+          <button class="lmbtn" id="lm-ai" onclick="setLM('ai')">IA</button>
+          <button class="lmbtn" id="lm-none" onclick="setLM('none')">Sin letra</button>
         </div>
         <div id="ly-panel">
           <div class="lyrics-bar">
@@ -755,8 +724,8 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
             <button class="lytag" onclick="insTag('[Puente]')">[Puente]</button>
             <button class="lytag" onclick="insTag('[Outro]')">[Outro]</button>
             <button class="lytag" onclick="insTag('[Solo]')">[Solo]</button>
-            <button class="lytag" style="margin-left:auto" onclick="loadLyricsTpl()" title="Plantilla">📄</button>
-            <button class="lytag btn-danger" onclick="clearLyrics()" title="Limpiar">🗑</button>
+            <button class="lytag" style="margin-left:auto" onclick="loadLyricsTpl()" title="Plantilla"><i class="fas fa-file-lines"></i></button>
+            <button class="lytag btn-danger" onclick="clearLyrics()" title="Limpiar"><i class="fas fa-trash"></i></button>
           </div>
           <textarea class="lyrics-ta" id="songLyrics" oninput="lyCount(this)"
             placeholder="[Verso 1]&#10;Escribe o genera la letra aquí...&#10;&#10;[Coro]&#10;..."></textarea>
@@ -883,7 +852,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   </div>
 
   <details class="st-det adv">
-    <summary><i class="fas fa-microphone"></i> <span>Grabar una pista de voz</span><small>Para el Mixer</small></summary>
+    <summary><i class="fas fa-microphone"></i> <span>Grabar una pista de voz</span><small>Para mezclar</small></summary>
       <!-- Voice recorder -->
       <div class="card" style="margin-bottom:14px">
         <div class="recbox">
@@ -990,15 +959,15 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div class="molde-badge" id="moldeBadge">
           <i class="fas fa-circle-check"></i>
           <span id="moldeText">Referencia cargada como molde sonoro</span>
-          <button class="btn" style="margin-left:auto;padding:3px 8px;font-size:12px" onclick="clearRef()">✕ Quitar</button>
+          <button class="btn" style="margin-left:auto;padding:3px 8px;font-size:12px" onclick="clearRef()">Quitar</button>
         </div>
 
         <!-- Classic analysis -->
         <div class="analysis" id="styleAnalysis">
-          <div class="arow"><span class="akey">🎵 BPM</span><span class="aval c" id="aBPM">—</span></div>
-          <div class="arow"><span class="akey">🎸 Género</span><span class="aval" id="aGenre">—</span></div>
-          <div class="arow"><span class="akey">🌡️ Mood</span><span class="aval" id="aMood">—</span></div>
-          <div class="arow"><span class="akey">🎹 Tonalidad</span><span class="aval c" id="aKey">—</span></div>
+          <div class="arow"><span class="akey">BPM</span><span class="aval c" id="aBPM">—</span></div>
+          <div class="arow"><span class="akey">Género</span><span class="aval" id="aGenre">—</span></div>
+          <div class="arow"><span class="akey">Mood</span><span class="aval" id="aMood">—</span></div>
+          <div class="arow"><span class="akey">Tonalidad</span><span class="aval c" id="aKey">—</span></div>
           <div class="arow"><span class="akey">⏱️ Duración</span><span class="aval" id="aDur">—</span></div>
         </div>
 
@@ -1077,59 +1046,59 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
     </div>
     <div class="apb-grid">
       <div>
-        <div class="apb-lbl">🎭 Mood / Emoción</div>
+        <div class="apb-lbl">Mood / Emoción</div>
         <select class="apb-sel" id="apbMood" onchange="buildAutoPrompt()">
           <option value="">Seleccionar...</option>
-          <option value="romántico y apasionado">💕 Romántico / Apasionado</option>
-          <option value="alegre y festivo">🎉 Alegre / Festivo</option>
-          <option value="melancólico y nostálgico">🌧️ Melancólico / Nostálgico</option>
-          <option value="energético y poderoso">⚡ Energético / Poderoso</option>
-          <option value="tranquilo y relajante">🌿 Tranquilo / Relajante</option>
-          <option value="dramático e intenso">🎭 Dramático / Intenso</option>
-          <option value="misterioso y oscuro">🌑 Misterioso / Oscuro</option>
-          <option value="esperanzador y positivo">☀️ Esperanzador / Positivo</option>
+          <option value="romántico y apasionado">Romántico / Apasionado</option>
+          <option value="alegre y festivo">Alegre / Festivo</option>
+          <option value="melancólico y nostálgico">Melancólico / Nostálgico</option>
+          <option value="energético y poderoso">Energético / Poderoso</option>
+          <option value="tranquilo y relajante">Tranquilo / Relajante</option>
+          <option value="dramático e intenso">Dramático / Intenso</option>
+          <option value="misterioso y oscuro">Misterioso / Oscuro</option>
+          <option value="esperanzador y positivo">Esperanzador / Positivo</option>
         </select>
       </div>
       <div>
-        <div class="apb-lbl">🎸 Tempo / Ritmo</div>
+        <div class="apb-lbl">Tempo / Ritmo</div>
         <select class="apb-sel" id="apbTempo" onchange="buildAutoPrompt()">
           <option value="">Seleccionar...</option>
-          <option value="lento a 70 BPM, balada íntima">🐢 Balada (70 BPM)</option>
-          <option value="moderado a 90 BPM, fluido">🚶 Moderado (90 BPM)</option>
-          <option value="dinámico a 110 BPM, groove">🏃 Groove (110 BPM)</option>
-          <option value="rápido a 130 BPM, bailable">💃 Bailable (130 BPM)</option>
-          <option value="muy rápido a 150 BPM, intenso">⚡ Intenso (150 BPM)</option>
+          <option value="lento a 70 BPM, balada íntima">Balada (70 BPM)</option>
+          <option value="moderado a 90 BPM, fluido">Moderado (90 BPM)</option>
+          <option value="dinámico a 110 BPM, groove">Groove (110 BPM)</option>
+          <option value="rápido a 130 BPM, bailable">Bailable (130 BPM)</option>
+          <option value="muy rápido a 150 BPM, intenso">Intenso (150 BPM)</option>
         </select>
       </div>
       <div>
-        <div class="apb-lbl">🎼 Instrumentación</div>
+        <div class="apb-lbl">Instrumentación</div>
         <select class="apb-sel" id="apbInstr" onchange="buildAutoPrompt()">
           <option value="">Seleccionar...</option>
-          <option value="guitarras acústicas, bajo orgánico, batería suave">🎸 Acústico</option>
-          <option value="piano eléctrico, Rhodes, bajo sintetizado, batería electrónica">🎹 Neo-Soul</option>
-          <option value="acordeón, bajo sexto, tambora, güiro">🪗 Folklórico</option>
-          <option value="cuerdas orquestales, piano de cola, oboe, flauta">🎻 Orquestal</option>
-          <option value="sintetizadores vintage, drum machine, bass synth, arpegios">🌊 Synthwave</option>
-          <option value="guitarra eléctrica con overdrive, bajo distorsionado, batería potente">⚡ Rock</option>
-          <option value="trompeta mariachi, violines, vihuela, guitarrón">🎺 Mariachi</option>
-          <option value="vinyl samples, lo-fi drums, jazz piano, bajo cálido">☕ Lo-Fi</option>
+          <option value="guitarras acústicas, bajo orgánico, batería suave">Acústico</option>
+          <option value="piano eléctrico, Rhodes, bajo sintetizado, batería electrónica">Neo-Soul</option>
+          <option value="acordeón, bajo sexto, tambora, güiro">Folklórico</option>
+          <option value="cuerdas orquestales, piano de cola, oboe, flauta">Orquestal</option>
+          <option value="sintetizadores vintage, drum machine, bass synth, arpegios">Synthwave</option>
+          <option value="guitarra eléctrica con overdrive, bajo distorsionado, batería potente">Rock</option>
+          <option value="trompeta mariachi, violines, vihuela, guitarrón">Mariachi</option>
+          <option value="vinyl samples, lo-fi drums, jazz piano, bajo cálido">Lo-Fi</option>
         </select>
       </div>
       <div>
-        <div class="apb-lbl">🎤 Estilo Vocal</div>
+        <div class="apb-lbl">Estilo Vocal</div>
         <select class="apb-sel" id="apbVocal" onchange="buildAutoPrompt()">
           <option value="">Seleccionar...</option>
-          <option value="voz masculina grave y cálida, emotiva">👨 Tenor Masculino</option>
-          <option value="voz masculina barítono con vibrato profundo">👨 Barítono</option>
-          <option value="voz femenina soprano cristalina y límpida">👩 Soprano</option>
-          <option value="voz femenina mezzo-soprano sensual">👩 Mezzo</option>
-          <option value="armonías vocales a tres voces, coros ricos">🎤 Coros</option>
-          <option value="voz raspy y expresiva con grit soul">🎙️ Soul</option>
+          <option value="voz masculina grave y cálida, emotiva">Tenor Masculino</option>
+          <option value="voz masculina barítono con vibrato profundo">Barítono</option>
+          <option value="voz femenina soprano cristalina y límpida">Soprano</option>
+          <option value="voz femenina mezzo-soprano sensual">Mezzo</option>
+          <option value="armonías vocales a tres voces, coros ricos">Coros</option>
+          <option value="voz raspy y expresiva con grit soul">Soul</option>
         </select>
       </div>
     </div>
     <div style="margin-top:8px">
-      <div class="apb-lbl">📖 Tema de la Letra</div>
+      <div class="apb-lbl">Tema de la Letra</div>
       <input class="apb-sel" id="apbTheme" type="text" placeholder="Ej: el amor que se fue, la nostalgia del pueblo, una nueva oportunidad..." oninput="buildAutoPrompt()" style="padding:8px 11px">
     </div>
     <div class="apb-generated" id="apbGenerated"></div>
@@ -1159,7 +1128,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
     <div class="opt-note" id="optLyricNote" style="display:none">Suno solo respeta la duración y el Modo Máx cuando la canción lleva letra.</div>
     <div class="opt-sel"><label for="orchStyle">Orquestación</label>
             <select class="inp" id="orchStyle">
-              <option value="auto" selected>✨ Automática (según tu descripción)</option>
+              <option value="auto" selected>Automática (según tu descripción)</option>
               <optgroup label="🇲🇽 Grupero / Norteño">
                 <option value="grupero">Grupero (Los Acosta / Liberación)</option>
                 <option value="norteno">Norteño / Corrido</option>
@@ -1170,13 +1139,13 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
                 <option value="samuray">Samuray / Quebradita</option>
                 <option value="banda">Banda Sinaloense</option>
               </optgroup>
-              <optgroup label="🌎 Latino">
+              <optgroup label="Latino">
                 <option value="bachata">Bachata / Merengue</option>
                 <option value="salsa">Salsa / Son Cubano</option>
                 <option value="bolero">Bolero / Luis Miguel</option>
                 <option value="reggaeton">Reggaeton / Urbano</option>
               </optgroup>
-              <optgroup label="🎸 Internacional">
+              <optgroup label="Internacional">
                 <option value="pop">Pop Internacional</option>
                 <option value="rock">Rock / Alternativo</option>
                 <option value="electronic">Electrónica / Synthwave</option>
@@ -1271,7 +1240,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <!-- MIXER PRO -->
 <div class="page" id="page-mixer">
   <div class="sec-hdr">
-    <div><div class="sec-title">Mixer Pro</div><div class="sec-sub">Consola multitrack con masterización de estudio</div></div>
+    <div><h1 class="sec-title">Mezclar</h1><div class="sec-sub">Volumen, efectos y balance de cada parte de la canción</div></div>
     <div style="display:flex;gap:8px">
       <button class="btn" onclick="openExportModal()"><i class="fas fa-download"></i> Exportar</button>
       <button class="btn btn-green" onclick="saveSongFromMixer()"><i class="fas fa-floppy-disk"></i> Guardar</button>
@@ -1328,14 +1297,14 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div class="vis-row" style="margin-top:14px">
         <div class="vis-box">
           <div class="vis-label">
-            <span>🌊 Osciloscopio — Master Bus</span>
+            <span>Osciloscopio — Master Bus</span>
             <span id="oscPeakLbl" style="color:var(--nd);font-size:11px">0.00 dBFS</span>
           </div>
           <canvas class="vis-canvas" id="oscCanvas"></canvas>
         </div>
         <div class="vis-box">
           <div class="vis-label">
-            <span>📊 Analizador de Espectro</span>
+            <span>Analizador de Espectro</span>
             <span id="specPeakLbl" style="color:var(--gold);font-size:11px">— kHz peak</span>
           </div>
           <canvas class="vis-canvas" id="specCanvas"></canvas>
@@ -1350,7 +1319,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <!-- Auto-Mix Engine -->
   <div style="margin-top:14px">
     <button class="automix-btn" onclick="runAutoMix()">
-      <i class="fas fa-wand-magic-sparkles"></i> ✨ Auto-Mix Profesional — Optimizar mezcla automáticamente
+      <i class="fas fa-wand-magic-sparkles"></i> Auto-Mix Profesional — Optimizar mezcla automáticamente
     </button>
     <div class="automix-log" id="automixLog"></div>
   </div>
@@ -1400,25 +1369,17 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <button class="btn" id="tlPlayBtn" onclick="tlTogglePlay()"><i class="fas fa-play"></i> Play</button>
         <button class="btn" onclick="tlStop()"><i class="fas fa-stop"></i></button>
         <button class="btn" onclick="tlRewind()"><i class="fas fa-backward-fast"></i></button>
-        <button class="btn" onclick="separateStems()"><i class="fas fa-code-branch"></i> Separar Stems</button>
       </div>
     </div>
     <div class="tl-ruler" id="tlRuler"></div>
     <div id="tlTracks"></div>
-    <div style="margin-top:10px">
-      <div class="api-banner">
-        <strong>🔗 Separación de Stems con IA (Moises.ai)</strong>
-        Para separación real de instrumentos de cualquier audio subido, conecta la API de Moises.ai en <strong>Ajustes & API</strong>.
-        Mientras tanto, los stems se generan por síntesis separada. <a href="https://moises.ai/es/api/" target="_blank">Obtener API key →</a>
-      </div>
-    </div>
   </div>
 </div>
 
 <!-- VOICE SEED PAGE -->
 <div class="page" id="page-voiceseed">
   <div class="sec-hdr">
-    <div><div class="sec-title">Voice Seed</div><div class="sec-sub">Clona tu voz — Timbre, vibrato, rango tonal y pitch correction</div></div>
+    <div><h1 class="sec-title">Mi voz</h1><div class="sec-sub">Clona tu voz para cantar tus canciones</div></div>
     <button class="btn btn-green" onclick="nav('generate')"><i class="fas fa-arrow-right"></i> Usar en generador</button>
   </div>
 
@@ -1511,11 +1472,11 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div class="card-gold">
         <div class="card-title"><i class="fas fa-info-circle" style="color:var(--gold)"></i> Consejos de grabación</div>
         <div style="font-size:13.5px;color:var(--txt2);line-height:1.8">
-          <div style="margin-bottom:6px">🎤 <strong>Distancia:</strong> 15-20cm del micrófono</div>
-          <div style="margin-bottom:6px">🔇 <strong>Silencio:</strong> Habitación sin eco</div>
-          <div style="margin-bottom:6px">⏱️ <strong>Duración:</strong> 1 a 2 minutos para tu voz clonada</div>
-          <div style="margin-bottom:6px">🎵 <strong>Contenido:</strong> Canta sin música, como en tus canciones, con partes graves, agudas, suaves y fuertes</div>
-          <div>📊 <strong>Nivel:</strong> Canta a volumen natural y parejo</div>
+          <div style="margin-bottom:6px"><strong>Distancia:</strong> 15-20cm del micrófono</div>
+          <div style="margin-bottom:6px"><strong>Silencio:</strong> Habitación sin eco</div>
+          <div style="margin-bottom:6px"><strong>Duración:</strong> 1 a 2 minutos para tu voz clonada</div>
+          <div style="margin-bottom:6px"><strong>Contenido:</strong> Canta sin música, como en tus canciones, con partes graves, agudas, suaves y fuertes</div>
+          <div><strong>Nivel:</strong> Canta a volumen natural y parejo</div>
         </div>
       </div>
     </div>
@@ -1523,13 +1484,16 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 </div>
 <div class="page" id="page-library">
   <div class="sec-hdr">
-    <div><div class="sec-title">Librería</div><div class="sec-sub" id="libCount">0 canciones</div></div>
-    <div style="display:flex;gap:8px">
-      <button class="btn" onclick="exportAllLibrary()"><i class="fas fa-file-zipper"></i> Exportar todo</button>
-      <button class="btn btn-danger" onclick="clearLib()"><i class="fas fa-trash"></i> Limpiar</button>
-    </div>
+    <div><h1 class="sec-title">Librería</h1><div class="sec-sub" id="libCount"></div></div>
+    <div style="display:flex;gap:8px"><label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> Subir canción<input type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" onchange="uploadAudio(this)"></label>
+      <button class="btn" id="libMore" aria-haspopup="menu" aria-label="Más opciones"><i class="fas fa-ellipsis"></i></button></div>
   </div>
-  <div class="grid" id="libGrid"><div class="empty"><i class="fas fa-music"></i><p>Tu librería está vacía</p></div></div>
+  <div class="lib-bar">
+    <label class="st-search"><i class="fas fa-magnifying-glass"></i><input id="libQ" type="search" placeholder="Buscar por nombre, género o letra" aria-label="Buscar canciones"></label>
+    <div class="seg" id="libKinds" role="group" aria-label="Mostrar"><button data-v="all">Todas</button><button data-v="karaoke">Karaoke</button><button data-v="suno">Suno</button><button data-v="upload">Subidas</button><button data-v="master">Másteres</button><button data-v="like">Me gusta</button></div>
+    <select class="st-chip" id="libSort" aria-label="Ordenar"><option value="new">Más recientes</option><option value="old">Más antiguas</option><option value="name">Por nombre</option></select>
+  </div>
+  <div class="grid" id="libGrid"></div>
 </div>
 
 
@@ -1537,8 +1501,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <div class="page" id="page-master">
   <div class="sec-hdr">
     <div>
-      <div class="sec-title">✨ Masterizar</div>
-      <div class="sec-sub">Masterización profesional gratuita en el navegador — sube tus canciones de BandLab, LandR, GarageBand o cualquier fuente</div>
+      <h1 class="sec-title">Masterizar</h1>
+      <div class="sec-sub">Volumen parejo y sonido claro para YouTube, Spotify o radio</div>
     </div>
   </div>
 
@@ -1547,11 +1511,13 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
     <div style="text-align:center;padding:32px 16px">
       <i class="fas fa-cloud-arrow-up" style="font-size:40px;color:var(--gold);margin:0 auto 12px;display:block"></i>
       <div style="font-size:16px;font-weight:700;color:var(--txt1);margin-bottom:6px">Sube tu canción para masterizar</div>
-      <div style="font-size:13.5px;color:var(--txt3)">MP3, WAV, OGG, M4A, FLAC — desde BandLab, LandR, GarageBand, etc.</div>
+      <div style="font-size:13.5px;color:var(--txt3)">MP3, WAV, OGG, M4A o FLAC</div>
       <div id="masterFileName" style="margin-top:10px;font-size:13.5px;color:var(--gold);font-weight:600"></div>
     </div>
   </div>
   <input type="file" id="masterFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" style="display:none" onchange="masterLoadFile(this.files[0])">
+
+  <section id="masterPick" style="margin-top:28px" hidden><h2 class="sec-title" style="margin-bottom:14px">O elige una de tus canciones</h2><div class="grid" id="masterGrid"></div></section>
 
   <!-- WAVEFORM -->
   <div id="masterWaveWrap" style="display:none;margin-bottom:14px">
@@ -1593,7 +1559,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <!-- ANÁLISIS -->
   <div id="masterAnalysisWrap" style="display:none;margin-bottom:14px">
     <div class="card" style="padding:12px 14px">
-      <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:10px">📊 Análisis del audio</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:10px">Análisis del audio</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px" id="masterAnalysisGrid">
         <div class="stat-box"><div class="stat-val" id="ma-lufs">—</div><div class="stat-lbl">LUFS</div></div>
         <div class="stat-box"><div class="stat-val" id="ma-peak">—</div><div class="stat-lbl">Pico real dBTP</div></div>
@@ -1608,7 +1574,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <div id="masterConfigWrap" style="display:none;margin-bottom:14px">
     <div class="card" style="padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div style="font-size:12.5px;font-weight:700;color:var(--txt3)">⚙️ Configuración</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--txt3)">Configuración</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn btn-sm" id="masterUndoBtn" onclick="masterUndo()" disabled title="Volver al paso anterior"><i class="fas fa-rotate-left"></i> Deshacer</button>
           <button class="btn btn-sm" id="masterRedoBtn" onclick="masterRedo()" disabled title="Repetir el paso deshecho"><i class="fas fa-rotate-right"></i> Rehacer</button>
@@ -1663,7 +1629,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       </div>
 
       <!-- CHAIN DE PROCESAMIENTO -->
-      <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:10px">🎚️ Cadena de procesamiento</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:10px">Cadena de procesamiento</div>
 
       <div style="display:flex;flex-direction:column;gap:8px" id="masterChain">
         <!-- EQUILIBRIO AUTOMÁTICO -->
@@ -1765,14 +1731,14 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 
       <!-- PRESETS -->
       <div style="margin-top:14px">
-        <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:8px">🎯 Presets rápidos</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:8px">Presets rápidos</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
-          <button class="btn btn-sm" onclick="masterApplyPreset('transparent')">🔍 Transparente</button>
-          <button class="btn btn-sm" onclick="masterApplyPreset('warm')">🌡️ Calidez grupera</button>
-          <button class="btn btn-sm" onclick="masterApplyPreset('loud')">🔊 Máximo volumen</button>
-          <button class="btn btn-sm" onclick="masterApplyPreset('vintage')">📻 Vintage analógico</button>
-          <button class="btn btn-sm" onclick="masterApplyPreset('broadcast')">📡 Broadcast radio</button>
-          <button class="btn btn-sm" onclick="masterApplyPreset('punchy')">💥 Punch & Impact</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('transparent')">Transparente</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('warm')">Calidez grupera</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('loud')">Máximo volumen</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('vintage')">Vintage analógico</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('broadcast')">Broadcast radio</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('punchy')">Punch & Impact</button>
         </div>
       </div>
       </div>
@@ -1806,7 +1772,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <!-- RESULTADO -->
   <div id="masterResultWrap" style="display:none">
     <div class="card" style="padding:12px 14px;border-color:rgba(232,150,0,.3)">
-      <div style="font-size:12.5px;font-weight:700;color:var(--gold);margin-bottom:10px">✅ Masterización completa</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--gold);margin-bottom:10px">Masterización completa</div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-lufs" style="color:var(--gold)">—</div><div class="stat-lbl">LUFS</div></div>
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-peak" style="color:var(--gold)">—</div><div class="stat-lbl">Pico real dBTP</div></div>
@@ -1829,328 +1795,66 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <!-- SETTINGS -->
 <div class="page" id="page-settings">
   <div class="sec-hdr">
-    <div><div class="sec-title">Ajustes & API</div><div class="sec-sub">Conecta servicios externos para máxima calidad</div></div>
+    <div><h1 class="sec-title">Ajustes</h1></div>
     <a class="btn" href="/salir" style="text-decoration:none"><i class="fas fa-right-from-bracket"></i> Cerrar sesión</a>
   </div>
-  <div style="max-width:680px">
+  <div class="set">
 
-    <!-- API STATUS DASHBOARD -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:18px" id="apiStatusGrid">
-      <div class="api-status-card" id="status-anthropic" onclick="nav('settings');document.getElementById('anthropicKey').focus()">
-        <div class="api-status-icon">🤖</div>
-        <div class="api-status-name">Claude AI</div>
-        <div class="api-status-badge off" id="badge-anthropic">Sin configurar</div>
-      </div>
-      <div class="api-status-card" id="status-suno" onclick="nav('settings');document.getElementById('sunoKey').focus()">
-        <div class="api-status-icon">🎵</div>
-        <div class="api-status-name">Suno</div>
-        <div class="api-status-badge off" id="badge-suno">Sin configurar</div>
-      </div>
-      <div class="api-status-card" id="status-eleven" onclick="nav('settings');document.getElementById('elevenKey').focus()">
-        <div class="api-status-icon">🎤</div>
-        <div class="api-status-name">ElevenLabs</div>
-        <div class="api-status-badge off" id="badge-eleven">Sin configurar</div>
-      </div>
-      <div class="api-status-card" id="status-moises" onclick="nav('settings');document.getElementById('moisesKey').focus()">
-        <div class="api-status-icon">🎚️</div>
-        <div class="api-status-name">Moises.ai</div>
-        <div class="api-status-badge off" id="badge-moises">Sin configurar</div>
-      </div>
-      <div class="api-status-card" id="status-backend">
-        <div class="api-status-icon">🖥️</div>
-        <div class="api-status-name">Backend</div>
-        <div class="api-status-badge off" id="badge-backend">Offline</div>
-      </div>
-    </div>
+    <h2 style="margin-top:0">Servicios conectados</h2>
+    <p>Cada servicio usa tu propia cuenta. Las claves se guardan en este navegador.</p>
 
-    <!-- UDIOAPI.PRO — Generación de música real -->
-    <div class="card" style="margin-bottom:14px;border-color:rgba(232,150,0,.35);box-shadow:0 0 20px rgba(232,150,0,.1)">
-      <div class="card-title"><i class="fas fa-music" style="color:var(--gold)"></i> udioapi.pro — Música IA de calidad profesional real
-        <span class="api-tier-badge">⭐ ACTIVO</span>
-      </div>
-
-      <div style="background:var(--accent-soft);border:1px solid rgba(232,150,0,.2);border-radius:var(--rs);padding:12px;margin-bottom:12px;font-size:13px;color:var(--txt2);line-height:1.8">
-        🎵 Genera música real con <strong style="color:var(--gold)">Suno V6.1</strong> y <strong style="color:var(--gold)">Udio</strong> — calidad de estudio profesional.<br>
-        Obtén tu API key gratis en <a href="https://udioapi.pro/dashboard" target="_blank" style="color:var(--gold2);font-weight:700">udioapi.pro/dashboard</a>
-      </div>
-
-      <div class="ig">
-        <div class="lbl">udioapi.pro API Key</div>
-        <div style="display:flex;gap:8px">
-          <input class="inp" id="sunoKey" type="password" placeholder="sk-..." style="flex:1;font-family:var(--fm)" oninput="checkAPIStatus('suno',this.value)">
-          <button class="btn btn-green" onclick="testSunoKey()" style="white-space:nowrap"><i class="fas fa-plug"></i> Probar</button>
-        </div>
-      </div>
-
-      <div class="ig" style="margin-bottom:12px">
-        <div class="lbl">Modelo de IA</div>
+    <div class="card">
+      <div class="set-h"><span class="hi"><i class="fas fa-music"></i></span><div><b>Suno</b><small>Crea canciones completas con voz, por medio de udioapi.pro.</small></div><span class="api-status-badge off" id="badge-suno">Sin configurar</span></div>
+      <label class="lbl" for="sunoKey">Clave</label>
+      <div class="set-key"><input class="inp" id="sunoKey" type="password" placeholder="sk-..." autocomplete="off" oninput="checkAPIStatus('suno',this.value)"><button class="btn" onclick="testSunoKey()">Probar</button></div>
+      <div class="set-help"><a href="https://udioapi.pro/dashboard" target="_blank" rel="noopener">Conseguir mi clave de udioapi.pro</a></div>
+      <div class="ig" style="margin:14px 0 6px"><label class="lbl" for="sunoModel">Modelo</label>
         <select class="inp" id="sunoModel" onchange="pickModel(this.value)">
-          <option value="chirp-v6-1">Suno V6.1 — Voces más claras (recomendado)</option>
-          <option value="chirp-v6-1-wild">Suno V6.1 Wild — Timbres más variados</option>
+          <option value="chirp-v6-1">Suno V6.1, voces más claras (recomendado)</option>
+          <option value="chirp-v6-1-wild">Suno V6.1 Wild, timbres más variados</option>
           <option value="chirp-v6">Suno V6</option>
-          <option value="chirp-v6-mini">Suno V6 Mini — Más rápido y económico</option>
-        </select>
-      </div>
-
-      <div class="ig" style="margin-bottom:12px">
-        <div class="lbl">Recuperar una canción ya pagada</div>
-        <div style="display:flex;gap:8px">
-          <input class="inp" id="sunoWorkId" placeholder="WorkId que aparece en el registro" aria-label="WorkId de la canción" style="flex:1;font-family:var(--fm)">
-          <button class="btn" onclick="recoverSuno(document.getElementById('sunoWorkId').value)" style="white-space:nowrap">Recuperar</button>
-        </div>
-      </div>
-
-      <div class="tog" id="tog-suno-enabled">
-        <div class="tog-lbl"><i class="fas fa-wand-magic-sparkles" style="color:var(--gold)"></i> Usar udioapi.pro para generación (audio real)</div>
-        <div class="sw" id="sw-suno" onclick="toggleSunoMode(this)"></div>
-      </div>
+          <option value="chirp-v6-mini">Suno V6 Mini, más rápido y económico</option>
+        </select></div>
+      <div class="tog" id="tog-suno-enabled"><div class="tog-lbl">Crear las canciones con Suno</div><button class="sw" id="sw-suno" style="border:none;cursor:pointer" aria-label="Crear las canciones con Suno" onclick="toggleSunoMode(this)"></button></div>
+      <details><summary>Recuperar una canción ya pagada</summary>
+        <div class="ig"><label class="lbl" for="sunoWorkId">WorkId que aparece en el registro</label>
+          <div class="set-key"><input class="inp" id="sunoWorkId"><button class="btn" onclick="recoverSuno(document.getElementById('sunoWorkId').value)">Recuperar</button></div></div></details>
     </div>
 
-    <!-- ELEVENLABS — Clonación de voz real -->
-    <div class="card" style="margin-bottom:14px;border-color:rgba(236,72,153,.2)">
-      <div class="card-title"><i class="fas fa-microphone" style="color:var(--nf)"></i> ElevenLabs — Clonación de voz profesional</div>
-      <div class="api-banner" style="background:rgba(236,72,153,.06);border-color:rgba(236,72,153,.2)">
-        <strong style="color:var(--nf)">🎤 ElevenLabs Voice Cloning</strong>
-        Cambia al cantante de tus canciones por tu voz clonada. Al crear la clave, da acceso a <b>Voice Changer</b>, <b>Música</b> y <b>Voces</b>. Para sincronizar sola la letra del karaoke, también a <b>Alineación forzada</b>.
-        Clonar tu voz requiere un plan Starter o superior. <a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" style="color:var(--nf)">Crear clave →</a>
-      </div>
-      <div class="ig">
-        <div class="lbl">ElevenLabs API Key</div>
-        <div style="display:flex;gap:8px">
-          <input class="inp" id="elevenKey" type="password" placeholder="sk_..." style="flex:1" oninput="checkAPIStatus('eleven',this.value)">
-          <button class="btn btn-pink" onclick="testElevenKey()" style="white-space:nowrap"><i class="fas fa-plug"></i> Probar</button>
-        </div>
-      </div>
-      <div id="elevenVoiceInfo" style="display:none;margin-top:8px;padding:8px 10px;background:rgba(236,72,153,.08);border:1px solid rgba(236,72,153,.2);border-radius:var(--rs);font-size:13px;color:var(--txt2)">
-        Voces disponibles: <span id="elevenVoiceCount">—</span> · Caracteres restantes: <span id="elevenCharsLeft">—</span>
-      </div>
+    <div class="card">
+      <div class="set-h"><span class="hi"><i class="fas fa-microphone"></i></span><div><b>ElevenLabs</b><small>Canta con tu voz clonada, separa la voz de la música y sincroniza la letra del karaoke.</small></div><span class="api-status-badge off" id="badge-eleven">Sin configurar</span></div>
+      <label class="lbl" for="elevenKey">Clave</label>
+      <div class="set-key"><input class="inp" id="elevenKey" type="password" placeholder="sk_..." autocomplete="off" oninput="checkAPIStatus('eleven',this.value)"><button class="btn" onclick="testElevenKey()">Probar</button></div>
+      <div id="elevenVoiceInfo" class="set-help" style="display:none">Voces disponibles: <span id="elevenVoiceCount">—</span> · Caracteres restantes: <span id="elevenCharsLeft">—</span></div>
+      <div class="set-help"><a href="https://elevenlabs.io/app/developers/api-keys" target="_blank" rel="noopener">Crear mi clave de ElevenLabs</a>. Dale acceso a <b>Voice Changer</b>, <b>Música</b>, <b>Voces</b> y <b>Alineación forzada</b>. Clonar tu voz requiere el plan Starter o superior.</div>
     </div>
 
-    <!-- ANTHROPIC -->
-    <div class="card" style="margin-bottom:14px">
-      <div class="card-title"><i class="fas fa-robot"></i> Anthropic Claude — Letras con IA</div>
-      <div class="api-banner">
-        <strong>🤖 Claude API</strong>
-        Genera letras contextualizadas al género, mood e instrumentación detectada.
-        <a href="https://console.anthropic.com/" target="_blank">Obtener API key →</a>
-      </div>
-      <div class="ig">
-        <div class="lbl">Anthropic API Key</div>
-        <div style="display:flex;gap:8px">
-          <input class="inp" id="anthropicKey" type="password" placeholder="sk-ant-..." style="flex:1" oninput="checkAPIStatus('anthropic',this.value)">
-          <button class="btn btn-green" onclick="testAnthropicKey()" style="white-space:nowrap"><i class="fas fa-plug"></i> Probar</button>
-        </div>
-      </div>
+    <div class="card">
+      <div class="set-h"><span class="hi"><i class="fas fa-people-group"></i></span><div><b>MVSEP</b><small>Saca las segundas voces de una canción para el karaoke. Con una cuenta gratis basta.</small></div><span class="api-status-badge off" id="badge-mvsep">Sin configurar</span></div>
+      <label class="lbl" for="mvsepKey">Clave</label>
+      <div class="set-key"><input class="inp" id="mvsepKey" type="password" placeholder="Pega aquí tu clave" autocomplete="off" oninput="checkAPIStatus('mvsep',this.value)"></div>
+      <div class="set-help"><a href="https://mvsep.com/user-api" target="_blank" rel="noopener">Copiar mi clave de MVSEP</a></div>
     </div>
 
-    <!-- MVSEP -->
-    <div class="card" style="margin-bottom:14px">
-      <div class="card-title"><i class="fas fa-people-group"></i> MVSEP — Segundas voces para el karaoke</div>
-      <div class="api-banner">
-        Saca los coros de tus canciones. Con una cuenta gratis basta.
-        <a href="https://mvsep.com/user-api" target="_blank" rel="noopener">Copiar mi clave de MVSEP →</a>
-      </div>
-      <div class="ig">
-        <div class="lbl">MVSEP API Key</div>
-        <input class="inp" id="mvsepKey" type="password" placeholder="Pega aquí tu clave" autocomplete="off">
-      </div>
+    <div class="card">
+      <div class="set-h"><span class="hi"><i class="fas fa-feather"></i></span><div><b>Claude</b><small>Escribe letras y mejora tus descripciones.</small></div><span class="api-status-badge off" id="badge-anthropic">Sin configurar</span></div>
+      <label class="lbl" for="anthropicKey">Clave</label>
+      <div class="set-key"><input class="inp" id="anthropicKey" type="password" placeholder="sk-ant-..." autocomplete="off" oninput="checkAPIStatus('anthropic',this.value)"><button class="btn" onclick="testAnthropicKey()">Probar</button></div>
+      <div class="set-help"><a href="https://console.anthropic.com/" target="_blank" rel="noopener">Conseguir mi clave de Claude</a></div>
     </div>
 
-    <!-- MOISES + DOLBY -->
-    <div class="two-col" style="margin-bottom:14px">
-      <div class="card">
-        <div class="card-title"><i class="fas fa-code-branch"></i> Moises.ai — Stems</div>
-        <div style="font-size:12.5px;color:var(--txt2);margin-bottom:10px;line-height:1.6">Separación real de vocals, drums, bass, other con IA.</div>
-        <div class="ig"><div class="lbl">API Key</div>
-          <input class="inp" id="moisesKey" type="password" placeholder="..." oninput="checkAPIStatus('moises',this.value)">
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-title"><i class="fas fa-sliders"></i> Dolby.io — Master</div>
-        <div style="font-size:12.5px;color:var(--txt2);margin-bottom:10px;line-height:1.6">Masterización automática con calidad broadcast.</div>
-        <div class="ig"><div class="lbl">App Key</div>
-          <input class="inp" id="dolbyKey" type="password" placeholder="...">
-        </div>
-      </div>
-    </div>
+    <button class="btn-pri btn-full set-save" onclick="saveAPIKeys()">Guardar las claves</button>
 
-    <!-- CORS PROXY — Cloudflare Worker -->
-    <div class="card" style="margin-bottom:14px;border-color:rgba(6,182,212,.25)">
-      <div class="card-title"><i class="fas fa-shield-halved" style="color:var(--nc)"></i> Proxy CORS — Necesario para GitHub Pages
-        <span style="margin-left:auto;padding:2px 8px;border-radius:99px;font-size:11px;background:rgba(239,68,68,.15);color:var(--red);font-weight:700">REQUERIDO</span>
-      </div>
-      <div style="font-size:13px;color:var(--txt2);line-height:1.8;margin-bottom:12px;background:rgba(6,182,212,.06);border:1px solid rgba(6,182,212,.15);border-radius:var(--rs);padding:10px">
-        GitHub Pages bloquea las llamadas directas a APIs externas (CORS).<br>
-        Despliega un <strong style="color:var(--nc)">Cloudflare Worker gratuito</strong> en 2 minutos para solucionar esto:
-      </div>
-      <div style="background:var(--bg3);border-radius:var(--rs);padding:12px;margin-bottom:12px">
-        <div style="font-size:11px;font-weight:700;color:var(--nc);margin-bottom:8px">Pasos para desplegar el proxy (gratis)</div>
-        <div style="font-size:13px;color:var(--txt2);line-height:1.9">
-          1. Ve a <a href="https://workers.cloudflare.com" target="_blank" style="color:var(--nc)">workers.cloudflare.com</a> → crear cuenta gratis<br>
-          2. Clic en <strong style="color:var(--txt)">Create Worker</strong><br>
-          3. Borra todo el código y pega el código de abajo<br>
-          4. Clic en <strong style="color:var(--txt)">Deploy</strong><br>
-          5. Copia la URL que te da (ej: <code style="color:var(--nc)">https://piporadio-proxy.TU-USUARIO.workers.dev</code>)<br>
-          6. Pégala aquí abajo
-        </div>
-      </div>
-      <div style="background:var(--bg0);border-radius:var(--rs);padding:12px;margin-bottom:12px;font-family:var(--fm);font-size:12.5px;line-height:1.9;border:1px solid var(--border)">
-        <div style="color:var(--nc);font-size:11px;margin-bottom:6px;font-family:var(--fb)">📋 Código del Worker — copia y pega en Cloudflare</div>
-        <div id="workerCode" style="color:var(--txt2);white-space:pre-wrap;user-select:all;cursor:text">export default {
-  async fetch(request) {
-    const url = new URL(request.url);
-    const target = url.searchParams.get('target') || 
-                   url.pathname.replace('/proxy/', '');
-    const apiUrl = 'https://udioapi.pro' + url.pathname + url.search;
-    
-    const headers = new Headers(request.headers);
-    headers.set('Access-Control-Allow-Origin', '*');
-    
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-        'Access-Control-Allow-Headers': '*',
-      }});
-    }
-    
-    const res = await fetch(apiUrl, {
-      method: request.method,
-      headers: { 
-        'Authorization': request.headers.get('Authorization') || '',
-        'Content-Type': 'application/json',
-      },
-      body: request.method !== 'GET' ? request.body : undefined,
-    });
-    
-    const data = await res.text();
-    return new Response(data, {
-      status: res.status,
-      headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-      }
-    });
-  }
-};</div>
-        <button class="btn" style="margin-top:8px;font-size:12.5px;width:100%;justify-content:center" onclick="copyWorkerCode()">
-          <i class="fas fa-copy"></i> Copiar código del Worker
-        </button>
-      </div>
-      <div class="ig" style="margin-bottom:0">
-        <div class="lbl">URL de tu Cloudflare Worker</div>
-        <div style="display:flex;gap:8px">
-          <input class="inp" id="proxyUrl" type="text" placeholder="https://piporadio-proxy.tu-usuario.workers.dev" style="flex:1;font-family:var(--fm);font-size:13.5px" oninput="saveProxyUrl(this.value)">
-          <button class="btn btn-green" onclick="testProxy()" style="white-space:nowrap"><i class="fas fa-plug"></i> Probar</button>
-        </div>
-      </div>
-    </div>
-
-    <button class="btn-pri btn-full" onclick="saveAPIKeys()" style="margin-bottom:18px">
-      <i class="fas fa-floppy-disk"></i> Guardar configuración
-    </button>
-
-    <!-- AUDIO SETTINGS -->
-    <div class="card" style="margin-bottom:14px">
-      <div class="card-title"><i class="fas fa-sliders"></i> Audio</div>
-      <div class="tog"><div class="tog-lbl"><i class="fas fa-microchip"></i> Audio alta calidad (estudio)</div><div class="sw on" id="sw-hq"></div></div>
-      <div class="tog"><div class="tog-lbl"><i class="fas fa-wave-square"></i> Web Worker para síntesis</div><div class="sw on" id="sw-ww"></div></div>
-      <div class="tog"><div class="tog-lbl"><i class="fas fa-floppy-disk"></i> Guardar automáticamente</div><div class="sw on" id="sw-autosave"></div></div>
-    </div>
-
-    <!-- GENERAL -->
-    <div class="card" style="margin-bottom:14px">
-      <div class="card-title"><i class="fas fa-gear"></i> General</div>
-      <div class="tog" onclick="this.querySelector('.sw').classList.toggle('on')"><div class="tog-lbl"><i class="fas fa-bell"></i> Notificaciones</div><div class="sw on"></div></div>
-      <div class="tog" style="cursor:default"><div class="tog-lbl"><i class="fas fa-circle-half-stroke"></i> Fondo</div>
+    <h2>Aplicación</h2>
+    <div class="card">
+      <div class="tog"><div class="tog-lbl">Fondo</div>
         <div class="seg" id="themeSeg"><button data-v="light" onclick="setTheme('light')">Claro</button><button data-v="dark" onclick="setTheme('dark')">Oscuro</button></div></div>
-      <div class="tog" id="tog-pwa" style="cursor:pointer" onclick="installPWA()">
-        <div class="tog-lbl"><i class="fas fa-mobile-alt"></i> Instalar como app en este dispositivo</div>
-        <div class="btn" style="padding:4px 10px;font-size:12px">Instalar</div>
-      </div>
-      <div style="margin-top:10px;padding:10px;background:var(--bg3);border-radius:var(--rs);font-size:12.5px;color:var(--txt3)">
-        <strong style="color:var(--txt2);display:block;margin-bottom:4px">🔗 Compartir esta app</strong>
-        <div style="display:flex;gap:6px;align-items:center">
-          <input class="inp" id="shareUrl" value="https://cernicalohidrocalido-spec.github.io/piporadio/" readonly style="font-size:12px;font-family:var(--fm)">
-          <button class="btn" onclick="copyShareUrl()" style="white-space:nowrap;font-size:12.5px"><i class="fas fa-copy"></i> Copiar</button>
-        </div>
-      </div>
-    </div>
-
-  </div>
-
-<!-- ══ BACKEND ARCHITECTURE PANEL ══ (in settings page) -->
-<div class="arch-panel" style="max-width:740px;margin:0">
-  <div class="arch-title"><i class="fas fa-server"></i> Arquitectura Backend — Conectar servicios reales</div>
-  <p style="font-size:13px;color:var(--txt2);line-height:1.7;margin-bottom:14px">
-    PipoRadio puede conectarse a un backend FastAPI/Python para análisis musical real con <strong style="color:var(--nc)">librosa</strong>, separación de stems con <strong style="color:var(--nc)">Demucs</strong>, y masterización con <strong style="color:var(--nc)">Dolby.io</strong>.
-  </p>
-  <div class="arch-flow" id="archFlow">
-    <div class="arch-node" id="anode-frontend">🖥️ Frontend</div><div class="arch-arrow">→</div>
-    <div class="arch-node" id="anode-api">⚙️ FastAPI</div><div class="arch-arrow">→</div>
-    <div class="arch-node" id="anode-analysis">🔬 librosa</div><div class="arch-arrow">→</div>
-    <div class="arch-node" id="anode-prompt">🤖 Prompt AI</div><div class="arch-arrow">→</div>
-    <div class="arch-node" id="anode-stems">🎚️ Demucs</div><div class="arch-arrow">→</div>
-    <div class="arch-node" id="anode-master">✨ Master</div><div class="arch-arrow">→</div>
-    <div class="arch-node" id="anode-export">📦 Export</div>
-  </div>
-  <div class="ig" style="margin:14px 0">
-    <div class="lbl">🌐 URL del Backend FastAPI</div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <input class="arch-url-inp" id="backendUrl" type="text" value="http://localhost:8000" placeholder="https://tu-backend.com">
-      <button class="btn btn-green" onclick="testBackend()" style="white-space:nowrap;flex-shrink:0"><i class="fas fa-plug"></i> Probar</button>
-    </div>
-    <div class="arch-status offline" id="backendStatus" style="margin-top:7px"><i class="fas fa-circle" style="font-size:11px"></i> Sin conexión — usando modo local (Web Audio)</div>
-  </div>
-  <div class="arch-endpoints">
-    <div class="arch-ep">
-      <span class="arch-ep-method post">POST</span>
-      <div class="arch-ep-path">/analyze</div>
-      <div class="arch-ep-desc">Análisis real: BPM, key, energy, mood, instrumentos (librosa)</div>
-      <div class="tog" style="margin-top:6px;padding:6px 8px" onclick="toggleArchModule('analyze',this)"><div class="tog-lbl" style="font-size:12px">Activar módulo</div><div class="sw" id="sw-arch-analyze"></div></div>
-    </div>
-    <div class="arch-ep">
-      <span class="arch-ep-method post">POST</span>
-      <div class="arch-ep-path">/build-prompt</div>
-      <div class="arch-ep-desc">Convierte análisis en prompt optimizado para Suno / modelos IA</div>
-      <div class="tog" style="margin-top:6px;padding:6px 8px" onclick="toggleArchModule('prompt',this)"><div class="tog-lbl" style="font-size:12px">Activar módulo</div><div class="sw" id="sw-arch-prompt"></div></div>
-    </div>
-    <div class="arch-ep">
-      <span class="arch-ep-method post">POST</span>
-      <div class="arch-ep-path">/upload-voice</div>
-      <div class="arch-ep-desc">Sube muestra de voz, extrae embedding vocal para clonación</div>
-      <div class="tog" style="margin-top:6px;padding:6px 8px" onclick="toggleArchModule('voice',this)"><div class="tog-lbl" style="font-size:12px">Activar módulo</div><div class="sw" id="sw-arch-voice"></div></div>
-    </div>
-    <div class="arch-ep">
-      <span class="arch-ep-method post">POST</span>
-      <div class="arch-ep-path">/separate-stems</div>
-      <div class="arch-ep-desc">Demucs: separa vocals, drums, bass, other en WAV individuales</div>
-      <div class="tog" style="margin-top:6px;padding:6px 8px" onclick="toggleArchModule('stems',this)"><div class="tog-lbl" style="font-size:12px">Activar módulo</div><div class="sw" id="sw-arch-stems"></div></div>
-    </div>
-    <div class="arch-ep">
-      <span class="arch-ep-method post">POST</span>
-      <div class="arch-ep-path">/master</div>
-      <div class="arch-ep-desc">Dolby.io: masterización automática con calidad profesional</div>
-      <div class="tog" style="margin-top:6px;padding:6px 8px" onclick="toggleArchModule('master',this)"><div class="tog-lbl" style="font-size:12px">Activar módulo</div><div class="sw" id="sw-arch-master"></div></div>
-    </div>
-    <div class="arch-ep">
-      <span class="arch-ep-method get">GET</span>
-      <div class="arch-ep-path">/export/{id}</div>
-      <div class="arch-ep-desc">Exporta mezcla final: WAV 48kHz o MP3 320kbps desde servidor</div>
-      <div class="tog" style="margin-top:6px;padding:6px 8px" onclick="toggleArchModule('export',this)"><div class="tog-lbl" style="font-size:12px">Activar módulo</div><div class="sw" id="sw-arch-export"></div></div>
+      <div class="tog" id="tog-pwa"><div class="tog-lbl">Instalar Piporadio en este dispositivo</div><button class="btn" onclick="installPWA()">Instalar</button></div>
+      <details><summary>Conexión avanzada</summary>
+        <div class="ig"><label class="lbl" for="proxyUrl">Intermediario propio para Suno (déjalo vacío si no tienes uno)</label>
+          <div class="set-key"><input class="inp" id="proxyUrl" placeholder="https://..." oninput="saveProxyUrl(this.value)"><button class="btn" onclick="testProxy()">Probar</button></div></div></details>
     </div>
   </div>
-  <div style="margin-top:14px;background:var(--bg3);border-radius:var(--rs);padding:12px;font-family:var(--fm);font-size:12.5px;color:var(--txt3);line-height:2">
-    <div style="color:var(--nc);font-weight:700;margin-bottom:4px;font-size:11px;">Referencia rápida — Python FastAPI</div>
-    <span style="color:var(--nd)">import librosa, subprocess</span><br>
-    <span style="color:var(--blue)">from fastapi import FastAPI, UploadFile</span><br>
-    <span style="color:var(--txt2)">app = FastAPI()</span><br><br>
-    <span style="color:var(--nf)">@app.post</span><span style="color:var(--nc)">("/analyze")</span><br>
-    <span style="color:var(--txt3);padding-left:8px">  y, sr = librosa.load(file); tempo, _ = librosa.beat.beat_track(y=y, sr=sr)</span><br>
-    <span style="color:var(--txt3);padding-left:8px">  return {"bpm": round(float(tempo)), "key": "C major"}</span><br><br>
-    <span style="color:var(--ne)">pip install fastapi librosa demucs torch uvicorn pydub</span>
-  </div>
-</div>
 </div><!-- /page-settings -->
 
 </main>
@@ -2190,10 +1894,12 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   </div>
 </div>
 
+<nav class="tabbar" aria-label="Secciones"><button data-p="home"><i class="fas fa-house"></i>Inicio</button><button data-p="generate"><i class="fas fa-wand-magic-sparkles"></i>Crear</button><button data-p="karaoke"><i class="fas fa-closed-captioning"></i>Karaoke</button><button data-p="library"><i class="fas fa-music"></i>Librería</button><button id="tabMore" aria-haspopup="menu"><i class="fas fa-ellipsis"></i>Más</button></nav>
+
 <!-- ── EXPORT MODAL ── -->
 <div class="modal-bg" id="exportModal">
   <div class="modal" style="max-width:520px">
-    <div class="modal-title">⬇️ Exportar Canción</div>
+    <div class="modal-title">Exportar canción</div>
     <div class="modal-sub">Descarga la mezcla completa o stems individuales separados por instrumento. Todos los archivos son WAV lossless de 48kHz.</div>
 
     <!-- Export options -->
@@ -2221,12 +1927,12 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <i class="fas fa-layer-group"></i> Selecciona los stems a descargar
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
-        <label class="stem-check" id="sc-inst"><input type="checkbox" checked> <span style="background:#2563eb"></span> 🎸 Instrumentos</label>
-        <label class="stem-check" id="sc-accomp"><input type="checkbox" checked> <span style="background:#10b981"></span> 🎹 Acompañamiento</label>
-        <label class="stem-check" id="sc-drums"><input type="checkbox" checked> <span style="background:#f59e0b"></span> 🥁 Batería</label>
-        <label class="stem-check" id="sc-vocal"><input type="checkbox" checked> <span style="background:#7c3aed"></span> 🎤 Voz Generada</label>
-        <label class="stem-check" id="sc-voice"><input type="checkbox" id="scVoiceCheck"> <span style="background:#ec4899"></span> 🎙️ Mi Voz (grabada)</label>
-        <label class="stem-check" id="sc-master"><input type="checkbox" checked> <span style="background:var(--gold)"></span> 🔊 Master Mix</label>
+        <label class="stem-check" id="sc-inst"><input type="checkbox" checked> <span style="background:#2563eb"></span> Instrumentos</label>
+        <label class="stem-check" id="sc-accomp"><input type="checkbox" checked> <span style="background:#10b981"></span> Acompañamiento</label>
+        <label class="stem-check" id="sc-drums"><input type="checkbox" checked> <span style="background:#f59e0b"></span> Batería</label>
+        <label class="stem-check" id="sc-vocal"><input type="checkbox" checked> <span style="background:#7c3aed"></span> Voz Generada</label>
+        <label class="stem-check" id="sc-voice"><input type="checkbox" id="scVoiceCheck"> <span style="background:#ec4899"></span> Mi Voz (grabada)</label>
+        <label class="stem-check" id="sc-master"><input type="checkbox" checked> <span style="background:var(--gold)"></span> Master Mix</label>
       </div>
       <div style="margin-top:10px;font-size:12.5px;color:var(--txt3);display:flex;align-items:center;gap:6px">
         <i class="fas fa-folder-open" style="color:var(--gold3)"></i>
@@ -2264,7 +1970,9 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="remix.js"></script>
 <script src="editor.js"></script>
 <script src="choir-edit.js"></script>
+<script src="karaoke-estilo.js"></script>
 <script src="karaoke.js"></script>
+<script src="inicio.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════
@@ -2472,7 +2180,7 @@ function saveAPIKeys(){
   const keys = {
     anthropic: get('anthropicKey'), suno: get('sunoKey'),
     sunoCookie: get('sunoCookie'),
-    eleven: get('elevenKey'), moises: get('moisesKey'), mvsep: get('mvsepKey'), dolby: get('dolbyKey'),
+    eleven: get('elevenKey'), mvsep: get('mvsepKey'),
   };
   localStorage.setItem('pr_apikeys', JSON.stringify(keys));
   if(db){
@@ -2488,7 +2196,7 @@ function loadAPIKeys(){
     const keys = JSON.parse(localStorage.getItem('pr_apikeys')||'{}');
     const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v;};
     set('anthropicKey',keys.anthropic); set('sunoKey',keys.suno); set('sunoCookie',keys.sunoCookie);
-    set('elevenKey',keys.eleven); set('moisesKey',keys.moises); set('mvsepKey',keys.mvsep); set('dolbyKey',keys.dolby);
+    set('elevenKey',keys.eleven); set('mvsepKey',keys.mvsep);
     Object.entries(keys).forEach(([k,v]) => checkAPIStatus(k, v));
     SUNO_MODE = localStorage.getItem('suno_mode')==='true';
     const sw=document.getElementById('sw-suno');
@@ -3367,7 +3075,7 @@ function updatePlayerUI(song){
   renderPlayerVotes();
 }
 
-function updateCards(){ document.querySelectorAll('.scard').forEach(c=>c.classList.toggle('playing',+c.dataset.i===S.currentIdx)); renderStudio(); }
+function updateCards(){ document.querySelectorAll('.scard').forEach(c=>c.classList.toggle('playing',+c.dataset.id===S.songs[S.currentIdx]?.id)); renderStudio(); }
 
 // ════════════════════════════════════════════
 // RECORDING
@@ -3899,19 +3607,6 @@ function tlTogglePlay(){ S.tlPlaying=!S.tlPlaying; document.getElementById('tlPl
 function tlStop(){ S.tlPlaying=false; document.getElementById('tlPlayBtn').innerHTML='<i class="fas fa-play"></i> Play'; }
 function tlRewind(){ S.offset=0; if(S.playing) togglePlay(); }
 
-async function separateStems(){
-  const apiKey = getAPIKey('moises');
-  if(!apiKey){
-    toast('⚠️ Configura tu Moises.ai API Key en Ajustes para separación real de stems');
-    nav('settings');
-    return;
-  }
-  toast('🎛️ Separación de stems via Moises.ai iniciada...');
-  // Hook for Moises.ai API integration
-  // POST to https://developer-api.moises.ai/api/job with the audio file
-  // Then poll GET /api/job/{id} until status=SUCCEEDED
-  // The result contains URLs for vocals, drums, bass, other stems
-}
 
 async function downloadStem(stemId){
   const song=S.songs[S.currentIdx]||S.songs[0];
@@ -4148,9 +3843,9 @@ function insTag(t){
   ta.value=pre+prefix+t+'\n'+post;
   const p=s+prefix.length+t.length+1; ta.setSelectionRange(p,p); ta.focus(); lyCount(ta);
 }
-function clearLyrics(){
+async function clearLyrics(){
   const ta=document.getElementById('songLyrics'); if(!ta) return;
-  if(ta.value&&!confirm('¿Limpiar toda la letra?')) return;
+  if(ta.value&&!await ask('¿Borrar toda la letra?',{ok:'Borrar',danger:true})) return;
   ta.value=''; lyCount(ta); dismissLyrics();
 }
 function lyCount(ta){ const l=ta.value.length; const el=document.getElementById('lyCount'); if(el) el.textContent=l+' / 5000'; syncCreate(); }
@@ -4374,51 +4069,15 @@ function estimateBPM(buf){
 // SONGS UI
 // ════════════════════════════════════════════
 function refreshUI(){
-  renderGrid('homeGrid',S.songs.slice(0,8));
-  renderGrid('libGrid',S.songs);
+  syncPlayer(); if(document.getElementById('page-home').classList.contains('active')) renderHome();
+  renderLibrary();
   updateLibCount();
   refreshSidebarLib();
   renderStudio();
 }
 function updateLibCount(){ const e=document.getElementById('libCount'); if(!e) return;
   let bytes=0; audioSizes.forEach(b=>bytes+=b);
-  e.textContent=S.songs.length+' canciones guardadas'+(bytes?' · '+(bytes/1048576).toFixed(1)+' MB de audio':'');
-}
-
-function renderGrid(id, songs){
-  const c=document.getElementById(id); if(!c) return;
-  if(!songs||!songs.length){c.innerHTML='<div class="empty"><i class="fas fa-music"></i><p>No hay canciones</p></div>';return;}
-  c.innerHTML=songs.map((s,i)=>`
-    <div class="scard ${S.currentIdx===i?'playing':''}" data-i="${i}" onclick="playSong(${i})">
-      <div class="sart">
-        <canvas id="art-${id}-${i}" width="180" height="180"></canvas>
-        <div class="sart-ov">
-          <div class="splay"><i class="fas fa-play" style="margin-left:2px"></i></div>
-        </div>
-      </div>
-      <div class="sinfo">
-        <div class="stitle">${esc(s.name||'Sin título')}</div>
-        <div class="smeta">
-          <span class="sgenre">${s.genre||'Pop'}</span>
-          <span>${s.bpm?s.bpm+' BPM':'—'}</span>
-          ${s.lyrics?'<span class="slyr">♪ letra</span>':''}
-          ${audioListReady&&!audioSizes.has(s.id)?'<span class="snoaudio" title="El audio de esta canción no está guardado en este navegador">⚠ sin audio</span>':''}
-        </div>
-        <div class="sact">
-          <button class="btn" onclick="event.stopPropagation();saveSong(${i})" title="Guardar">
-            <i class="fas fa-floppy-disk"></i>
-          </button>
-          <button class="btn" onclick="event.stopPropagation();exportSong(${i})" title="Descargar">
-            <i class="fas fa-download"></i>
-          </button>
-          <button class="btn btn-danger" onclick="event.stopPropagation();deleteSong(${i})" title="Eliminar">
-            <i class="fas fa-trash"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  `).join('');
-  songs.forEach((s,i)=>setTimeout(()=>drawArt(document.getElementById(`art-${id}-${i}`),s.artSeed||i*137),i*15));
+  e.textContent=S.songs.length+(S.songs.length===1?' canción':' canciones')+(bytes?' · '+(bytes/1048576).toFixed(1)+' MB de audio':'');
 }
 
 function saveSong(idx){
@@ -4428,19 +4087,14 @@ function saveSong(idx){
 
 function deleteSong(idx){ if(S.songs[idx]) trashSong(S.songs[idx].id); }
 
-function clearLib(){
-  if(!confirm('¿Eliminar para siempre todas las canciones, también las de la papelera?')) return;
+async function clearLib(){
+  if(!await ask('¿Eliminar para siempre todas las canciones?',{text:'También se borran las de la papelera. No se puede deshacer.',ok:'Eliminar todo',danger:true})) return;
   stopPlayback(); updatePP(); S.currentIdx=-1; S.buffer=null;
   S.songs=[]; S.trash=[];
   if(db){const tx=db.transaction('songs','readwrite');tx.objectStore('songs').clear();}
   audioSizes.clear();
   if(audioDB) idbRun(audioDB,'audio','readwrite',st=>st.clear()).catch(e=>console.warn('No se pudo borrar el audio:', e));
   localStorage.removeItem('pr_songs'); refreshUI(); toast('🗑️ Librería limpiada');
-}
-
-function exportAllLibrary(){
-  if(!S.songs.length){toast('⚠️ Librería vacía');return;}
-  toast('📦 Exportación individual disponible desde cada canción');
 }
 
 // ════════════════════════════════════════════
@@ -4479,7 +4133,7 @@ function mulberry(a){ return ()=>{ a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>1
 // ════════════════════════════════════════════
 function fmtT(s){ if(!s||isNaN(s)) return '0:00'; const m=Math.floor(s/60),sec=Math.floor(s%60); return m+':'+(sec<10?'0':'')+sec; }
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
-function toast(msg, ms=3200){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('on'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('on'),ms); }
+
 function addTag(el,text){ el.classList.toggle('on'); const ta=document.getElementById('songPrompt'); if(el.classList.contains('on')) ta.value+=(ta.value?', ':'')+text; }
 function genName(){ const a=['Neon','Digital','Lunar','Velvet','Crystal','Stellar','Atomic','Prism'],b=['Dreams','Horizons','Pulse','Echo','Waves','Fire','Storm','Void']; return a[(Math.random()*a.length)|0]+' '+b[(Math.random()*b.length)|0]; }
 function orchToGenre(o){ return {
@@ -5139,7 +4793,7 @@ function refreshSidebarLib(){
     return;
   }
   container.innerHTML=S.songs.slice(0,12).map((song,i)=>`
-    <div class="lib-mini ${S.currentIdx===i?'playing':''}" onclick="playSong(${i})">
+    <div class="lib-mini ${S.currentIdx===i?'playing':''}" role="button" tabindex="0" onclick="playSong(${i})">
       <div class="lib-mini-art"><canvas id="sbArt${i}" width="28" height="28"></canvas></div>
       <div class="lib-mini-info">
         <div class="lib-mini-name">${esc(song.name||'Sin título')}</div>
@@ -5168,6 +4822,7 @@ function nav(p){
   if(p==='mixer') setTimeout(()=>{ initMixer(); startVisualizers(); }, 200);
   if(p==='library') updateLibCount();
   if(p==='karaoke') karSync();
+  pageShown(p);
 }
 
 // ════════════════════════════════════════════
@@ -5764,7 +5419,7 @@ function injectVoiceToPrompt() {
   const vmType = document.getElementById('vmType')?.textContent;
   const vmPitch = document.getElementById('vmPitch')?.textContent;
   const vmRange = document.getElementById('vmRange')?.textContent;
-  if (!vmType || vmType === '—') { toast('⚠️ Graba y analiza tu voz primero en Voice Seed'); return; }
+  if (!vmType || vmType === '—') { toast('⚠️ Graba y analiza tu voz primero en Mi voz'); return; }
   
   const ta = document.getElementById('songPrompt');
   if (ta) {
@@ -5887,89 +5542,6 @@ function setPanKnob(id, val) {
 }
 
 // ════════════════════════════════════════════
-// BACKEND ARCHITECTURE
-// ════════════════════════════════════════════
-const ARCH_MODULES = {};
-
-function toggleArchModule(module, togEl) {
-  ARCH_MODULES[module] = !ARCH_MODULES[module];
-  const sw = togEl.querySelector('.sw');
-  if (sw) sw.classList.toggle('on', ARCH_MODULES[module]);
-  
-  // Highlight architecture flow node
-  const nodeMap = {
-    analyze: 'anode-analysis',
-    prompt: 'anode-prompt',
-    voice: 'anode-api',
-    stems: 'anode-stems',
-    master: 'anode-master',
-    export: 'anode-export'
-  };
-  const nodeEl = document.getElementById(nodeMap[module]);
-  if (nodeEl) nodeEl.classList.toggle('active', ARCH_MODULES[module]);
-  
-  const enabled = Object.values(ARCH_MODULES).filter(Boolean).length;
-  toast(ARCH_MODULES[module] ? `✅ Módulo "${module}" activado (${enabled} activos)` : `⭕ Módulo "${module}" desactivado`);
-}
-
-async function testBackend() {
-  const url = document.getElementById('backendUrl')?.value?.trim();
-  if (!url) return;
-  const statusEl = document.getElementById('backendStatus');
-  if (statusEl) { statusEl.className = 'arch-status offline'; statusEl.innerHTML = '<i class="fas fa-circle-notch fa-spin" style="font-size:7px"></i> Probando conexión...'; }
-  
-  // Animate flow nodes
-  const nodes = ['anode-frontend','anode-api'];
-  nodes.forEach((id,i) => setTimeout(() => {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('active');
-  }, i * 200));
-  
-  try {
-    const res = await fetch(`${url}/health`, { signal: AbortSignal.timeout(5000) });
-    if (res.ok) {
-      const data = await res.json().catch(() => ({}));
-      if (statusEl) { statusEl.className = 'arch-status online'; statusEl.innerHTML = `<i class="fas fa-circle" style="font-size:7px"></i> ✅ Conectado — ${url} (${data.version||'FastAPI'})`; }
-      document.getElementById('anode-api')?.classList.add('done');
-      toast('✅ Backend conectado correctamente');
-    } else {
-      throw new Error(`HTTP ${res.status}`);
-    }
-  } catch(e) {
-    if (statusEl) { statusEl.className = 'arch-status offline'; statusEl.innerHTML = `<i class="fas fa-circle" style="font-size:7px"></i> Sin conexión — ${e.message}. Usando modo local (Web Audio)`; }
-    nodes.forEach(id => document.getElementById(id)?.classList.remove('active'));
-    toast('⚠️ Backend no disponible — modo local activo');
-  }
-}
-
-// Enhanced backend-aware analyze (uses backend if connected, fallback to local)
-async function analyzeWithBackend(file) {
-  const url = document.getElementById('backendUrl')?.value?.trim();
-  const backendActive = ARCH_MODULES.analyze && url;
-  
-  if (backendActive) {
-    try {
-      const fd = new FormData();
-      fd.append('file', file);
-      // Animate flow
-      ['anode-frontend','anode-api','anode-analysis'].forEach((id,i) =>
-        setTimeout(() => document.getElementById(id)?.classList.add('active'), i*150)
-      );
-      const res = await fetch(`${url}/analyze`, { method:'POST', body: fd, signal: AbortSignal.timeout(30000) });
-      if (res.ok) {
-        const data = await res.json();
-        // data: { bpm, key, energy, mood, instruments, spectral_centroid, ... }
-        toast(`🔬 Análisis real (librosa): ${data.bpm} BPM · ${data.key}`);
-        return data;
-      }
-    } catch(e) {
-      toast('⚠️ Backend analyze falló, usando análisis local');
-    }
-  }
-  return null; // fallback to local analysis
-}
-
-// ════════════════════════════════════════════
 // PATCH analyzeVoiceSeed to update Voice Match Panel
 // ════════════════════════════════════════════
 const _origAnalyzeVoiceSeed = window.analyzeVoiceSeed;
@@ -5997,22 +5569,6 @@ if (typeof _origAnalyzeVoiceSeed === 'function') {
 // INIT EXTENSIONS
 // ════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
-  // Load backend URL from storage
-  const savedUrl = localStorage.getItem('backendUrl');
-  if (savedUrl) {
-    const el = document.getElementById('backendUrl');
-    if (el) el.value = savedUrl;
-  }
-  // Save backend URL on change
-  setTimeout(() => {
-    const el = document.getElementById('backendUrl');
-    if (el) el.addEventListener('change', () => localStorage.setItem('backendUrl', el.value));
-  }, 500);
-  
-  // Mark frontend node as always active
-  setTimeout(() => {
-    document.getElementById('anode-frontend')?.classList.add('active');
-  }, 800);
 });
 
 
@@ -6158,7 +5714,7 @@ function toggleSunoMode(sw) {
 
 async function generateWithSuno(form, base) {
   const apiKey = getAPIKey('suno');
-  if (!apiKey) throw new Error('No udioapi.pro API key configurada — ve a Ajustes & API');
+  if (!apiKey) throw new Error('No udioapi.pro API key configurada — ve a Ajustes');
 
   const addLog = msg => {
     const l = document.getElementById('genLog');
@@ -6273,28 +5829,7 @@ function installPWA() {
   }
 }
 
-function copyShareUrl() {
-  const url = document.getElementById('shareUrl')?.value || window.location.href;
-  navigator.clipboard?.writeText(url)
-    .then(() => toast('📋 URL copiada al portapapeles'))
-    .catch(() => { document.getElementById('shareUrl')?.select(); document.execCommand('copy'); toast('📋 URL copiada'); });
-}
 
-function installPWAManifest() {
-  const manifest = {
-    name:'PipoRadio — AI Music Studio', short_name:'PipoRadio',
-    description:'Estudio musical con IA. Genera canciones con calidad de estudio.',
-    start_url: window.location.pathname,
-    display:'standalone', background_color:'#f5f6f8', theme_color:'#ffffff',
-    icons:[{
-      src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect fill='%23ffb81c' width='100' height='100' rx='18'/%3E%3Ctext y='.9em' font-size='70' x='15'%3E%F0%9F%93%BB%3C/text%3E%3C/svg%3E",
-      sizes:'512x512', type:'image/svg+xml'
-    }]
-  };
-  const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
-  const link = document.getElementById('pwa-manifest');
-  if (link) link.href = URL.createObjectURL(blob);
-}
 
 
 // ── PROXY / CORS HELPERS ──
@@ -6302,20 +5837,6 @@ function saveProxyUrl(val) {
   localStorage.setItem('pr_proxy', val.trim());
 }
 
-function copyWorkerCode() {
-  const el = document.getElementById('workerCode');
-  const text = el?.textContent || '';
-  navigator.clipboard?.writeText(text)
-    .then(() => toast('📋 Código copiado — pégalo en Cloudflare Workers'))
-    .catch(() => { 
-      const range = document.createRange();
-      range.selectNode(el);
-      window.getSelection().removeAllRanges();
-      window.getSelection().addRange(range);
-      document.execCommand('copy');
-      toast('📋 Código copiado');
-    });
-}
 
 async function testProxy() {
   const url = document.getElementById('proxyUrl')?.value?.trim();
@@ -6329,8 +5850,6 @@ async function testProxy() {
     });
     if (res.ok || res.status === 401) {
       localStorage.setItem('pr_proxy', url.trim());
-      const badge = document.getElementById('badge-backend');
-      if (badge) { badge.className = 'api-status-badge on'; badge.textContent = '✓ Proxy activo'; }
       toast('✅ Proxy funcionando — CORS resuelto');
     } else {
       toast('⚠️ Proxy responde con status ' + res.status + ' — verifica el Worker');
@@ -6351,7 +5870,6 @@ function loadProxyUrl() {
 
 document.addEventListener('DOMContentLoaded',()=>{
   drawArt(document.getElementById('ptArt'),999);
-  installPWAManifest();
   setTimeout(refreshUI, 120);
   setTimeout(()=>{
     initMixer();
@@ -6473,6 +5991,7 @@ function masterHandleDrop(e) {
 }
 
 async function masterLoadFile(file) {
+  if (file) document.getElementById('masterPick').hidden = true;
   if (!file) return;
   toast('📂 Cargando ' + file.name + '...');
   document.getElementById('masterFileName').textContent = '📁 ' + file.name;
