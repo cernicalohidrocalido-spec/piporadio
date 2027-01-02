@@ -346,7 +346,7 @@ async function karSetChoir(k, rec) { await karLoadChoir(k, rec); return karPut(k
 // Lo que suena: la pista, las segundas voces y, si se quiere, la voz de guía.
 function karTracks(k) {
   const { set } = k;
-  if (k.solo && k.cor) return [[k.inst, 0, 'inst'], [k.cor.buf, 1, 'cor']];
+  if (k.solo && k.cor) return [...(k.inst ? [[k.inst, 0, 'inst']] : []), [k.cor.buf, 1, 'cor']];
   return [[k.inst, 1, 'inst'], ...(k.cor ? [[k.cor.buf, set.choir ? set.choirVol : 0, 'cor']] : []), ...(k.voc ? [[k.voc, k.tap ? 1 : set.guide, 'voc']] : [])];
 }
 // Adelanta (sec > 0) o atrasa una pista para que empiece a la vez que la canción.
@@ -606,9 +606,11 @@ function karUploadTrack(input) {
   });
 }
 
+const karCutsOk = k => !k.cor?.rec.cuts?.length || confirm('Las segundas voces nuevas reemplazan a estas y se pierden los cambios que hiciste por partes. ¿Seguir?');
 function karUploadChoir(input) {
   const files = [...input.files]; input.value = ''; if (!files.length) return;
   const k = kar;
+  if (!karCutsOk(k)) return;
   return karWork('Leyendo las segundas voces', async () => {
     if (files.some(karIsZip)) throw new Error('Para las segundas voces elige el audio suelto. El ZIP completo va en «Pista sin voz»');
     let blob, raw;
@@ -755,14 +757,14 @@ async function karMvsepWait(hash, say, signal) {
 function karMvsepChoir() {
   if (!getAPIKey('mvsep')) { toast('🔑 Guarda primero tu clave de MVSEP. La cuenta es gratis', 7000); nav('settings'); $('mvsepKey').focus(); return; }
   const k = kar;
-  if (k.cor?.rec.cuts?.length && !confirm('Las segundas voces nuevas reemplazan a estas y se pierden los cambios que hiciste por partes. ¿Seguir?')) return;
+  if (!karCutsOk(k)) return;
   return karWork('Preparando la canción', async (say, signal) => {
     if (!hasAudioProxy()) throw new Error('MVSEP solo funciona desde piporadio.vercel.app');
     if (!await loadSongAudio(k.song) || !k.song.buffer) throw new Error('«' + k.song.name + '» no tiene audio guardado');
     const song = k.song.buffer, old = k.set.mvsep;
     let hash = old && Date.now() - old.at < MVSEP.KEEP ? old.hash : '';
     if (!hash) {
-      const kbps = karKbps(song.duration); if (!kbps) throw new Error('La canción dura demasiado para enviarla a MVSEP desde aquí. Súbela en mvsep.com y trae el resultado con «Subir segundas voces»');
+      const kbps = karKbps(song.duration); if (!kbps) throw new Error('La canción dura demasiado para enviarla a MVSEP desde aquí. Súbela en mvsep.com y trae el resultado con «Subir voz de apoyo»');
       const file = new Blob(await masterJob('mp3', song, { kbps }), { type: 'audio/mpeg' }); signal.throwIfAborted();
       say('Enviando la canción a MVSEP'); hash = await karMvsepSend(file, signal);
       k.set.mvsep = { hash, at: Date.now() }; karWrite(k); // si se cierra la página, se retoma
@@ -882,7 +884,7 @@ function karStop() {
 function karPlay() {
   const k = kar; if (!k) return;
   if (k.src) return karStop();
-  const tap = k.tap, tracks = tap && !k.voc ? [[k.orig, 1]] : k.inst ? karTracks(k) : null;
+  const tap = k.tap, tracks = tap && !k.voc ? [[k.orig, 1]] : k.inst || (k.solo && k.cor) ? karTracks(k) : null;
   if (!tracks) { toast('🎤 Sube primero la pista sin voz'); return; }
   if (S.playing) togglePlay();
   const ctx = getCtx(), out = ctx.createGain(); out.gain.value = volume() || 0.8; out.connect(ctx.destination);
@@ -940,7 +942,7 @@ function karSync() {
   $('karVoiceState').innerHTML = k.inst ? '<i class="fas fa-circle-check"></i> ' + (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
   $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
   $('karSwapBox').hidden = !k.pair || !!k.cor?.rec.zip || !!k.cor?.rec.full; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
-  $('karChoirBox').hidden = !k.inst; $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor && !k.cor.rec.full && !k.cor.rec.voz; $('karChoirFindTxt').textContent = k.cor?.rec.full ? 'Quitar la música' : 'Sacarlas en esta computadora'; $('karChoirMvsepTxt').textContent = set.mvsep ? 'Seguir con MVSEP' : k.cor ? 'Volver a sacarlas con MVSEP' : 'Sacarlas con MVSEP'; $('karChoirMvsep').className = k.cor ? 'btn' : 'btn btn-pri'; $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
+  $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar voz de apoyo' : 'Subir voz de apoyo'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor && !k.cor.rec.full && !k.cor.rec.voz; $('karChoirFindTxt').textContent = k.cor?.rec.full ? 'Quitar la música' : 'Sacarlas en esta computadora'; $('karChoirMvsepTxt').textContent = set.mvsep ? 'Seguir con MVSEP' : k.cor ? 'Volver a sacarlas con MVSEP' : 'Sacarlas con MVSEP'; $('karChoirUpBtn').className = 'st-up ' + (k.cor ? 'btn' : 'btn-pri'); $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
   $('karChoirState').innerHTML = !k.cor ? 'Opcional' : set.choir ? '<i class="fas fa-circle-check"></i> Listas' : 'Apagadas';
   $('karChoir').checked = set.choir; $('karChoirVol').value = set.choirVol * 100; $('karChoirVol').style.setProperty('--p', set.choirVol / 1.5); $('karChoirV').textContent = Math.round(set.choirVol * 100) + '%'; if (!set.choir) $('karChoirVol').disabled = true;
   $('karLineState').textContent = lines ? lines + ' renglones' : 'Pendiente';
@@ -1049,14 +1051,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="opt-note" id="karLong" hidden></div>
         <div class="opt-note" id="karSwapBox">¿Se oye la voz en lugar de la música? <button class="st-chip sm" id="karSwap">Intercambiar</button></div>
         <div class="opt-note" id="karVoiceNote">Sube el ZIP de Get Stems de Suno tal como se descarga, o solo la pista sin voz. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div>
-        <div id="karChoirBox" class="kar-choir" hidden><div class="kar-h"><b>Segundas voces</b><span id="karChoirState"></span></div>
+        <div id="karChoirBox" class="kar-choir"><div class="kar-h"><b>Voz de apoyo (segundas voces)</b><span id="karChoirState"></span></div>
           <div id="karChoirOn"><label class="vc-check"><input type="checkbox" id="karChoir"> <span>Que suenen en el karaoke</span></label>
             <div class="opt"><label class="opt-l" for="karChoirVol">Volumen</label><input type="range" class="tick" id="karChoirVol" min="0" max="150" step="5"><output class="opt-v" id="karChoirV"></output></div>
             <div class="ed-row"><span id="karChoirMove">Si no van a tiempo <button class="st-chip sm" id="karChoirEarly">Antes</button> <button class="st-chip sm" id="karChoirLate">Después</button></span><span class="st-sp"></span><button class="st-chip sm" id="karChoirSolo"><i class="fas fa-headphones"></i> Oír solas</button><button class="st-chip sm" id="karChoirDel">Quitar</button></div><div class="opt-note" id="karChoirFull">Estas segundas voces traen música. «Quitar la música» las deja limpias sin repetir el paso largo.</div>${CUT_HTML}</div>
-          <button class="btn btn-pri" id="karChoirMvsep"><i class="fas fa-people-group"></i> <span id="karChoirMvsepTxt"></span></button>
+          <label class="btn btn-pri st-up" id="karChoirUpBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karChoirTxt"></span><input type="file" id="karChoirUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
+          <button class="btn" id="karChoirMvsep"><i class="fas fa-people-group"></i> <span id="karChoirMvsepTxt"></span></button>
           <button class="btn" id="karChoirFind"><i class="fas fa-wand-magic-sparkles"></i> <span id="karChoirFindTxt"></span></button>
-          <label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karChoirTxt"></span><input type="file" id="karChoirUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
-          <div class="opt-note" id="karChoirNote">Con MVSEP salen mejor. Necesitas una cuenta gratis en mvsep.com y su clave en Ajustes. También puedes sacarlas en esta computadora, con menos calidad, o subirlas si ya las tienes aparte.</div>
+          <div class="opt-note" id="karChoirNote">Sube el audio que trae solo los coros, como el «Back vocals» de MVSEP o el «Backing Vocals» de Suno. Si no lo tienes, sácalo de la canción: con MVSEP sale mejor, con una cuenta gratis y su clave en Ajustes.</div>
           <div class="opt-note">MVSEP recibe la canción completa. Según sus normas la borra en unos 2 días y los resultados en unos 4.</div></div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
