@@ -1,19 +1,25 @@
-const { createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
+const { createHash, createHmac, randomBytes, timingSafeEqual } = require('node:crypto');
 const blob = require('@vercel/blob');
 const { ready } = require('./_blob.js');
 
 // Los clientes de Canta Tu Canción: quién puede entrar y cuánto ha usado. Todo vive en un
 // solo archivo del almacén privado, aparte de los proyectos de Felipe (indice.json):
-//   { v, secret, people: { correo: { at, login, sends: {d,n,last}, sync: {m,n} } }, ops: {m,n} }
+//   { v, secret, open, people: { correo: { at, via, login, sends: {d,n,last}, sync: {m,n}, libre, pago: {hasta} } },
+//     gone: { sha256: 1 }, signs: {d,n}, free: {m,n}, ops: {m,n} }
+// via «google»: se registró sin invitación. open: registro abierto, lo enciende Felipe en Clientes.
 // La clave que firma las entradas es propia y al azar: los clientes nunca reciben nada
 // derivado de la contraseña de Piporadio. Quitar a alguien, o quitarlo y volver a
 // agregarlo, anula sus sesiones, códigos e invitaciones, porque la firma incluye «at».
 const FILE = 'clientes.json', COOKIE = '__Host-ctc_sesion', DAY = 86400;
 const SESSION = 30 * DAY, INVITE = 7 * DAY, LINK = 20 * 60, STEP = 10 * 60;
-const MAX_PEOPLE = 200, SONGS = 20, SENDS = 5;
+const MAX_PEOPLE = 3000, SONGS = 20, SENDS = 5;
+// Quien se registra por su cuenta tiene una canción gratis. Lo que se regala al mes entre
+// todos, y cuántos se registran al día, tiene tope: sale del saldo de Felipe.
+const TRIAL = 1, TRIALS = 300, SIGNUPS = 60;
 // La nube de Felipe (api/cloud.js) se detiene en 1700 de las 2000 escrituras gratis del mes.
 // Aquí se usan como mucho 280, y siempre quedan algunas para entrar y para agregar gente.
-const LIMIT = { sync: 180, login: 240, admin: 280 };
+// Con el registro abierto hace falta Vercel Pro, que cobra 5 USD por millón: ahí sobra con otro tope.
+const LIMIT = { sync: 180, login: 230, pago: 265, admin: 280 }, LIMIT_OPEN = { sync: 20000, login: 25000, pago: 30000, admin: 30000 };
 // Lecturas del almacén que se pueden pedir sin haber entrado, por día y por servidor.
 const STRANGER_READS = 200;
 
@@ -45,17 +51,19 @@ async function find(mail) {
   const s = copy?.state || null;
   if (s && person(s, mail) && now() - copy.at < 60) return s;
   if (strangers.d !== day()) strangers = { d: day(), n: 0 };
-  if (strangers.n >= STRANGER_READS) return s;
+  if (strangers.n >= (s?.open ? 25 : 1) * STRANGER_READS) return s;
   if (copy && now() - copy.at < 5) return s;
   strangers.n++;
   return load(0);
 }
+// Para la página de entrada, sin gastar lecturas: lo que se sepa de hace 10 minutos o menos.
+const glance = () => copy && now() - copy.at < 600 ? copy.state : find('');
 const used = s => s.ops?.m === month() ? s.ops.n : 0;
 // Lee, cambia y guarda. Si otro servidor guardó entre medias, se repite.
 async function change(kind, fn) {
   for (let i = 0; ; i++) {
     const { state, etag } = await read(), s = state || { v: 1, secret: randomBytes(32).toString('hex'), people: {} };
-    if (used(s) + 1 > LIMIT[kind]) throw fail(429, 'Se alcanzó el límite gratis de este mes.');
+    if (used(s) + 1 > (s.open ? LIMIT_OPEN : LIMIT)[kind]) throw fail(429, 'Se alcanzó el límite gratis de este mes.');
     const out = fn(s);
     s.ops = { m: month(), n: used(s) + 1 };
     try {
@@ -99,9 +107,38 @@ const sessionCookie = (s, mail) => setCookie(ticket(s, 'sesion', mail, SESSION),
 async function who(req) {
   const t = parse(new RegExp('(?:^|;\\s*)' + COOKIE + '=([^;]*)').exec(req.headers?.cookie || '')?.[1]);
   if (!t || !isMail(t.mail) || t.exp < now()) return null;
-  const s = await load();
+  let s = await load();
+  if (!person(s, t.mail)) s = await find(t.mail); // recién registrado por otro servidor
   return valid(s, 'sesion', t) ? { mail: t.mail, s } : null;
 }
 const songs = p => p.sync?.m === month() ? p.sync.n : 0;
 
-module.exports = { SONGS, SENDS, MAX_PEOPLE, INVITE, LINK, normMail, isMail, person, fail, load, find, change, ticket, parse, valid, code, isCode, setCookie, sessionCookie, who, songs, month, day, now, forget() { copy = null; strangers = { d: '', n: 0 }; } };
+// ── Plan ──
+// «invitado» lo agregó Felipe; «pago» mientras pago.hasta (segundos) sea futuro; si no, «gratis».
+function plan(p) {
+  const tipo = p.pago?.hasta > now() ? 'pago' : p.via === 'google' ? 'gratis' : 'invitado', total = tipo === 'gratis' ? TRIAL : SONGS;
+  return { tipo, total, quedan: Math.max(0, total - (tipo === 'gratis' ? p.libre || 0 : songs(p))) };
+}
+// Apunta una canción sincronizada (n = 1) o la devuelve si falló (n = -1, con el tipo que se cobró).
+function spend(s, p, n, tipo = plan(p).tipo) {
+  if (n > 0 && !plan(p).quedan) throw fail(429, tipo === 'gratis' ? 'Ya usaste tu canción gratis. Puedes seguir con «Marcar a mano».' : 'Ya sincronizaste tus ' + SONGS + ' canciones de este mes. Puedes seguir con «Marcar a mano».');
+  if (tipo === 'gratis') {
+    const all = s.free?.m === month() ? s.free.n : 0;
+    if (n > 0 && all >= TRIALS) throw fail(429, 'Este mes ya se acabaron las canciones gratis. Puedes usar «Marcar a mano».');
+    p.libre = Math.max(0, (p.libre || 0) + n); s.free = { m: month(), n: Math.max(0, all + n) };
+  } else p.sync = { m: month(), n: Math.max(0, songs(p) + n) };
+  return tipo;
+}
+// A quien Felipe quita no se le deja volver a registrarse; se guarda solo una huella de su correo.
+const trace = mail => createHash('sha256').update(mail).digest('hex');
+// Registro sin invitación. Devuelve false si está cerrado para esa persona.
+function signUp(s, mail) {
+  if (person(s, mail)) return true;
+  if (!s.open || s.gone?.[trace(mail)]) return false;
+  const n = s.signs?.d === day() ? s.signs.n : 0;
+  if (n >= SIGNUPS || Object.keys(s.people).length >= MAX_PEOPLE) throw fail(429, 'Hoy ya se registró mucha gente. Prueba mañana o escríbenos.');
+  s.signs = { d: day(), n: n + 1 }; s.people[mail] = { at: Date.now(), via: 'google' };
+  return true;
+}
+
+module.exports = { SONGS, TRIAL, SENDS, MAX_PEOPLE, INVITE, LINK, normMail, isMail, person, fail, load, find, change, ticket, parse, valid, code, isCode, setCookie, sessionCookie, who, songs, plan, spend, trace, signUp, glance, month, day, now, forget() { copy = null; strangers = { d: '', n: 0 }; } };

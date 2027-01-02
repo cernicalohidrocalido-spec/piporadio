@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Entrar a Canta Tu Canción</title>
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex"><meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#ffb81c">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="/canta/favicon.ico" sizes="any"><link rel="icon" href="/canta/icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/canta/icono-180.png">
@@ -19,11 +19,13 @@ button{width:100%;font:600 17px/1.2 Figtree,system-ui,sans-serif;min-height:52px
 button[disabled]{opacity:.6;cursor:default}button.plain{background:none;color:#161a22;text-decoration:underline;min-height:44px;margin-top:4px}
 :focus-visible{outline:3px solid #1d4fc4;outline-offset:3px}
 #msg{margin-top:16px;font-weight:500;color:#b42020}#msg:empty{display:none}
+#gbtn{min-height:44px;margin-top:20px;display:flex;justify-content:center;color-scheme:light}#gapp{margin-top:16px;color:#161a22}.o{display:flex;align-items:center;gap:12px;color:#4a5160;font-size:15px;margin:22px 0 0}.o::before,.o::after{content:"";flex:1;border-top:1px solid #e3e6eb}#g:not([hidden])~#f1 h1,#g:not([hidden])~#f1 p{display:none}
 .foot{font-size:15px;margin-top:22px;padding-top:18px;border-top:1px solid #e3e6eb}a{color:inherit}b{color:#161a22;overflow-wrap:anywhere}
 </style></head><body>
 <a class="logo" href="/"><img src="/canta/logo.svg" alt="¡Canta Tu Canción!, ir al inicio"></a>
 <main>
-<form id="f1"><h1>Entrar</h1><p>Escribe el correo con el que te dimos acceso y te mandamos un código.</p>
+<div id="g" hidden><h1>Entrar</h1><p id="gtxt"></p><div id="gbtn"></div><p id="gapp" hidden>Estás dentro de otra aplicación y Google no deja entrar desde ahí. Abre esta página en Chrome o Safari.</p><div class="o"><span>o con tu correo</span></div></div>
+<form id="f1"><h1 id="h1">Entrar</h1><p>Escribe el correo con el que te dimos acceso y te mandamos un código.</p>
 <label for="correo">Tu correo</label><input id="correo" type="email" autocomplete="email" inputmode="email" maxlength="120" required>
 <button>Mandarme el código</button></form>
 <form id="f2" hidden><h1>Revisa tu correo</h1><p>Si <b id="para"></b> tiene acceso, en un minuto te llega un código. Mira también en correo no deseado.</p>
@@ -31,10 +33,10 @@ button[disabled]{opacity:.6;cursor:default}button.plain{background:none;color:#1
 <button>Entrar</button><button type="button" class="plain" id="otro">Usar otro correo o pedir otro código</button></form>
 <form id="f3" hidden><h1>Te damos la bienvenida</h1><p>Vas a entrar como <b id="quien"></b>.</p><button>Entrar a las herramientas</button></form>
 <p id="msg" role="alert"></p>
-<p class="foot">¿Aún no tienes acceso? Estamos invitando a las primeras personas. Escríbenos a <a href="mailto:cantatucancion.app@gmail.com">cantatucancion.app@gmail.com</a>.<br>Tu correo solo se usa para darte acceso.</p>
+<p class="foot"><span id="cerrado">¿Aún no tienes acceso? Estamos invitando a las primeras personas.</span><span id="abierto" hidden>¿Tienes dudas?</span> Escríbenos a <a href="mailto:cantatucancion.app@gmail.com">cantatucancion.app@gmail.com</a>.<br>Tu correo solo se usa para darte acceso. <a href="/canta/privacidad.html">Aviso de privacidad</a></p>
 </main>
 <script>{
-const $=i=>document.getElementById(i),msg=t=>$('msg').textContent=t||'',show=n=>{for(const i of['f1','f2','f3'])$(i).hidden=i!==n;$(n).querySelector('input,button').focus()};
+const $=i=>document.getElementById(i),msg=t=>$('msg').textContent=t||'',show=n=>{for(const i of['f1','f2','f3'])$(i).hidden=i!==n;ver(n);$(n).hidden||$(n).querySelector('input,button').focus()};
 const call=async(op,data)=>{let r;try{r=await fetch('/api/cuenta',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,...data})})}catch{throw Error('No hay conexión. Revisa tu internet.')}
 const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'No se pudo entrar. Prueba en un momento.');return d};
 const on=(f,fn)=>$(f).addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button'),t=b.textContent;msg();b.disabled=true;b.textContent='Un momento…';try{await fn()}catch(x){msg(x.message)}b.disabled=false;b.textContent=t});
@@ -50,5 +52,15 @@ try{quien=new TextDecoder().decode(Uint8Array.from(atob(enlace[1].replace(/-/g,'
 history.replaceState(null,'','/entrar');token=h.slice(3);$('quien').textContent=quien;$('correo').value=quien;show('f3');return true};
 let token='';on('f3',async()=>{try{await call('entrar',{enlace:token})}catch(e){show('f1');throw e}dentro()});
 addEventListener('hashchange',leer);
-if(!leer()&&!location.hash)fetch('/api/cuenta').then(r=>r.ok&&dentro()).catch(()=>{});
+const ver=n=>{const v=n==='f1'&&conGoogle;$('g').hidden=!v;if(v&&!codigos)$('f1').hidden=document.querySelector('.o').hidden=true};let conGoogle=false,codigos=true;
+// El botón lo dibuja Google y devuelve una ficha firmada, que comprueba el servidor.
+// https://developers.google.com/identity/gsi/web/guides/display-button
+const google1=id=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>{
+google.accounts.id.initialize({client_id:id,ux_mode:'popup',callback:async r=>{msg();try{await call('google',{credencial:r.credential});dentro()}catch(e){msg(e.message)}}});
+google.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',locale:'es',width:Math.min(360,$('gbtn').clientWidth||300)})};
+s.onerror=()=>{conGoogle=false;codigos=true;show('f1');$('f1').hidden=false};document.head.append(s)};
+const invitado=leer();fetch('/api/cuenta').then(async r=>{if(r.ok)return invitado||dentro();const d=await r.json();codigos=d.codigos;
+if(d.abierto){$('cerrado').hidden=true;$('abierto').hidden=false}
+if(!d.google)return;conGoogle=true;$('gtxt').textContent=d.abierto?'Tu primera canción se sincroniza gratis.':'Usa la cuenta del correo con el que te dimos acceso.';
+$('gapp').hidden=!/FBA[NV]|Instagram|; wv\)|TikTok|Line\//.test(navigator.userAgent);if(!$('f1').hidden)ver('f1');google1(d.google)}).catch(()=>{});
 }</script></body></html>

@@ -19,11 +19,12 @@ async function clientLoad() {
   if (res.status === 401) { location.replace('/entrar'); return; }
   if (res.ok) { cliente.me = await res.json(); clientPaint(); }
 }
+const clientLeft = ({ plan, quedan, total } = cliente.me) => plan === 'gratis' ? (quedan ? 'Tienes una canción gratis para sincronizar sola.' : 'Ya usaste tu canción gratis.') : `Te quedan ${quedan} de ${total} canciones para sincronizar solas este mes.`;
 function clientPaint() {
   const { me } = cliente; document.documentElement.toggleAttribute('data-sync', clientCanSync());
-  $('clienteCard').innerHTML = `<div class="card"><div class="set-h"><span class="hi"><i class="fas fa-user"></i></span><div><b>${esc(me?.correo || 'Tu cuenta')}</b><small>${clientCanSync() ? `Te quedan ${me.quedan} de ${me.total} canciones para sincronizar solas este mes. Marcar a mano no tiene límite.` : 'Tu acceso está activo.'}</small></div></div></div>
+  $('clienteCard').innerHTML = `<div class="card"><div class="set-h"><span class="hi"><i class="fas fa-user"></i></span><div><b>${esc(me?.correo || 'Tu cuenta')}</b><small>${clientCanSync() ? clientLeft() + ' Marcar a mano no tiene límite.' : 'Tu acceso está activo.'}</small></div></div></div>
     <div class="card"><div class="set-h" style="margin:0"><span class="hi"><i class="fas fa-floppy-disk"></i></span><div><b>Tus canciones se quedan en este navegador</b><small>No las guardamos nosotros, así que no aparecen en otro dispositivo y se pierden si borras los datos del navegador. ${clientCanSync() ? '«Sincronizar sola» manda la voz y la letra a ElevenLabs para buscar cada palabra. ' : ''} En Karaoke, «Copia» descarga un ZIP que puedes volver a abrir donde quieras.</small></div></div></div>`;
-  for (const e of document.querySelectorAll('.cli-left')) e.textContent = !clientCanSync() && e.closest('#lotePrepBox') ? 'Abre cada canción y usa «Marcar a mano» para acomodar su letra.' : clientCanSync() ? `«Sincronizar sola» acomoda cada palabra a la música. Te quedan ${me.quedan} de ${me.total} este mes. «Marcar a mano» no tiene límite.` : 'Suena la canción y pulsas un botón cuando empieza cada renglón.';
+  for (const e of document.querySelectorAll('.cli-left')) e.textContent = !clientCanSync() && e.closest('#lotePrepBox') ? 'Abre cada canción y usa «Marcar a mano» para acomodar su letra.' : clientCanSync() ? `«Sincronizar sola» acomoda cada palabra a la música. ${clientLeft()} «Marcar a mano» no tiene límite.` : 'Suena la canción y pulsas un botón cuando empieza cada renglón.';
 }
 if (CLIENT) {
   cloud.on = false;
