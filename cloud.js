@@ -120,40 +120,54 @@ function cloudPut(url, blob, onProgress) {
     alive(); x.send(new Blob([blob], { type: blob.type || 'application/octet-stream' }));
   });
 }
-// Baja un archivo: directo del almacén y, si el navegador no puede, a trozos a través de Piporadio.
-let cloudDirect = true;
-async function cloudGet(f) {
-  let blob = null, why = '';
-  if (cloudDirect) try { blob = await fetchAudio((await cloudCall('url', { h: f.h })).url); }
-  catch (e) { if (e.code) throw e; why = 'directo: ' + e.message + '; '; console.warn('Nube, directo:', e); }
-  if (!blob) {
-    try { blob = await cloudChunks(f); } catch (e) { console.warn('Nube, a trozos:', e); throw Object.assign(cloudFail(e.code === 'session' ? 'session' : 'down'), { why: why + 'a trozos: ' + e.message }); }
-    cloudDirect = false; // por aquí funciona: no se pierde tiempo con lo otro hasta recargar
-  }
+// Añade a «parts» lo que va llegando, para seguir desde ahí si la conexión se corta. Solo se rinde tras 30 s sin recibir nada.
+const cloudSize = parts => parts.reduce((n, p) => n + p.length, 0);
+async function cloudStream(url, options, parts, onBytes) {
+  const ctl = new AbortController(); let idle;
+  const alive = () => { clearTimeout(idle); idle = setTimeout(() => ctl.abort(), 30000); }; alive();
+  try {
+    const res = await fetch(url, { ...options, signal: ctl.signal });
+    if (res.status === 401 && url.startsWith('/')) throw cloudFail('session');
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + ((await res.json().catch(() => null))?.detail || ''));
+    for (const reader = res.body.getReader(); ;) {
+      const { done, value } = await reader.read(); if (done) return;
+      parts.push(value); alive(); onBytes(value.length);
+    }
+  } catch (e) { throw ctl.signal.aborted ? new Error('30 s sin recibir datos') : e; }
+  finally { clearTimeout(idle); }
+}
+// Baja un archivo directo del almacén. Si se corta o el navegador no puede, pide lo que falte a trozos a través de Piporadio.
+const CLOUD_CHUNK = 3e6; // igual que en api/cloud.js
+let cloudStrikes = 0; // veces seguidas que la vía directa no dio nada: a la segunda se deja hasta recargar
+async function cloudGet(f, onBytes = () => {}) {
+  const head = []; let why = '', blob;
+  if (cloudStrikes < 2) try { await cloudStream((await cloudCall('url', { h: f.h })).url, {}, head, onBytes); cloudStrikes = 0; }
+  catch (e) { if (e.code === 'session' || e.code === 'suspended') throw e; why = 'directo: ' + e.message + '; '; cloudStrikes = head.length ? 0 : cloudStrikes + 1; console.warn('Nube, directo:', e); }
+  try { blob = new Blob([...head, ...await cloudChunks(f, cloudSize(head), onBytes)]); }
+  catch (e) { console.warn('Nube, a trozos:', e); throw Object.assign(cloudFail(e.code === 'session' ? 'session' : 'down'), { why: why + 'a trozos: ' + e.message }); }
   if (await cloudSum(blob) !== f.h) throw new Error('El archivo llegó incompleto. Prueba otra vez');
   return new Blob([blob], { type: f.type || '' });
 }
-const CLOUD_CHUNK = 3e6; // igual que en api/cloud.js
-async function cloudChunks(f) {
-  const out = [], one = async from => {
-    for (let i = 0; ; i++) try {
-      const res = await fetch('/api/cloud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'chunk', h: f.h, from }), signal: AbortSignal.timeout(60000) });
-      if (res.status === 401) throw cloudFail('session');
-      if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + ((await res.json().catch(() => null))?.detail || ''));
-      const part = await res.blob(), want = Math.min(CLOUD_CHUNK, f.size - from);
-      if (part.size !== want) throw new Error('llegaron ' + part.size + ' de ' + want + ' bytes');
-      return part;
-    } catch (e) { if (i || e.code) throw e; await sleep(800); } // un tropiezo de la red no tira toda la descarga
+async function cloudChunks(f, from, onBytes) {
+  const out = [], one = async at => {
+    const parts = [], want = Math.min(CLOUD_CHUNK, f.size - at);
+    for (let tries = 0; ; tries++) {
+      const got = cloudSize(parts); if (got === want) return parts;
+      try {
+        await cloudStream('/api/cloud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'chunk', h: f.h, from: at + got, len: want - got }) }, parts, onBytes);
+        if (cloudSize(parts) !== want) throw new Error('llegaron ' + cloudSize(parts) + ' de ' + want + ' bytes');
+      } catch (e) { if (tries > 1 || e.code) throw e; await sleep(800 * (tries + 1)); }
+    }
   };
-  for (let at = 0; at < f.size; at += 3 * CLOUD_CHUNK) out.push(...await Promise.all([0, 1, 2].map(i => at + i * CLOUD_CHUNK).filter(x => x < f.size).map(one)));
-  return new Blob(out);
+  for (let at = from; at < f.size; at += 3 * CLOUD_CHUNK) for (const p of await Promise.all([0, 1, 2].map(i => at + i * CLOUD_CHUNK).filter(x => x < f.size).map(one))) out.push(...p);
+  return out;
 }
 async function cloudSum(blob) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 // ── Traer lo que falta, al abrirlo ──
-const cloudGets = new Map();
+const cloudGets = new Map(), cloudKept = new Map(); // kept: archivos ya bajados de una canción a la que le falló otro
 function cloudFetch(key) {
   const [id, part] = [+key.split('/')[0], key.split('/')[1]];
   if (!cloudHas(id, part)) return null;
@@ -165,14 +179,22 @@ async function cloudBring(id, part) {
   const st = cloudSt.get(id);
   // Pistas y segundas voces van juntas: una nueva con otra vieja sonaría doble o incompleta.
   const parts = part !== 'pistas' && part !== 'coros' ? [part] : ['pistas', 'coros'].filter(p => st.need.includes(p));
-  toast('☁️ Trayendo «' + (songById(id)?.name || 'la canción') + '» de la nube...', 60000);
+  const all = parts.flatMap(p => st.files[p]).reduce((n, f) => n + f.size, 0), name = songById(id)?.name || 'la canción'; let sum = 0, shown = -1;
+  const tell = n => {
+    const pct = Math.min(99, Math.floor((sum += n) / all * 100)); if (pct === shown) return; shown = pct;
+    toast('☁️ Trayendo «' + name + '» de la nube, ' + pct + '%', 60000);
+    if (cant.phase === 'load' && cant.cur?.id === id) $('cantMsg').textContent = pct < 99 ? 'Bajando de la nube, ' + pct + '%' : 'Abriendo';
+  };
+  tell(0);
+  const bring = async f => { const b = cloudKept.get(f.h); if (b) tell(f.size); else cloudKept.set(f.h, await cloudGet(f, tell)); return cloudKept.get(f.h); };
   const got = {}, was = parts.map(p => cloudHash(st.files[p])).join();
   for (const p of parts) {
     const f = st.files[p];
-    if (Array.isArray(f)) { got[p] = []; for (const x of f) got[p].push({ name: x.name, blob: await cloudGet(x), ...(x.shift ? { shift: x.shift } : {}) }); }
-    else if (p === 'coros') { const { h, size, type, ...more } = f; got[p] = { ...more, blob: await cloudGet(f) }; }
-    else got[p] = await cloudGet(f);
+    if (Array.isArray(f)) { got[p] = []; for (const x of f) got[p].push({ name: x.name, blob: await bring(x), ...(x.shift ? { shift: x.shift } : {}) }); }
+    else if (p === 'coros') { const { h, size, type, ...more } = f; got[p] = { ...more, blob: await bring(f) }; }
+    else got[p] = await bring(f);
   }
+  cloudKept.clear();
   const now = cloudSt.get(id); // mientras bajaba pudo cambiar o eliminarse
   if (!parts.every(p => now?.need?.includes(p)) || parts.map(p => cloudHash(now.files[p])).join() !== was) return;
   for (const p of parts) {

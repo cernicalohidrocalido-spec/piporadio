@@ -146,14 +146,14 @@ const OPS = {
 
 // Un trozo de un archivo. Vercel no deja responder más de 4,5 MB de una vez.
 const CHUNK = 3e6;
-async function chunk({ h, from }) {
-  const headers = { range: 'bytes=' + from + '-' + (from + CHUNK - 1) };
+async function chunk({ h, from, len = CHUNK }) {
+  const headers = { range: 'bytes=' + from + '-' + (from + len - 1) };
   // Primero la copia rápida; si falla, del original, que es como se lee el índice.
   let r = await blob.get(DIR + h, { access: 'private', headers }).catch(e => { console.error('api/cloud: trozo:', e.message); return null; });
   r ||= await blob.get(DIR + h, { access: 'private', headers, useCache: false });
   if (!r) return null;
   const data = Buffer.from(await new Response(r.stream).arrayBuffer());
-  return r.headers.get('content-range') ? data : data.subarray(from, from + CHUNK); // el almacén puede ignorar el rango
+  return r.headers.get('content-range') ? data : data.subarray(from, from + len); // el almacén puede ignorar el rango
 }
 
 module.exports = async function handler(req, res) {
@@ -161,7 +161,7 @@ module.exports = async function handler(req, res) {
   if (!ready()) return send(res, 200, { ready: false });
   let body;
   try { body = await readJson(req, 4e6); } catch (e) { return send(res, 400, { error: 'Bad request' }); }
-  if (!isObj(body) || (body.op === 'chunk' ? !HASH.test(body.h) || !Number.isInteger(body.from) || body.from < 0 || body.from >= MAX_FILE : !Object.hasOwn(OPS, body.op))) return send(res, 400, { error: 'Bad request' });
+  if (!isObj(body) || (body.op === 'chunk' ? !HASH.test(body.h) || !Number.isInteger(body.from) || body.from < 0 || body.from >= MAX_FILE || (body.len !== undefined && !(Number.isInteger(body.len) && body.len > 0 && body.len <= CHUNK)) : !Object.hasOwn(OPS, body.op))) return send(res, 400, { error: 'Bad request' });
   try {
     if (body.op === 'chunk') { // si el navegador no puede bajarlo directo del almacén
       const part = await chunk(body);

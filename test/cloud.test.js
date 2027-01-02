@@ -111,11 +111,12 @@ test('rechaza datos raros', async () => {
 });
 test('entrega un archivo a trozos, respete o no el almacén el rango pedido', async () => {
   const data = Buffer.alloc(7e6, 1).fill(2, 3e6, 6e6).fill(3, 6e6); box.set('archivos/' + h('a'), { data, size: data.length, etag: '"a"' });
-  const get = async (from, hash = h('a'), headers = H) => { const res = { setHeader() {}, end(t) { this.data = t; } }; await handler({ method: 'POST', headers, body: { op: 'chunk', h: hash, from } }, res); return res; };
+  const get = async (from, hash = h('a'), headers = H, len) => { const res = { setHeader() {}, end(t) { this.data = t; } }; await handler({ method: 'POST', headers, body: { op: 'chunk', h: hash, from, len } }, res); return res; };
   for (const on of [true, false]) {
     ranges = on;
     assert.ok(Buffer.concat([(await get(0)).data, (await get(3e6)).data, (await get(6e6)).data]).equals(data));
   }
+  assert.equal((await get(0, h('a'), H, 10)).data.length, 10); assert.equal((await get(0, h('a'), H, 5e6)).statusCode, 400);
   assert.equal((await get(0, h('b'))).statusCode, 404); assert.equal((await get(-1)).statusCode, 400); assert.equal((await get(0, '../indice.json')).statusCode, 400);
   assert.equal((await get(0, h('a'), { ...H, cookie: '' })).statusCode, 401);
 });
