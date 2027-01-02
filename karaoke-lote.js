@@ -28,15 +28,15 @@ function loteGroups(files) {
 }
 // Letra de un archivo: sin las marcas de tiempo de los .lrc.
 const loteLyrics = text => text.replace(/^\uFEFF/, '').replace(/^\[(?:ar|ti|al|by|offset|length|re|ve):.*\]\s*$/gim, '').replace(/\[\d+:\d+(?:[.:]\d+)?\]/g, '').replace(/<\d+:\d+(?:[.:]\d+)?>/g, '').replace(/\r/g, '').trim();
-// Los textos de todos los videos de una canción, en un solo archivo. files: [{ tall, guide, name }]
+// Los textos de todos los videos de una canción, en un solo archivo. files: [{ form, guide, name }]
 function lotePosts(info, files, thumb) {
-  const part = tall => {
-    const mine = files.filter(f => !!f.tall === tall); if (!mine.length) return [];
-    const post = guide => karPostText({ ...info, tall, guide });
-    return [(tall ? 'VIDEOS VERTICALES (Shorts, TikTok y Reels)' : 'VIDEOS HORIZONTALES (YouTube)'), ...mine.flatMap(f => ['', 'Archivo: ' + f.name, 'Título: ' + post(f.guide).title]),
-      ...(!tall && thumb ? ['', 'Miniatura: ' + thumb] : []), '', 'Descripción:', post(false).desc, '', 'Etiquetas:', post(false).tags, '', ''];
+  const part = (form, head) => {
+    const mine = files.filter(f => f.form === form); if (!mine.length) return [];
+    const post = guide => karPostText({ ...info, form, guide });
+    return [head, ...mine.flatMap(f => ['', 'Archivo: ' + f.name, 'Título: ' + post(f.guide).title]),
+      ...(form === 'wide' && thumb ? ['', 'Miniatura: ' + thumb] : []), '', 'Descripción:', post(false).desc, '', 'Etiquetas:', post(false).tags, '', ''];
   };
-  return [...part(false), ...part(true)].join('\n').trim().replace(/\n/g, '\r\n') + '\r\n';
+  return [...part('wide', 'VIDEOS HORIZONTALES (YouTube)'), ...part('tall', 'VIDEOS VERTICALES (Shorts, TikTok y Reels)'), ...part('square', 'VIDEOS CUADRADOS (Instagram y Facebook)')].join('\n').trim().replace(/\n/g, '\r\n') + '\r\n';
 }
 
 const LOTE_LOOK = ['font', 'size', 'sung', 'sung2', 'motion', 'theme', 'artist'];
@@ -47,7 +47,7 @@ const lote = {
   load() {
     if (this.list) return;
     const s = store.get('pr_kar_lote', {}); this.list = (Array.isArray(s.list) ? s.list : []).filter(x => Number.isFinite(x?.id));
-    this.pick = { no: true, low: true, high: false, full: false, wide: true, tall: true, clip: 'part', to: 'zip', ...s.pick };
+    this.pick = { no: true, low: true, high: false, full: false, wide: true, tall: true, square: false, clip: 'part', to: 'zip', ...s.pick };
     if (!window.showDirectoryPicker) this.pick.to = 'zip';
   },
   save() { store.set('pr_kar_lote', { list: this.list, pick: this.pick }); },
@@ -201,10 +201,10 @@ const lote = {
 
   // ── 3. Crear los paquetes ──
   voices(has) { return KAR_VOICES.filter(([v, , g]) => this.pick[v] && (!g || has.voc)); },
-  formats() { return ['wide', 'tall'].filter(f => this.pick[f]); },
+  formats() { return Object.keys(KAR_FORM).filter(f => this.pick[f]); },
   sec(it) { // lo que duran juntos todos los videos de una canción
     const song = this.song(it), set = this.set(song), all = song.duration || 180, r = this.pick.clip === 'part' && set.lines?.length ? karClipTimes(set.lines, karChorus(set.lines, set.lyrics)) : [0, all];
-    return this.voices(this.info.get(it.id) || {}).length * this.formats().reduce((n, f) => n + (f === 'tall' ? r[1] - r[0] : all), 0);
+    return this.voices(this.info.get(it.id) || {}).length * this.formats().reduce((n, f) => n + (f !== 'wide' ? r[1] - r[0] : all), 0);
   },
   ready() { return this.items().filter(it => it.on && !this.state(it).need); },
   async go() {
@@ -239,7 +239,7 @@ const lote = {
     if (kar?.song === song) karFlush();
     const { pick } = this, k = karBlank(song); say('Abriendo el audio'); await karFill(k); signal.throwIfAborted();
     if (!k.inst) throw new Error('Falta la pista sin voz');
-    if (pick.clip === 'all') k.part = null; // sin valor, el vertical lleva el coro
+    if (pick.clip === 'all') k.part = null; // sin valor, el vertical y el cuadrado llevan el coro
     const voices = this.voices({ voc: !!k.voc }); if (!voices.length) throw new Error('No tiene voz de guía. Marca también «Sin voz», o súbela en «Revisar»');
     const folder = dir && await dir.getDirectoryHandle(name, { create: true }), files = [], videos = [];
     const put = async (file, blob) => {
@@ -247,8 +247,8 @@ const lote = {
       try { const h = await folder.getFileHandle(file, { create: true }), w = await h.createWritable(); await w.write(blob); await w.close(); }
       catch (e) { console.warn('Carpeta:', e); throw Object.assign(new Error(e.name === 'QuotaExceededError' ? 'No queda espacio en el disco' : 'No se pudo escribir en la carpeta. Elígela otra vez'), { stop: true }); }
     };
-    await karBatch.make(k, this.formats().map(f => ({ tall: f === 'tall', voices })), { say, signal, start() {}, step: (tall, part, done) => step(done),
-      file: async (tall, id, blob, file) => { videos.push({ tall, guide: id === 'full' ? 'full' : id !== 'no', name: loteClean(file) }); await put(loteClean(file), blob); } });
+    await karBatch.make(k, this.formats().map(form => ({ form, voices })), { say, signal, start() {}, step: (form, part, done) => step(done),
+      file: async (form, id, blob, file) => { videos.push({ form, guide: id === 'full' ? 'full' : id !== 'no', name: loteClean(file) }); await put(loteClean(file), blob); } });
     say('Guardando el paquete'); k.out = null;
     const thumb = name + ' (miniatura).jpg', pic = await new Promise(ok => karThumb(karLook(k)).toBlob(ok, 'image/jpeg', 0.92)); if (!pic) throw new Error('No se pudo crear la miniatura');
     await put(thumb, pic);
@@ -291,13 +291,14 @@ const lote = {
   <div class="card kar-card lote-up" id="loteDrop"><div class="kar-h"><b>1. Canciones</b><span id="loteN"></span></div>
     <div class="ed-tools"><label class="btn-pri st-up" id="loteUpBtn"><i class="fas fa-arrow-up-from-bracket"></i> Subir varias canciones<input type="file" id="loteUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip,.txt,.lrc,text/plain"></label><select class="inp" id="loteLib" aria-label="Añadir de tu Librería"></select></div>
     <div class="opt-note">Elige o arrastra un ZIP de Suno por canción. El de Auto split trae también los coros. Si subes la letra en un archivo .txt con el mismo nombre que la canción, se acomoda sola.</div>
+    ${sunoGuide}
     <div class="opt-note lote-bad" id="loteLost" role="status" hidden></div>
     <div id="loteRows" role="list" aria-label="Canciones"></div>
     <div id="lotePrepBox"><button class="btn-pri" id="lotePrep"><i class="fas fa-wand-magic-sparkles"></i> <span id="lotePrepTxt"></span></button><span class="opt-note">Usa ElevenLabs y cuesta unos 2 centavos de dólar por canción.</span></div>
     <div class="opt-note" id="loteSplitBox"><span id="loteSplitTxt"></span> Lo mejor es subir su ZIP de pistas de Suno. <button class="st-link" id="loteSplit">Quitar la voz aquí</button></div></div>
   <div class="card kar-card" id="loteMake"><div class="kar-h"><b>2. Qué lleva cada paquete</b></div>
     <div class="kar-opt"><span>Voz principal</span>${KAR_VOICES.map(([k, t]) => box(k, t)).join('')}</div>
-    <div class="kar-opt"><span>Formato</span>${box('wide', 'Horizontal')}${box('tall', 'Vertical')}<div class="seg" id="loteClip" role="group" aria-label="Duración del vertical"><button data-v="part">Solo el coro</button><button data-v="all">Canción completa</button></div></div>
+    <div class="kar-opt"><span>Formato</span>${Object.entries(KAR_FORM).map(([v, [t]]) => box(v, t)).join('')}<div class="seg" id="loteClip" role="group" aria-label="Duración del vertical y del cuadrado"><button data-v="part">Solo el coro</button><button data-v="all">Canción completa</button></div></div>
     <div class="kar-opt"><span>Artista o canal</span><input class="inp" id="loteArtist" maxlength="80" placeholder="Para todas las canciones"></div>
     <div class="kar-opt"><span>Logo</span><canvas id="loteLogo" width="160" height="80" hidden></canvas><label class="btn st-up"><i class="fas fa-image"></i> <span id="loteLogoTxt"></span><input type="file" id="loteLogoUp" accept="image/*"></label></div>
     <div class="kar-opt" id="loteToBox"><span>Entregar en</span><div class="seg" id="loteTo" role="group" aria-label="Entregar en"><button data-v="zip">Un ZIP por canción</button><button data-v="dir">Una carpeta</button></div></div>
@@ -345,12 +346,12 @@ const lote = {
     for (const e of document.querySelectorAll('#loteMake [data-pick]')) { e.checked = pick[e.dataset.pick]; e.disabled = !!busy; }
     for (const e of document.querySelectorAll('#loteClip button,#loteTo button')) e.disabled = !!busy;
     for (const id of ['loteUp', 'loteLib', 'loteArtist', 'loteLogoUp']) $(id).disabled = !!busy; $('loteUpBtn').classList.toggle('off', !!busy);
-    markSeg('loteClip', pick.clip); markSeg('loteTo', pick.to); $('loteClip').hidden = !pick.tall; $('loteToBox').hidden = !window.showDirectoryPicker;
+    markSeg('loteClip', pick.clip); markSeg('loteTo', pick.to); $('loteClip').hidden = !pick.tall && !pick.square; $('loteToBox').hidden = !window.showDirectoryPicker;
     if ($('loteArtist') !== document.activeElement) $('loteArtist').value = store.get('pr_kar_artist', '');
     const logo = karBrand.now?.logo; put($('loteLogoTxt'), logo ? 'Cambiar logo' : 'Subir mi logo'); $('loteLogo').hidden = !logo;
     if (logo) { const g = $('loteLogo').getContext('2d'); g.clearRect(0, 0, 160, 80); karLogo(g, logo, 8, 8, 144, 64, 0.5, 0.5); }
     const ok = this.ready(), forms = this.formats().length, videos = ok.reduce((n, it) => n + this.voices(this.info.get(it.id) || {}).length * forms, 0), wait = list.filter(it => it.on).length - ok.length, mute = (pick.low || pick.high || pick.full) && ok.some(it => !this.info.get(it.id)?.voc);
-    const sec = ok.map(it => this.sec(it)); karRes.paint('loteRes', sec.reduce((a, b) => a + b, 0), !!busy || !!kar?.busy, !pick.wide && pick.tall);
+    const sec = ok.map(it => this.sec(it)); karRes.paint('loteRes', sec.reduce((a, b) => a + b, 0), !!busy || !!kar?.busy, this.formats()[0]);
     put($('loteSum'), (ok.length && videos ? 'En total, ' + videos + (videos === 1 ? ' video' : ' videos') + ' (' + karRes.about(sec.reduce((a, b) => a + b, 0)) + '), más la miniatura y los textos para YouTube de cada canción. ' : 'Cada paquete lleva además la miniatura y los textos para YouTube. ')
       + (wait ? (wait === 1 ? 'A una canción marcada' : 'A ' + wait + ' canciones marcadas') + ' todavía le' + (wait === 1 ? '' : 's') + ' falta algo y no entra' + (wait === 1 ? '' : 'n') + '. ' : '') + (mute ? 'Las que no tienen voz de guía salen solo sin voz. ' : '')
       + 'Puedes dejarlo trabajando en otra pestaña, sin cerrar esta.' + (pick.to === 'zip' ? ' Si el navegador pregunta, permite descargar varios archivos.' : ' Chrome no deja elegir «Descargas» entera: crea una carpeta dentro.'));
