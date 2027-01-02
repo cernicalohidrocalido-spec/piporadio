@@ -621,7 +621,81 @@ function cleanTrack(chs, sr, voice, force, progress) {
   return { channels: out, cut: inE > 0 ? -10 * Math.log10(Math.max(outE, 1e-20) / inE) : 0 };
 }
 
-const api = { cleanTrack, analyze, profile, toneDistance, estimateTempo, master, encodeMp3, octaveSpectrum, BANDS, GENRES: Object.keys(GENRE_TILT) };
+// ── Escuchar una canción o una voz ──────────────────────────
+
+const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const KEY_MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]; // Krumhansl y Kessler (1982)
+const KEY_MIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+
+/** Tonalidad («A min»), comparando cuánto suena cada nota con la escala de las 24 tonalidades. null si no está clara. */
+function estimateKey(chs, sr) {
+  const N = 16384, n = chs[0].length, total = new Float64Array(12);
+  if (n < N) return null;
+  const frames = Math.min(240, Math.floor(n / N * 2)), win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+  for (let f = 0; f < frames; f++) {
+    const s = Math.floor((n - N) * f / Math.max(1, frames - 1)), re = new Float64Array(N), im = new Float64Array(N);
+    for (let i = 0; i < N; i++) { re[i] = chs[0][s + i] * win[i]; if (chs[1]) im[i] = chs[1][s + i] * win[i]; }
+    fft(re, im);
+    const mag = k => Math.sqrt(re[k] ** 2 + im[k] ** 2 + re[N - k] ** 2 + im[N - k] ** 2), c = new Float64Array(12);
+    const from = Math.ceil(60 * N / sr), to = Math.min(N / 2 - 2, Math.floor(2000 * N / sr));
+    let a = mag(from - 1), b = mag(from);
+    for (let k = from; k < to; k++) { // solo los picos: las notas, no el ruido de la batería
+      const d = mag(k + 1);
+      if (b > a && b >= d) {
+        const hz = (k + 0.5 * (a - d) / (a - 2 * b + d || 1)) * sr / N, m = 12 * Math.log2(hz / 440) + 69, r = Math.round(m);
+        if (Math.abs(m - r) < 0.35) c[((r % 12) + 12) % 12] += b;
+      }
+      a = b; b = d;
+    }
+    const sum = c.reduce((x, y) => x + y, 0);
+    if (sum > 1e-3) for (let i = 0; i < 12; i++) total[i] += Math.sqrt(c[i] / sum);
+  }
+  const fit = (prof, root) => {
+    let mx = 0, my = 0, xy = 0, xx = 0, yy = 0;
+    for (let i = 0; i < 12; i++) { mx += total[i] / 12; my += prof[i] / 12; }
+    for (let i = 0; i < 12; i++) { const x = total[(i + root) % 12] - mx, y = prof[i] - my; xy += x * y; xx += x * x; yy += y * y; }
+    return xx > 0 ? xy / Math.sqrt(xx * yy) : 0;
+  };
+  const all = NOTES.flatMap((k, i) => [[k + ' maj', fit(KEY_MAJ, i)], [k + ' min', fit(KEY_MIN, i)]]).sort((x, y) => y[1] - x[1]);
+  return all[0][1] > 0.5 ? all[0][0] : null;
+}
+
+/** Lo que se puede medir de una canción: tempo, tonalidad, duración y color. null en lo que no quede claro. */
+function listen(chs, sr) {
+  const { lufs, corr } = analyze(chs, sr);
+  if (lufs <= -69) throw new Error('El audio está en silencio o es demasiado corto');
+  // Diferencia con una grabación comercial media (TARGET_CURVE), sin contar el volumen
+  const diff = octaveSpectrum(chs, sr).map((v, i) => v - TARGET_CURVE[i]), mid = (diff[3] + diff[4] + diff[5] + diff[6]) / 4;
+  return { bpm: estimateTempo(chs, sr), key: estimateKey(chs, sr), sec: chs[0].length / sr, lufs, corr, low: (diff[1] + diff[2]) / 2 - mid, high: (diff[7] + diff[8]) / 2 - mid };
+}
+
+/**
+ * Notas que da una voz sola, en MIDI: { low, mid, high, sec, lufs }. low y high dejan fuera el 5 % de cada extremo,
+ * que suele ser ruido. sec: segundos cantando. null si no hay voz clara. Método YIN (de Cheveigné y Kawahara, 2002).
+ */
+function voiceRange(chs, sr) {
+  const q = Math.max(1, Math.round(sr / 12000)), rate = sr / q, n = Math.floor(Math.min(chs[0].length, sr * 120) / q), x = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (const c of chs) for (let j = 0; j < q; j++) s += c[i * q + j]; x[i] = s / q / chs.length; }
+  const { lufs } = loudnessFromPower(kPower(chs, sr), sr), W = Math.round(rate * 0.04), A = Math.floor(rate / 1000), B = Math.ceil(rate / 65), hop = Math.round(rate * 0.02);
+  const d = new Float64Array(B + 2), notes = []; let top = 0; const loud = [];
+  for (let s = 0; s + W + B + 2 < n; s += hop) { let e = 0; for (let i = 0; i < W; i++) e += x[s + i] ** 2; loud.push(e); top = Math.max(top, e); }
+  let prev = null;
+  loud.forEach((e, f) => {
+    if (e < top * 0.003 || e < 1e-7 * W) { prev = null; return; }
+    const s = f * hop; let run = 0, t = 0;
+    for (let l = 1; l <= B + 1; l++) { let v = 0; for (let i = 0; i < W; i++) { const y = x[s + i] - x[s + i + l]; v += y * y; } run += v; d[l] = run ? v * l / run : 1; }
+    for (let l = A; l <= B; l++) if (d[l] < 0.15) { while (l < B && d[l + 1] < d[l]) l++; t = l; break; }
+    if (!t) { prev = null; return; }
+    const a = d[t - 1], b = d[t], c = d[t + 1], m = 12 * Math.log2(rate / (t + 0.5 * (a - c) / (a - 2 * b + c || 1)) / 440) + 69;
+    if (prev !== null && Math.abs(m - prev) < 1.5) notes.push(m); // dos seguidas parecidas: una nota, no un ruido
+    prev = m;
+  });
+  if (notes.length < 25) return null;
+  notes.sort((a, b) => a - b); const at = p => Math.round(notes[Math.floor(p * (notes.length - 1))]);
+  return { low: at(0.05), mid: at(0.5), high: at(0.95), sec: notes.length * 0.02, lufs };
+}
+
+const api = { cleanTrack, listen, estimateKey, voiceRange, analyze, profile, toneDistance, estimateTempo, master, encodeMp3, octaveSpectrum, BANDS, GENRES: Object.keys(GENRE_TILT) };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.PipoMaster = api;
 
@@ -634,6 +708,8 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
       let result, transfer = [];
       if (op === 'analyze') result = { ...analyze(channels, sr), bpm: estimateTempo(channels, sr) };
       else if (op === 'profile') result = profile(channels, sr);
+      else if (op === 'listen') result = listen(channels, sr);
+      else if (op === 'voice') result = voiceRange(channels, sr);
       else if (op === 'master') { result = master(channels, sr, options, progress); transfer = result.channels.map(c => c.buffer); }
       else if (op === 'clean') { result = cleanTrack(channels, sr, options.voice, options.force, progress); transfer = result.channels.map(c => c.buffer); }
       else if (op === 'mp3') {

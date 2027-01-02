@@ -249,7 +249,7 @@ const mezcla = {
   },
   async master() {
     let file; await this.work('Mezclando', async say => { file = new File([await bufferToWAV(await this.render(false, say))], this.file('wav'), { type: 'audio/wav' }); });
-    if (file) { nav('master'); masterLoadFile(file); }
+    if (file) { nav('master'); masterLoadFile(file, isKept(this.song) ? this.song : null); }
   },
   auto() {
     return this.work('Midiendo cada pista', async say => {
@@ -265,7 +265,7 @@ const mezcla = {
     if (!await ask('¿Volver a como venía?', { text: 'Se quitan todos los cambios de esta mezcla.', ok: 'Volver' })) return;
     this.again(() => { for (const t of this.tracks) { t.set = { ...MEZ.FLAT }; t.solo = false; } this.said = ''; this.trim = 1; this.draw(); });
   },
-  async rec() { const b = S.recBuffer || vsRecBuffer; if (b) this.upload([new File([await bufferToWAV(b)], 'Mi voz grabada.wav', { type: 'audio/wav' })]); },
+  async rec() { const b = S.recBuffer; if (b) this.upload([new File([await bufferToWAV(b)], 'Mi voz grabada.wav', { type: 'audio/wav' })]); },
   store() {
     const song = this.song; if (!song) return;
     const own = Object.fromEntries(this.tracks.filter(t => !MEZ.isFlat(t.set)).map(t => [t.name, t.set]));
@@ -332,7 +332,7 @@ const mezcla = {
     $('mezPick').hidden = !!this.song || !S.songs.length;
     $('mezSong').innerHTML = '<option value="">Elegir…</option>' + S.songs.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
     if (!has) return;
-    $('mezRec').hidden = !(S.recBuffer || vsRecBuffer);
+    $('mezRec').hidden = !S.recBuffer;
     $('mezName').textContent = this.song?.name || ''; $('mezPlay').innerHTML = '<i class="fas fa-' + (this.run ? 'pause' : 'play') + '"></i> ' + (this.run ? 'Pausa' : 'Escuchar');
     markSeg('mezRaw', this.raw ? '1' : '0'); $('mezReset').disabled = busy || this.tracks.every(t => MEZ.isFlat(t.set) && !t.solo);
     const all = this.tracks.filter(t => !/^(Voz|Coros)/.test(t.label)), clean = all.length > 0 && all.every(t => t.set.clean);

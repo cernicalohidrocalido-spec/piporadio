@@ -58,7 +58,6 @@ button,input,select,textarea{font-family:inherit}
 .logo{padding:18px 16px 14px;display:flex;align-items:center;gap:10px}
 .logo-mark{width:34px;height:34px;background:var(--grad);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:var(--glow);flex-shrink:0}
 .logo-name{font-family:var(--fd);font-size:19px;font-weight:700;color:var(--txt);letter-spacing:-0.5px}
-.logo-sub{font-family:var(--fm);font-size:11px;color:var(--na);border:1px solid rgba(232,150,0,.35);background:rgba(232,150,0,.1);padding:2px 5px;border-radius:4px;margin-left:4px}
 
 .nav-sec{padding:6px 12px;font-size:11px;font-weight:700;color:var(--txt3);margin-top:6px}
 .nav-item{display:flex;align-items:center;gap:9px;padding:9px 14px;margin:1px 7px;border-radius:var(--rs);cursor:pointer;transition:all .15s;color:var(--txt2);font-weight:500;font-size:14.5px;position:relative}
@@ -110,8 +109,6 @@ button,input,select,textarea{font-family:inherit}
 .btn-pri:active{transform:scale(.98)}
 .btn-pri:disabled{opacity:.55;cursor:not-allowed;transform:none}
 .btn-full{width:100%;justify-content:center}
-.btn-pink{background:rgba(236,72,153,.2);border:1px solid rgba(236,72,153,.3);color:var(--nf)}
-.btn-pink:hover{background:rgba(236,72,153,.3);box-shadow:0 0 16px rgba(236,72,153,.2)}
 .btn-green{background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);color:var(--nd)}
 .btn-green:hover{background:rgba(16,185,129,.22)}
 .btn-danger{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:var(--red)}
@@ -128,14 +125,8 @@ button,input,select,textarea{font-family:inherit}
 .sw.on::after{transform:translateX(16px)}
 
 /* Slider */
-.sl-wrap{position:relative;height:4px;background:var(--border);border-radius:99px;margin:6px 0}
-.sl-fill{position:absolute;height:100%;background:var(--grad);border-radius:99px;pointer-events:none}
-.sl{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;background:transparent;outline:none;cursor:pointer;z-index:1}
-.sl::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--txt);border:2px solid var(--na);box-shadow:0 0 7px rgba(232,150,0,.5);cursor:grab}
-.sl::-webkit-slider-thumb:active{transform:scale(1.3);cursor:grabbing}
 
 /* Grid */
-.gen-grid{display:grid;grid-template-columns:1fr 330px;gap:18px;align-items:start}
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:820px){.gen-grid,.two-col{grid-template-columns:1fr}}
@@ -158,11 +149,6 @@ button,input,select,textarea{font-family:inherit}
 .sinfo{padding:9px 11px 11px}
 .stitle{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
 .smeta{font-size:12px;color:var(--txt2);display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-.sgenre{padding:2px 6px;border-radius:99px;background:rgba(232,150,0,.14);color:var(--na);font-size:11px;font-weight:700}
-.slyr{color:var(--nf);font-size:11px}
-.snoaudio{color:var(--gold2);font-size:11px;white-space:nowrap}
-.sact{display:flex;gap:5px;margin-top:7px}
-.sact .btn{padding:4px 8px;font-size:12px;flex:1;justify-content:center}
 
 .empty{text-align:center;padding:50px 20px;color:var(--txt3)}
 .empty i{font-size:44px;margin-bottom:14px;display:block;opacity:.35}
@@ -184,18 +170,10 @@ button,input,select,textarea{font-family:inherit}
 .drop{border:2px dashed var(--border2);border-radius:var(--r);padding:22px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg3);position:relative}
 .drop:hover,.drop.over{border-color:var(--nc);background:rgba(6,182,212,.04)}
 .drop input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
-.drop-ico{font-size:26px;margin-bottom:8px;color:var(--gold)}
 .drop-t{font-weight:600;margin-bottom:3px;font-size:14.5px}
 .drop-s{font-size:12.5px;color:var(--txt3)}
 
 /* Style analysis */
-.analysis{display:none;margin-top:12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:10px;font-size:13px;animation:fadeUp .3s ease}
-.analysis.on{display:block}
-.arow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)}
-.arow:last-child{border:none}
-.akey{color:var(--txt3)}
-.aval{font-weight:600;font-family:var(--fm);font-size:12px}
-.aval.c{color:var(--nc)}
 
 /* Recorder */
 .recbox{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:14px}
@@ -228,8 +206,6 @@ button,input,select,textarea{font-family:inherit}
 .ep-fill{height:100%;background:var(--grad);border-radius:99px;width:0%;transition:width .3s}
 
 /* Save button in card */
-.save-ind{position:absolute;top:6px;right:6px;width:22px;height:22px;background:rgba(16,185,129,.85);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;opacity:0;transition:opacity .2s}
-.scard:hover .save-ind{opacity:1}
 
 /* Lyrics section */
 .lyrics-bar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
@@ -278,49 +254,12 @@ button,input,select,textarea{font-family:inherit}
 .card-gold{background:var(--bg2);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:14px;padding:18px;position:relative;overflow:hidden}
 .card-gold::before{display:none;content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.6}
 
-/* ── Instrumental DNA Panel ── */
-.dna-panel{margin-top:14px;display:none;animation:fadeUp .3s ease}
-.dna-panel.on{display:block}
-.dna-title{font-size:12px;font-weight:700;color:var(--gold);margin-bottom:10px;display:flex;align-items:center;gap:7px}
-.dna-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:10px}
-.dna-block{background:var(--bg3);border:1px solid rgba(232,150,0,.15);border-radius:var(--rs);padding:10px}
-.dna-block-title{font-size:11px;font-weight:700;color:var(--gold3);margin-bottom:8px}
-.dna-instrument-list{display:flex;flex-wrap:wrap;gap:4px}
-.dna-instr{padding:2px 8px;border-radius:99px;background:rgba(232,150,0,.12);border:1px solid rgba(232,150,0,.25);color:var(--gold2);font-size:11px;font-family:var(--fm)}
-.dna-row{display:flex;justify-content:space-between;padding:2.5px 0;font-size:12px}
-.dna-key{color:var(--txt3)}
-.dna-val{font-family:var(--fm);font-size:12px;color:var(--gold2);font-weight:600}
-.dna-bar-wrap{margin-top:5px}
-.dna-bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--txt3);margin-bottom:2px}
-.dna-bar-track{height:4px;background:var(--tint);border-radius:99px;overflow:hidden}
-.dna-bar-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .6s ease}
-.dna-rhythm{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}
-.dna-beat{width:12px;height:12px;border-radius:3px;border:1px solid rgba(232,150,0,.2);transition:background .1s}
-.dna-beat.on{background:var(--gold);box-shadow:0 0 6px rgba(232,150,0,.5)}
-.dna-apply-btn{width:100%;padding:9px;border-radius:var(--rs);border:1px solid var(--accent);background:var(--accent-soft);color:var(--gold2);font-family:var(--fb);font-size:13.5px;font-weight:600;cursor:pointer;transition:all .2s;margin-top:8px}
-.dna-apply-btn:hover{background:var(--hover-soft);box-shadow:var(--glow-gold)}
 
 /* ── Voice Seed / Vocal Mapping ── */
-.vseed-panel{background:var(--bg2);border:1px solid rgba(232,150,0,.18);border-radius:14px;padding:16px;margin-top:14px}
-.vseed-title{font-size:12.5px;font-weight:700;color:var(--gold);margin-bottom:12px;display:flex;align-items:center;gap:7px}
-.vseed-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
 @media(max-width:700px){.vseed-grid{grid-template-columns:1fr 1fr}}
-.vseed-card{background:var(--bg3);border:1px solid rgba(232,150,0,.12);border-radius:var(--rs);padding:10px 12px;text-align:center}
-.vseed-val{font-family:var(--fm);font-size:18px;font-weight:700;color:var(--txt);line-height:1}
-.vseed-lbl{font-size:11px;color:var(--txt3);margin-top:3px}
-.vseed-bar{height:3px;background:var(--tint);border-radius:99px;overflow:hidden;margin-top:6px}
-.vseed-bar-fill{height:100%;border-radius:99px}
 
 /* Pitch Shifter dynamic */
-.pitch-shifter{background:var(--bg3);border:1px solid rgba(232,150,0,.15);border-radius:var(--rs);padding:12px;margin-top:10px}
-.ps-title{font-size:11px;font-weight:700;color:var(--gold);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
-.ps-value{font-family:var(--fm);font-size:22px;font-weight:700;color:var(--gold2);text-align:center;margin-bottom:6px}
-.ps-slider{width:100%;height:5px;border-radius:99px;outline:none;cursor:pointer;accent-color:var(--gold);background:linear-gradient(90deg,rgba(232,150,0,.15) 0%,rgba(232,150,0,.3) 50%,rgba(232,150,0,.15) 100%)}
-.ps-marks{display:flex;justify-content:space-between;font-family:var(--fm);font-size:11px;color:var(--txt3);margin-top:3px;padding:0 2px}
-.ps-formant-tog{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:12.5px;color:var(--txt2)}
-.ps-formant-tog input{accent-color:var(--gold)}
 
-/* ── Master Bus Visualizers ── */
 
 /* ── Sidebar library enhancements ── */
 .lib-mini{padding:6px 8px;margin:2px 7px;border-radius:var(--rs);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:8px;border:1px solid transparent}
@@ -334,19 +273,7 @@ button,input,select,textarea{font-family:inherit}
 .lib-mini-play{color:var(--gold);font-size:12px;flex-shrink:0;opacity:0;transition:opacity .15s}
 .lib-mini:hover .lib-mini-play{opacity:1}
 
-/* ── Style ref molde badge ── */
-.molde-badge{display:none;margin-top:8px;padding:7px 10px;background:rgba(232,150,0,.1);border:1px solid rgba(232,150,0,.3);border-radius:var(--rs);font-size:12.5px;color:var(--gold2);display:none;align-items:center;gap:7px}
-.molde-badge.on{display:flex}
-.molde-badge .btn{white-space:nowrap;flex-shrink:0}
-.molde-badge i{color:var(--gold)}
 
-/* ── Prompt fusion indicator ── */
-.fusion-bar{background:var(--bg3);border:1px solid rgba(232,150,0,.15);border-radius:var(--rs);padding:9px 12px;margin-bottom:10px;font-size:13px;color:var(--txt2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.fusion-chip{padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
-.fusion-chip.voice{background:rgba(236,72,153,.15);border:1px solid rgba(236,72,153,.3);color:var(--nf)}
-.fusion-chip.style{background:rgba(232,150,0,.15);border:1px solid rgba(232,150,0,.3);color:var(--gold2)}
-.fusion-chip.off{background:var(--tint);border:1px solid var(--border);color:var(--txt3)}
-.fusion-plus{color:var(--txt3);font-size:13.5px}
 
 /* Lyrics mode */
 .lmode{display:flex;gap:4px;margin-bottom:9px}
@@ -362,33 +289,17 @@ button,input,select,textarea{font-family:inherit}
 .lypreview-actions.on{display:flex}
 
 /* API config */
-.api-banner{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.2);border-radius:var(--r);padding:13px 15px;margin-bottom:12px;font-size:13.5px;line-height:1.6;color:var(--txt2)}
-.api-banner strong{color:var(--nd);display:block;margin-bottom:4px;font-size:14.5px}
-.api-banner a{color:var(--nc);text-decoration:none}
-.api-banner a:hover{text-decoration:underline}
 
 /* ── API Status Dashboard ── */
-.api-status-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;cursor:pointer;transition:all .2s}
-.api-status-card:hover{border-color:var(--border2);transform:translateY(-2px)}
-.api-status-icon{font-size:22px;margin-bottom:5px}
-.api-status-name{font-size:12.5px;font-weight:700;color:var(--txt2);margin-bottom:5px}
 .api-status-badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;display:inline-block}
 .api-status-badge.off{background:var(--tint);color:var(--txt3)}
 .api-status-badge.on{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);color:var(--nd)}
 .api-status-badge.error{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:var(--red)}
-.api-tier-badge{margin-left:auto;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(232,150,0,.15);color:var(--gold);border:1px solid rgba(232,150,0,.25);}
 
-/* ── Suno generation mode indicator ── */
-.suno-active-badge{display:none;padding:5px 12px;background:rgba(232,150,0,.12);border:1px solid rgba(232,150,0,.25);border-radius:99px;font-size:12.5px;color:var(--gold2);font-weight:600;align-items:center;gap:6px}
-.suno-active-badge.on{display:inline-flex}
 
-/* ── Share/install ── */
-.install-btn{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.25);border-radius:var(--rs);padding:9px 14px;color:var(--nd);font-family:var(--fb);font-size:13.5px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:7px;width:100%;justify-content:center;margin-top:8px}
-.install-btn:hover{background:rgba(16,185,129,.25)}
 
 /* ── Auto-Prompt Builder ── */
 .apb-panel{background:var(--bg2);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:14px;padding:16px;margin-bottom:14px}
-.apb-title{font-size:12px;font-weight:700;color:var(--gold);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .apb-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 @media(max-width:640px){.apb-grid{grid-template-columns:1fr}}
 .apb-sel{background:var(--bg1);border:1px solid var(--border2);border-radius:var(--rs);padding:8px 11px;color:var(--txt);font-family:var(--fb);font-size:13.5px;outline:none;width:100%;cursor:pointer;transition:border-color .2s}
@@ -400,42 +311,14 @@ button,input,select,textarea{font-family:inherit}
 .apb-actions{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
 
 /* ── Artist Templates ── */
-.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:12px}
-.tpl-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px;cursor:pointer;transition:all .2s;text-align:center;position:relative;overflow:hidden}
-.tpl-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:0;transition:opacity .2s}
-.tpl-card:hover{border-color:var(--border2);transform:translateY(-2px)}
-.tpl-card:hover::before{opacity:1}
-.tpl-card.sel{border-color:var(--gold);background:rgba(232,150,0,.08)}
-.tpl-card.sel::before{opacity:1}
-.tpl-emoji{font-size:24px;margin-bottom:6px;display:block}
-.tpl-name{font-weight:700;font-size:13.5px;margin-bottom:2px}
-.tpl-sub{font-size:11px;color:var(--txt3)}
-.tpl-badge{position:absolute;top:5px;right:5px;font-size:11px;padding:2px 5px;border-radius:99px;font-weight:700}
 
-/* ── Voice Matching Panel ── */
-.vmatch-panel{background:rgba(236,72,153,.04);border:1px solid rgba(236,72,153,.15);border-radius:14px;padding:16px;margin-bottom:14px;display:none}
-.vmatch-panel.on{display:block}
-.vmatch-title{font-size:12px;font-weight:700;color:var(--nf);margin-bottom:12px;display:flex;align-items:center;gap:7px}
-.vmatch-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
-.vmatch-stat{background:var(--bg3);border:1px solid rgba(236,72,153,.1);border-radius:var(--rs);padding:10px;text-align:center}
-.vmatch-val{font-family:var(--fm);font-size:16px;font-weight:700;color:var(--nf)}
-.vmatch-lbl{font-size:11px;color:var(--txt3);margin-top:3px}
-.vmatch-prompt{background:var(--bg3);border:1px solid rgba(236,72,153,.15);border-radius:var(--rs);padding:10px;font-size:13px;line-height:1.7;color:var(--txt2);font-style:italic;margin-top:8px}
 
 /* ── Auto-Mix Engine ── */
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 
-/* ── Backend Architecture Panel ── */
 
-/* ── DNA Sliders (real controls) ── */
-.dna-sl-grid{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
-.dna-sl-row{display:flex;align-items:center;gap:8px}
-.dna-sl-name{font-size:12px;color:var(--txt3);width:80px;flex-shrink:0}
-.dna-sl-input{flex:1;height:3px;border-radius:99px;outline:none;cursor:pointer;accent-color:var(--gold)}
-.dna-sl-val{font-family:var(--fm);font-size:11px;color:var(--gold2);width:32px;text-align:right;flex-shrink:0}
 
 /* Tabs */
-.tabs{display:flex;gap:3px;background:var(--bg2);padding:3px;border-radius:9px;border:1px solid var(--border);width:fit-content;margin-bottom:20px}
 .tab{padding:6px 15px;border-radius:6px;border:none;background:transparent;color:var(--txt2);font-family:var(--fb);font-size:13.5px;font-weight:500;cursor:pointer;transition:all .15s}
 .tab.on{background:var(--accent-soft);font-weight:600;color:var(--txt);}
 .tabp{display:none}
@@ -473,7 +356,6 @@ button,input,select,textarea{font-family:inherit}
 /* ── Ajustes de la interfaz clara ── */
 .grid>.empty{grid-column:1/-1}
 .vs-layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
-.gen-grid{grid-template-columns:minmax(0,1fr) 360px}
 input[type=range]{accent-color:var(--txt)!important}
 a{color:var(--nc)}
 svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
@@ -488,7 +370,6 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   .nav-item{flex-shrink:0;margin:0;padding:10px 12px;white-space:nowrap}
   .page{padding:20px 16px 32px}
   .sec-hdr{flex-wrap:wrap;gap:12px}
-  .tabs{width:100%}
   .tab{flex:1;padding:8px 6px}
   .card-title{flex-wrap:wrap}
   #masterAnalysisGrid{grid-template-columns:1fr 1fr!important}
@@ -638,7 +519,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
     <div class="seg" id="stMode"><button data-v="simple" onclick="setCreateMode('simple')">Simple</button><button data-v="advanced" class="on" onclick="setCreateMode('advanced')">Avanzado</button></div>
     <button class="st-chip" id="stCredits" onclick="nav('settings')" title="Créditos de Suno"><i class="fas fa-music"></i> <span class="suno-credits">—</span></button>
     <select class="st-chip" id="stModel" onchange="pickModel(this.value)" aria-label="Motor de generación">
-      <option value="local">Síntesis local</option>
+      <option value="local">Boceto gratis</option>
       <option value="chirp-v6-1">Suno V6.1</option>
       <option value="chirp-v6-1-wild">Suno V6.1 Wild</option>
       <option value="chirp-v6">Suno V6</option>
@@ -714,301 +595,40 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
         <div class="card-title"><i class="fas fa-pen-nib"></i> Descripción de la canción
           <button class="st-ic" id="stImprove" style="margin-left:auto" onclick="improvePrompt()" title="Mejorar con IA" aria-label="Mejorar la descripción con IA"><i class="fas fa-wand-magic-sparkles"></i></button>
         </div>
-        <textarea class="inp textarea" id="songPrompt" placeholder="Describe tu canción con el mayor detalle posible: género, instrumentos, ambiente, tempo, historia...
+        <textarea class="inp textarea" id="songPrompt" placeholder="Género, instrumentos, ambiente y de qué trata.
 
-Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groovy y batería dinámica. Voz masculina emotiva. Letra sobre el reencuentro después de años de distancia. Tempo moderado, 95 BPM, en Do menor.'"></textarea>
+Ejemplo: balada norteña con acordeón y bajo sexto, a 90 BPM, sobre un reencuentro después de años."></textarea>
         <div class="tags" id="promptTags">
-          <span class="tag" onclick="addTag(this,'pop melódico')">pop melódico</span>
-          <span class="tag" onclick="addTag(this,'rock alternativo')">rock alternativo</span>
-          <span class="tag" onclick="addTag(this,'electrónica')">electrónica</span>
-          <span class="tag" onclick="addTag(this,'lo-fi hip hop')">lo-fi hip hop</span>
-          <span class="tag" onclick="addTag(this,'jazz suave')">jazz suave</span>
-          <span class="tag" onclick="addTag(this,'synthwave')">synthwave</span>
-          <span class="tag" onclick="addTag(this,'trap latino')">trap latino</span>
-          <span class="tag" onclick="addTag(this,'balada')">balada</span>
-          <span class="tag" onclick="addTag(this,'indie folk')">indie folk</span>
+          <button class="tag" aria-pressed="false">balada romántica</button>
+          <button class="tag" aria-pressed="false">norteño</button>
+          <button class="tag" aria-pressed="false">banda</button>
+          <button class="tag" aria-pressed="false">cumbia</button>
+          <button class="tag" aria-pressed="false">corrido</button>
+          <button class="tag" aria-pressed="false">bachata</button>
+          <button class="tag" aria-pressed="false">pop melódico</button>
+          <button class="tag" aria-pressed="false">rock alternativo</button>
+          <button class="tag" aria-pressed="false">electrónica</button>
+          <button class="tag" aria-pressed="false">lo-fi hip hop</button>
+          <button class="tag" aria-pressed="false">trap latino</button>
+          <button class="tag" aria-pressed="false">con mariachi</button>
         </div>
       </div>
 
 
   <div class="opt simple-only"><div class="opt-l"><i class="fas fa-guitar"></i> Instrumental, sin voz</div>
     <div class="seg" id="stInstr"><button data-v="" class="on" onclick="setLM('manual')">No</button><button data-v="1" onclick="setLM('none')">Sí</button></div></div>
-  <details class="st-det " open>
-    <summary><i class="fas fa-star"></i> <span>Plantillas de artista</span><small>14 estilos</small></summary>
-  <!-- ══ ARTIST TEMPLATES ══ -->
-  <div class="card" style="margin-bottom:14px;border-color:rgba(232,150,0,.2)">
-    <div class="tpl-grid" id="tplGrid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">
-      <div class="tpl-card" data-tpl="alejandro" onclick="applyTemplate('alejandro',this)">
-        <span class="tpl-emoji">🎩</span><div class="tpl-name">Alejandro F.</div><div class="tpl-sub">Ranchera · Mariachi</div>
-        <span class="tpl-badge" style="background:rgba(232,150,0,.2);color:var(--gold)">MX</span>
-      </div>
-      <div class="tpl-card" data-tpl="luismiguel" onclick="applyTemplate('luismiguel',this)">
-        <span class="tpl-emoji">🌙</span><div class="tpl-name">Luis Miguel</div><div class="tpl-sub">Bolero · Orquestal</div>
-        <span class="tpl-badge" style="background:rgba(236,72,153,.15);color:var(--nf)">ROM</span>
-      </div>
-      <div class="tpl-card" data-tpl="acosta" onclick="applyTemplate('acosta',this)">
-        <span class="tpl-emoji">🪗</span><div class="tpl-name">Los Acosta</div><div class="tpl-sub">Grupero Norteño</div>
-        <span class="tpl-badge" style="background:rgba(232,150,0,.2);color:var(--gold)">GRP</span>
-      </div>
-      <div class="tpl-card" data-tpl="liberacion" onclick="applyTemplate('liberacion',this)">
-        <span class="tpl-emoji">🌵</span><div class="tpl-name">Liberación</div><div class="tpl-sub">Grupero 90s</div>
-        <span class="tpl-badge" style="background:rgba(245,158,11,.15);color:var(--ne)">GRP</span>
-      </div>
-      <div class="tpl-card" data-tpl="temerarios" onclick="applyTemplate('temerarios',this)">
-        <span class="tpl-emoji">💕</span><div class="tpl-name">Temerarios</div><div class="tpl-sub">Balada Grupera</div>
-        <span class="tpl-badge" style="background:rgba(236,72,153,.15);color:var(--nf)">BAL</span>
-      </div>
-      <div class="tpl-card" data-tpl="tropicalisimo" onclick="applyTemplate('tropicalisimo',this)">
-        <span class="tpl-emoji">🌴</span><div class="tpl-name">Tropicalisimo</div><div class="tpl-sub">Apache · Tropical</div>
-        <span class="tpl-badge" style="background:rgba(6,182,212,.12);color:var(--nc)">TRO</span>
-      </div>
-      <div class="tpl-card" data-tpl="chucos" onclick="applyTemplate('chucos',this)">
-        <span class="tpl-emoji">🎷</span><div class="tpl-name">Los Chucos</div><div class="tpl-sub">Aguascalientes</div>
-        <span class="tpl-badge" style="background:rgba(16,185,129,.15);color:var(--nd)">AGS</span>
-      </div>
-      <div class="tpl-card" data-tpl="samuray" onclick="applyTemplate('samuray',this)">
-        <span class="tpl-emoji">⚡</span><div class="tpl-name">Samuray</div><div class="tpl-sub">Quebradita · Norteño</div>
-        <span class="tpl-badge" style="background:rgba(239,68,68,.12);color:var(--red)">QBR</span>
-      </div>
-      <div class="tpl-card" data-tpl="banda" onclick="applyTemplate('banda',this)">
-        <span class="tpl-emoji">🎺</span><div class="tpl-name">Banda Sinaloense</div><div class="tpl-sub">Vientos · Regional</div>
-        <span class="tpl-badge" style="background:rgba(232,150,0,.15);color:var(--na)">BND</span>
-      </div>
-      <div class="tpl-card" data-tpl="cumbia" onclick="applyTemplate('cumbia',this)">
-        <span class="tpl-emoji">🥁</span><div class="tpl-name">Cumbia DNA</div><div class="tpl-sub">Acordeón · Vallenato</div>
-        <span class="tpl-badge" style="background:rgba(6,182,212,.12);color:var(--nc)">CUM</span>
-      </div>
-      <div class="tpl-card" data-tpl="bachata" onclick="applyTemplate('bachata',this)">
-        <span class="tpl-emoji">💃</span><div class="tpl-name">Bachata</div><div class="tpl-sub">Sensual · Tropical</div>
-        <span class="tpl-badge" style="background:rgba(16,185,129,.12);color:var(--nd)">BCH</span>
-      </div>
-      <div class="tpl-card" data-tpl="ranchera" onclick="applyTemplate('ranchera',this)">
-        <span class="tpl-emoji">🐴</span><div class="tpl-name">Ranchera</div><div class="tpl-sub">Clásica · Bravía</div>
-        <span class="tpl-badge" style="background:rgba(239,68,68,.12);color:var(--red)">RAN</span>
-      </div>
-      <div class="tpl-card" data-tpl="pop" onclick="applyTemplate('pop',this)">
-        <span class="tpl-emoji">⭐</span><div class="tpl-name">Pop Internacional</div><div class="tpl-sub">Mainstream · Hits</div>
-        <span class="tpl-badge" style="background:rgba(232,150,0,.15);color:var(--na)">POP</span>
-      </div>
-      <div class="tpl-card" data-tpl="lofi" onclick="applyTemplate('lofi',this)">
-        <span class="tpl-emoji">☕</span><div class="tpl-name">Lo-Fi Beats</div><div class="tpl-sub">Chill · Vinyl · Jazz</div>
-        <span class="tpl-badge" style="background:rgba(37,99,235,.12);color:var(--blue)">LFI</span>
-      </div>
-    </div>
-    <div id="tplActiveInfo" style="display:none;background:var(--bg3);border:1px solid rgba(232,150,0,.2);border-radius:var(--rs);padding:10px;font-size:13px;color:var(--txt2);line-height:1.7"></div>
-  </div>
-
-  </details>
-  <!-- ══ VOICE MATCHING PANEL ══ -->
-  <div class="vmatch-panel" id="voiceMatchPanel">
-    <div class="vmatch-title"><i class="fas fa-dna"></i> Voice Match — Tu voz detectada</div>
-    <div class="vmatch-grid">
-      <div class="vmatch-stat"><div class="vmatch-val" id="vmType">—</div><div class="vmatch-lbl">Tipo de Voz</div></div>
-      <div class="vmatch-stat"><div class="vmatch-val" id="vmPitch">—</div><div class="vmatch-lbl">Tono Base</div></div>
-      <div class="vmatch-stat"><div class="vmatch-val" id="vmRange">—</div><div class="vmatch-lbl">Rango</div></div>
-    </div>
-    <div class="vmatch-prompt" id="vmMatchPrompt">Analizando tu voz para optimizar la generación...</div>
-    <button class="btn btn-pink" style="width:100%;margin-top:8px;justify-content:center;font-size:13.5px" onclick="injectVoiceToPrompt()"><i class="fas fa-microphone"></i> Incorporar mi voz al prompt</button>
-  </div>
-
-  <details class="st-det adv">
-    <summary><i class="fas fa-microphone"></i> <span>Grabar una pista de voz</span><small>Para mezclar</small></summary>
-      <!-- Voice recorder -->
-      <div class="card" style="margin-bottom:14px">
-        <div class="recbox">
-          <div class="recctrl">
-            <button class="recbtn" id="recBtn" onclick="toggleRec()"><i class="fas fa-microphone" id="recIcon"></i></button>
-            <div style="flex:1">
-              <div class="reclbl" id="recLbl">Listo para grabar</div>
-              <div class="rectime" id="recTimer">0:00</div>
-            </div>
-            <button class="btn" id="recStopBtn" style="display:none" onclick="stopRec()"><i class="fas fa-stop"></i> Detener</button>
-          </div>
-          <canvas id="waveCanvas" style="width:100%;height:55px;border-radius:var(--rs);background:var(--bg3)"></canvas>
-          <div class="recplay" id="recPlay">
-            <button class="btn btn-green" id="recPlayBtn" onclick="playRec()"><i class="fas fa-play"></i> Reproducir</button>
-            <span style="font-size:12.5px;color:var(--txt3)" id="recDur"></span>
-            <button class="btn btn-danger" onclick="discardRec()"><i class="fas fa-trash"></i></button>
-            <button class="btn btn-pink" style="margin-left:auto" onclick="applyVocalChain()"><i class="fas fa-magic"></i> Vocal Chain</button>
-          </div>
-          <audio class="take-play" id="recAudio" controls hidden></audio>
-        </div>
-
-        <!-- Vocal Mapping (appears after recording) -->
-        <div class="vseed-panel" id="vocalMapping" style="display:none;margin-top:12px">
-          <div class="vseed-title"><i class="fas fa-chart-simple"></i> Vocal Mapping — Tu Timbre</div>
-          <div class="vseed-grid">
-            <div class="vseed-card">
-              <div class="vseed-val" id="vmRange">—</div>
-              <div class="vseed-lbl">Rango tonal</div>
-            </div>
-            <div class="vseed-card">
-              <div class="vseed-val" id="vmVibrato">—</div>
-              <div class="vseed-lbl">Vibrato</div>
-            </div>
-            <div class="vseed-card">
-              <div class="vseed-val" id="vmTimbre">—</div>
-              <div class="vseed-lbl">Timbre</div>
-            </div>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
-            <div>
-              <div class="dna-bar-label" style="font-size:11px;color:var(--txt3);display:flex;justify-content:space-between;margin-bottom:3px"><span>Graves</span><span id="vmLow" style="font-family:var(--fm);font-size:11px;color:var(--gold2)">—</span></div>
-              <div class="dna-bar-track"><div class="dna-bar-fill" id="vmLowBar" style="width:0%"></div></div>
-            </div>
-            <div>
-              <div class="dna-bar-label" style="font-size:11px;color:var(--txt3);display:flex;justify-content:space-between;margin-bottom:3px"><span>Agudos</span><span id="vmHigh" style="font-family:var(--fm);font-size:11px;color:var(--gold2)">—</span></div>
-              <div class="dna-bar-track"><div class="dna-bar-fill" id="vmHighBar" style="width:0%"></div></div>
-            </div>
-          </div>
-          <!-- Wavesurfer for recorded voice -->
-          <div class="dna-block-title" style="font-size:11px;color:var(--gold3);margin-bottom:5px">Forma de Onda — Mi Voz</div>
-          <div id="voiceWaveform" style="height:44px;border-radius:4px;overflow:hidden;background:var(--bg0)"></div>
-        </div>
-
-        <!-- Pitch Shifter Dynamic -->
-        <div class="pitch-shifter" id="pitchShifterPanel" style="display:none;margin-top:10px">
-          <div class="ps-title">
-            Cambiar el tono
-            <span style="font-size:11px;color:var(--txt3)">Sonido natural</span>
-          </div>
-          <div class="ps-value" id="psValue">0 st</div>
-          <input type="range" class="ps-slider" id="pitchSlider" min="-12" max="12" value="0" step="0.5" oninput="updatePitchShifter(this.value)">
-          <div class="ps-marks">
-            <span>-12</span><span>-8</span><span>-4</span><span>0</span><span>+4</span><span>+8</span><span>+12</span>
-          </div>
-          <label class="ps-formant-tog">
-            <input type="checkbox" id="formantPreserve" checked onchange="updateFormantPreserve(this.checked)">
-            Mantener el sonido natural
-          </label>
-          <div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap">
-            <button class="btn" style="font-size:12.5px" onclick="setPitch(-5)">-5st Alto→Tenor</button>
-            <button class="btn" style="font-size:12.5px" onclick="setPitch(0)">Original</button>
-            <button class="btn" style="font-size:12.5px" onclick="setPitch(5)">+5st Grave→Alto</button>
-            <button class="btn btn-pink" style="font-size:12.5px;margin-left:auto" onclick="applyPitchShift()">
-              <i class="fas fa-check"></i> Aplicar
-            </button>
-          </div>
-        </div>
-      </div>
-
+  <details class="st-det" open>
+    <summary><i class="fas fa-star"></i> <span>Estilos listos</span><small>Toca uno para empezar</small></summary>
+    <div class="tpl-grid" id="tplGrid"></div>
   </details>
   <details class="st-det adv">
-    <summary><i class="fas fa-fingerprint"></i> <span>Referencia de estilo</span><small>Molde sonoro</small></summary>
-      <!-- Style ref -->
-      <div class="card-gold" style="margin-bottom:14px">
-
-        <!-- Fusion bar showing active modules -->
-        <div class="fusion-bar" id="fusionBar">
-          <span style="font-size:12px;color:var(--txt3)">Fusionando:</span>
-          <span class="fusion-chip voice off" id="fcVoice"><i class="fas fa-microphone"></i> Mi Voz</span>
-          <span class="fusion-plus">+</span>
-          <span class="fusion-chip style off" id="fcStyle"><i class="fas fa-fingerprint"></i> Sin referencia</span>
-          <span class="fusion-plus">+</span>
-          <span class="fusion-chip off" id="fcPrompt"><i class="fas fa-pen-nib"></i> Prompt</span>
-        </div>
-
-        <div class="drop" id="dropZone" ondragover="dov(event)" ondragleave="dol(event)" ondrop="dod(event)">
-          <input type="file" accept=".mp3,.wav,.ogg,.m4a,.flac" onchange="analyzeRef(this.files[0])">
-          <div class="drop-ico"><i class="fas fa-cloud-arrow-up"></i></div>
-          <div class="drop-t">Arrastra tu referencia musical</div>
-          <div class="drop-s">MP3, WAV — Analiza BPM, Instrumental DNA, Texture & Mix</div>
-        </div>
-
-        <!-- Molde badge -->
-        <div class="molde-badge" id="moldeBadge">
-          <i class="fas fa-circle-check"></i>
-          <span id="moldeText">Referencia cargada como molde sonoro</span>
-          <button class="btn" style="margin-left:auto;padding:3px 8px;font-size:12px" onclick="clearRef()">Quitar</button>
-        </div>
-
-        <!-- Classic analysis -->
-        <div class="analysis" id="styleAnalysis">
-          <div class="arow"><span class="akey">BPM</span><span class="aval c" id="aBPM">—</span></div>
-          <div class="arow"><span class="akey">Género</span><span class="aval" id="aGenre">—</span></div>
-          <div class="arow"><span class="akey">Mood</span><span class="aval" id="aMood">—</span></div>
-          <div class="arow"><span class="akey">Tonalidad</span><span class="aval c" id="aKey">—</span></div>
-          <div class="arow"><span class="akey">⏱️ Duración</span><span class="aval" id="aDur">—</span></div>
-        </div>
-
-        <!-- Instrumental DNA panel (new) -->
-        <div class="dna-panel" id="dnaPanel">
-          <div class="dna-title"><i class="fas fa-dna"></i> Instrumental DNA</div>
-          <div class="dna-grid">
-            <!-- Detected instruments -->
-            <div class="dna-block">
-              <div class="dna-block-title">Instrumentos Detectados</div>
-              <div class="dna-instrument-list" id="dnaInstrList">
-                <!-- injected by JS -->
-              </div>
-            </div>
-            <!-- Rhythm mapping -->
-            <div class="dna-block">
-              <div class="dna-block-title">Rhythm Mapping</div>
-              <div class="dna-row"><span class="dna-key">Subdivisión</span><span class="dna-val" id="dnaSubdiv">—</span></div>
-              <div class="dna-row"><span class="dna-key">Feel</span><span class="dna-val" id="dnaFeel">—</span></div>
-              <div class="dna-row"><span class="dna-key">Swing</span><span class="dna-val" id="dnaSwing">—</span></div>
-              <div style="margin-top:8px">
-                <div class="dna-block-title">Patrón Rítmico</div>
-                <div class="dna-rhythm" id="dnaRhythm"></div>
-              </div>
-            </div>
-          </div>
-          <!-- Texture & Mix -->
-          <div class="dna-block" style="margin-bottom:8px">
-            <div class="dna-block-title">Texture & Mix Analysis</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-              <div>
-                <div class="dna-bar-label"><span>Brillo</span><span class="dna-val" id="dnaBright">—</span></div>
-                <div class="dna-bar-track"><div class="dna-bar-fill" id="dnaBrightBar" style="width:0%"></div></div>
-              </div>
-              <div>
-                <div class="dna-bar-label"><span>Compresión</span><span class="dna-val" id="dnaComp">—</span></div>
-                <div class="dna-bar-track"><div class="dna-bar-fill" id="dnaCompBar" style="width:0%"></div></div>
-              </div>
-              <div>
-                <div class="dna-bar-label"><span>Reverb</span><span class="dna-val" id="dnaRev">—</span></div>
-                <div class="dna-bar-track"><div class="dna-bar-fill" id="dnaRevBar" style="width:0%"></div></div>
-              </div>
-              <div>
-                <div class="dna-bar-label"><span>Graves</span><span class="dna-val" id="dnaBass">—</span></div>
-                <div class="dna-bar-track"><div class="dna-bar-fill" id="dnaBassBar" style="width:0%"></div></div>
-              </div>
-              <div>
-                <div class="dna-bar-label"><span>Densidad</span><span class="dna-val" id="dnaDens">—</span></div>
-                <div class="dna-bar-track"><div class="dna-bar-fill" id="dnaDensBar" style="width:0%"></div></div>
-              </div>
-              <div>
-                <div class="dna-bar-label"><span>Stereo W.</span><span class="dna-val" id="dnaStereo">—</span></div>
-                <div class="dna-bar-track"><div class="dna-bar-fill" id="dnaStereoBar" style="width:0%"></div></div>
-              </div>
-            </div>
-          </div>
-          <!-- Wavesurfer preview of reference -->
-          <div class="dna-block" id="dnaWaveBlock" style="margin-bottom:8px">
-            <div class="dna-block-title">Forma de Onda de Referencia</div>
-            <div id="dnaWaveform" style="height:50px;border-radius:4px;overflow:hidden;background:var(--bg0)"></div>
-          </div>
-          <button class="dna-apply-btn" onclick="applyDNAToGenerator()">
-            <i class="fas fa-arrow-right-to-bracket"></i> Usar este DNA como molde en el generador
-          </button>
-        </div>
-      </div>
-
-  </details>
-  <details class="st-det adv">
-    <summary><i class="fas fa-robot"></i> <span>Constructor de prompt</span><small>Paso a paso</small></summary>
-  <!-- ══ AUTO-PROMPT BUILDER ══ -->
+    <summary><i class="fas fa-list-check"></i> <span>Ayuda para describir</span><small>Elige y se escribe sola</small></summary>
   <div class="apb-panel">
-    <div class="apb-title">
-      <span><i class="fas fa-robot"></i> Constructor de Prompt Automático</span>
-      <button class="btn" style="padding:4px 9px;font-size:12px" onclick="clearAPB()"><i class="fas fa-rotate"></i> Limpiar</button>
-    </div>
     <div class="apb-grid">
       <div>
-        <div class="apb-lbl">Mood / Emoción</div>
+        <label class="apb-lbl" for="apbMood">Ambiente</label>
         <select class="apb-sel" id="apbMood" onchange="buildAutoPrompt()">
-          <option value="">Seleccionar...</option>
+          <option value="">Elegir</option>
           <option value="romántico y apasionado">Romántico / Apasionado</option>
           <option value="alegre y festivo">Alegre / Festivo</option>
           <option value="melancólico y nostálgico">Melancólico / Nostálgico</option>
@@ -1020,58 +640,90 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         </select>
       </div>
       <div>
-        <div class="apb-lbl">Tempo / Ritmo</div>
+        <label class="apb-lbl" for="apbTempo">Ritmo</label>
         <select class="apb-sel" id="apbTempo" onchange="buildAutoPrompt()">
-          <option value="">Seleccionar...</option>
+          <option value="">Elegir</option>
           <option value="lento a 70 BPM, balada íntima">Balada (70 BPM)</option>
           <option value="moderado a 90 BPM, fluido">Moderado (90 BPM)</option>
-          <option value="dinámico a 110 BPM, groove">Groove (110 BPM)</option>
+          <option value="dinámico a 110 BPM, con cadencia">Con cadencia (110 BPM)</option>
           <option value="rápido a 130 BPM, bailable">Bailable (130 BPM)</option>
           <option value="muy rápido a 150 BPM, intenso">Intenso (150 BPM)</option>
         </select>
       </div>
       <div>
-        <div class="apb-lbl">Instrumentación</div>
+        <label class="apb-lbl" for="apbInstr">Instrumentos</label>
         <select class="apb-sel" id="apbInstr" onchange="buildAutoPrompt()">
-          <option value="">Seleccionar...</option>
+          <option value="">Elegir</option>
           <option value="guitarras acústicas, bajo orgánico, batería suave">Acústico</option>
           <option value="piano eléctrico, Rhodes, bajo sintetizado, batería electrónica">Neo-Soul</option>
           <option value="acordeón, bajo sexto, tambora, güiro">Folklórico</option>
           <option value="cuerdas orquestales, piano de cola, oboe, flauta">Orquestal</option>
-          <option value="sintetizadores vintage, drum machine, bass synth, arpegios">Synthwave</option>
+          <option value="sintetizadores ochenteros, caja de ritmos y arpegios">Synthwave</option>
           <option value="guitarra eléctrica con overdrive, bajo distorsionado, batería potente">Rock</option>
           <option value="trompeta mariachi, violines, vihuela, guitarrón">Mariachi</option>
-          <option value="vinyl samples, lo-fi drums, jazz piano, bajo cálido">Lo-Fi</option>
+          <option value="batería suave, piano de jazz, bajo cálido y crujido de vinilo">Lo-Fi</option>
         </select>
       </div>
       <div>
-        <div class="apb-lbl">Estilo Vocal</div>
+        <label class="apb-lbl" for="apbVocal">Voz</label>
         <select class="apb-sel" id="apbVocal" onchange="buildAutoPrompt()">
-          <option value="">Seleccionar...</option>
-          <option value="voz masculina grave y cálida, emotiva">Tenor Masculino</option>
-          <option value="voz masculina barítono con vibrato profundo">Barítono</option>
-          <option value="voz femenina soprano cristalina y límpida">Soprano</option>
-          <option value="voz femenina mezzo-soprano sensual">Mezzo</option>
+          <option value="">Elegir</option>
+          <option value="voz masculina de tenor, cálida y emotiva">Hombre, aguda</option>
+          <option value="voz masculina barítono con vibrato profundo">Hombre, grave</option>
+          <option value="voz femenina soprano cristalina y límpida">Mujer, aguda</option>
+          <option value="voz femenina mezzo-soprano sensual">Mujer, media</option>
           <option value="armonías vocales a tres voces, coros ricos">Coros</option>
-          <option value="voz raspy y expresiva con grit soul">Soul</option>
+          <option value="voz rasposa y expresiva, estilo soul">Soul</option>
         </select>
       </div>
     </div>
     <div style="margin-top:8px">
-      <div class="apb-lbl">Tema de la Letra</div>
-      <input class="apb-sel" id="apbTheme" type="text" placeholder="Ej: el amor que se fue, la nostalgia del pueblo, una nueva oportunidad..." oninput="buildAutoPrompt()" style="padding:8px 11px">
+      <label class="apb-lbl" for="apbTheme">De qué trata</label>
+      <input class="apb-sel" id="apbTheme" type="text" placeholder="el amor que se fue, la nostalgia del pueblo..." oninput="buildAutoPrompt()" style="padding:8px 11px">
     </div>
-    <div class="apb-generated" id="apbGenerated"></div>
+    <div class="apb-generated" aria-live="polite" id="apbGenerated"></div>
     <div class="apb-actions" id="apbActions" style="display:none">
-      <button class="btn-pri" style="padding:7px 14px;font-size:13.5px" onclick="useAutoPrompt()"><i class="fas fa-arrow-down"></i> Usar este prompt</button>
-      <button class="btn" style="font-size:12.5px" onclick="buildAutoPromptAI()"><i class="fas fa-wand-magic-sparkles"></i> Mejorar con IA</button>
+      <button class="btn" onclick="useAutoPrompt()"><i class="fas fa-arrow-down"></i> Usar esta descripción</button>
+      <button class="btn" id="apbAI" onclick="buildAutoPromptAI()"><i class="fas fa-wand-magic-sparkles"></i> Mejorar con IA</button>
+      <button class="btn" onclick="clearAPB()">Limpiar</button>
     </div>
   </div>
 
   </details>
+  <details class="st-det adv">
+    <summary><i class="fas fa-headphones"></i> <span>Parecida a otra canción</span><small>Mide su ritmo y tono</small></summary>
+    <label class="drop" id="refDrop"><input type="file" id="refIn" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac">
+      <span class="drop-t" id="refDropT">Elige una canción de referencia</span><span class="drop-s">Se mide aquí, en tu navegador. No se sube ni se copia.</span></label>
+    <div id="refBox" hidden>
+      <div class="vc-row"><b id="refName"></b><button class="st-ic" id="refClear" title="Quitar referencia" aria-label="Quitar referencia"><i class="fas fa-trash"></i></button></div>
+      <audio id="refAudio" controls></audio>
+      <dl class="med"><div><dt>Velocidad</dt><dd><span id="refBpm"></span> <button class="st-link" id="refOther"></button></dd></div>
+        <div><dt>Tonalidad</dt><dd id="refKey"></dd></div><div><dt>Duración</dt><dd id="refDur"></dd></div><div><dt>Sonido</dt><dd id="refColor"></dd></div></dl>
+      <div class="opt-sel"><label for="refGenre">Su género</label><select class="inp" id="refGenre"></select></div>
+      <div class="opt-note">El género y los instrumentos no se pueden saber midiendo el audio: elígelos tú. Para que Suno parta de la canción misma, usa «Cover» en una canción tuya.</div>
+      <button class="btn" id="refUse"><i class="fas fa-check"></i> Usar en mi canción</button>
+    </div>
+  </details>
+  <details class="st-det adv">
+    <summary><i class="fas fa-microphone"></i> <span>Grabar una pista de voz</span><small>Para mezclar</small></summary>
+    <div class="recctrl">
+      <button class="recbtn" id="recBtn" onclick="toggleRec()" aria-label="Grabar"><i class="fas fa-microphone" id="recIcon"></i></button>
+      <div style="flex:1"><div class="reclbl" id="recLbl">Listo para grabar</div><div class="rectime" id="recTimer">0:00</div></div>
+      <button class="btn" id="recStopBtn" style="display:none" onclick="stopRec()"><i class="fas fa-stop"></i> Detener</button>
+    </div>
+    <canvas id="waveCanvas" style="width:100%;height:55px;border-radius:var(--rs);background:var(--bg3)"></canvas>
+    <div class="recplay" id="recPlay">
+      <div class="vc-row"><button class="btn" id="recPlayBtn" onclick="playRec()"><i class="fas fa-play"></i> Reproducir</button><span class="opt-note" id="recDur"></span><button class="st-ic" onclick="discardRec()" title="Borrar la grabación" aria-label="Borrar la grabación" style="margin-left:auto"><i class="fas fa-trash"></i></button></div>
+      <audio class="take-play" id="recAudio" controls hidden></audio>
+      <label class="vc-check"><input type="checkbox" id="takeFix"> <span>Mejorar la voz: más limpia, pareja y con un poco de eco</span></label>
+      <div class="opt"><div class="opt-l">Tono de la voz</div><div class="take-tone"><button class="st-chip" id="takeDown" aria-label="Bajar medio tono">−</button><b id="takeTone" aria-live="polite">Original</b><button class="st-chip" id="takeUp" aria-label="Subir medio tono">+</button></div></div>
+      <button class="btn" id="takeMix"><i class="fas fa-sliders"></i> Llevar a Mezclar</button>
+    </div>
+    <div class="opt-note">Se añade sola a los bocetos sin Suno. Para juntarla con una canción de Suno, llévala a Mezclar. Para que Suno cante con tu voz, usa «Mi voz», arriba.</div>
+  </details>
   <details class="st-det adv" open>
     <summary><i class="fas fa-sliders"></i> <span>Más opciones</span><small>Duración, voz, tempo</small></summary>
-    <div class="opt-note" id="optLocalNote">Con «Síntesis local» solo cuentan la duración, la orquestación, el BPM y la tonalidad. Elige un modelo de Suno arriba para usar el resto.</div>
+    <div class="opt-note" id="optLocalNote">El boceto es una maqueta hecha en tu navegador: solo cuentan la duración, el género, la velocidad y la tonalidad. Para una canción de verdad, elige un modelo de Suno arriba.</div>
     <div class="opt suno-only"><i class="fas fa-ban"></i><input class="opt-txt" id="optExclude" maxlength="200" placeholder="Excluir estilos, p. ej. rock, autotune" aria-label="Excluir estilos"></div>
     <div class="opt suno-only"><div class="opt-l">Género de voz</div>
       <div class="seg" id="optGender" data-v="male"><button data-v="" onclick="setSeg(this)">Auto</button><button data-v="male" class="on" onclick="setSeg(this)">Hombre</button><button data-v="female" onclick="setSeg(this)">Mujer</button></div></div>
@@ -1086,29 +738,29 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
     <div class="opt suno-only"><div class="opt-l">Influencia del estilo <button class="opt-r" onclick="resetOpt('optStyleW')" title="Restablecer" aria-label="Restablecer influencia del estilo"><i class="fas fa-rotate-left"></i></button></div>
       <input type="range" class="tick" id="optStyleW" min="0" max="100" step="5" value="70" data-def="70" oninput="touchOpt(this)" aria-label="Influencia del estilo"><output class="opt-v" id="optStyleWV">70%</output></div>
     <div class="opt-note" id="optLyricNote" style="display:none">Suno solo respeta la duración y el Modo Máx cuando la canción lleva letra.</div>
-    <div class="opt-sel"><label for="orchStyle">Orquestación</label>
+    <div class="opt-sel"><label for="orchStyle">Género</label>
             <select class="inp" id="orchStyle">
-              <option value="auto" selected>Automática (según tu descripción)</option>
-              <optgroup label="🇲🇽 Grupero / Norteño">
-                <option value="grupero">Grupero (Los Acosta / Liberación)</option>
+              <option value="auto" selected>El que diga tu descripción</option>
+              <optgroup label="Regional mexicano">
+                <option value="grupero">Grupero norteño</option>
                 <option value="norteno">Norteño / Corrido</option>
                 <option value="ranchera">Ranchera / Mariachi</option>
-                <option value="cumbia">Cumbia Tropical</option>
-                <option value="temerarios">Temerarios / Balada Grupera</option>
-                <option value="tropicalisimo">Tropicalisimo / Apache / Chucos</option>
-                <option value="samuray">Samuray / Quebradita</option>
-                <option value="banda">Banda Sinaloense</option>
+                <option value="cumbia">Cumbia tropical</option>
+                <option value="temerarios">Balada grupera</option>
+                <option value="tropicalisimo">Tropical sonidero</option>
+                <option value="samuray">Quebradita</option>
+                <option value="banda">Banda sinaloense</option>
               </optgroup>
               <optgroup label="Latino">
                 <option value="bachata">Bachata / Merengue</option>
                 <option value="salsa">Salsa / Son Cubano</option>
-                <option value="bolero">Bolero / Luis Miguel</option>
+                <option value="bolero">Bolero</option>
                 <option value="reggaeton">Reggaeton / Urbano</option>
               </optgroup>
               <optgroup label="Internacional">
                 <option value="pop">Pop Internacional</option>
                 <option value="rock">Rock / Alternativo</option>
-                <option value="electronic">Electrónica / Synthwave</option>
+                <option value="electronic">Electrónica</option>
                 <option value="jazz">Jazz / Blues</option>
                 <option value="cinematic">Cinematográfica / Épica</option>
                 <option value="lofi">Lo-Fi / Hip-Hop</option>
@@ -1117,17 +769,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
             </select></div>
     <div class="opt-note" id="optSaidNote" style="display:none"></div>
     <div class="two-col">
-      <div class="opt-sel"><label for="bpmInput">BPM</label><input class="inp" id="bpmInput" type="number" min="60" max="200" value="120" placeholder="120"></div>
-      <div class="opt-sel"><label for="keyInput">Tonalidad</label><select class="inp" id="keyInput">
-              <option>C maj</option><option>C min</option>
-              <option>D maj</option><option>D min</option>
-              <option>E maj</option><option>E min</option>
-              <option>F maj</option><option>F min</option>
-              <option>G maj</option><option>G min</option>
-              <option>A maj</option><option>A min</option>
-              <option>Bb maj</option><option>Bb min</option>
-              <option>F# min</option><option>B min</option>
-            </select></div>
+      <div class="opt-sel"><label for="bpmInput">Velocidad (BPM)</label><input class="inp" id="bpmInput" type="number" min="60" max="200" value="120" placeholder="120"></div>
+      <div class="opt-sel"><label for="keyInput">Tonalidad</label><select class="inp" id="keyInput"></select></div>
     </div>
   </details>
   </div><!-- /t-compose -->
@@ -1147,9 +790,9 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <div id="t-custom" class="tabp">
     <div class="card">
       <div class="card-title"><i class="fas fa-code"></i> A medida</div>
-      <div class="ig"><div class="lbl">Estilo vocal</div><input class="inp" id="cusVocal" placeholder="ej: tenor dramático, soprano ligero, rapper urbano..."></div>
-      <div class="ig"><div class="lbl">Estilo musical (tags de texto libre)</div><input class="inp" id="cusTags" placeholder="pop melódico, guitarra acústica, cuarteto de cuerdas, 80s synth..."></div>
-      <div class="ig"><div class="lbl">Inspiración / Referencia de artista</div><input class="inp" id="cusRef" placeholder="ej: en el estilo de Radiohead, influencias de Caetano Veloso..."></div>
+      <div class="ig"><div class="lbl">Estilo vocal</div><input class="inp" id="cusVocal" placeholder="tenor dramático, voz femenina suave, rap..."></div>
+      <div class="ig"><div class="lbl">Estilo musical</div><input class="inp" id="cusTags" placeholder="pop melódico, guitarra acústica, cuarteto de cuerdas..."></div>
+      <div class="ig"><div class="lbl">Inspiración</div><input class="inp" id="cusRef" placeholder="rancheras de los 60, rock de garaje... Suno no acepta nombres de artistas"></div>
     </div>
     <div class="opt-note">También usa la letra y «Más opciones» de Componer.</div>
   </div>
@@ -1184,11 +827,11 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <!-- Gen progress -->
       <div class="genprog" id="genProg">
         <div class="gen-steps">
-          <div class="gstep" id="gs1">Análisis</div>
-          <div class="gstep" id="gs2">Síntesis</div>
-          <div class="gstep" id="gs3">Orquest.</div>
-          <div class="gstep" id="gs4">Master.</div>
-          <div class="gstep" id="gs5">Export</div>
+          <div class="gstep" id="gs1">Preparar</div>
+          <div class="gstep" id="gs2">Crear</div>
+          <div class="gstep" id="gs3">Mezclar</div>
+          <div class="gstep" id="gs4">Terminar</div>
+          <div class="gstep" id="gs5">Guardar</div>
         </div>
         <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
         <div class="gen-log" id="genLog"></div>
@@ -1242,7 +885,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
           <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:7px">
             <button class="btn btn-green" id="vsPlayBtn" style="display:none" onclick="playVS()"><i class="fas fa-play"></i> Reproducir muestra</button>
             <button class="btn-pri" id="vsCloneBtn" style="display:none;width:auto" onclick="cloneFromTake()"><i class="fas fa-microphone-lines"></i> Crear mi voz con esta grabación</button>
-            <button class="btn" id="vsAnalyzeBtn" style="display:none" onclick="analyzeVoiceSeed()"><i class="fas fa-magnifying-glass-chart"></i> Analizar voz</button>
+            <button class="btn" id="vsAnalyzeBtn" style="display:none" onclick="analyzeVoiceSeed()"><i class="fas fa-magnifying-glass-chart"></i> Ver qué notas doy</button>
             <button class="btn btn-danger" id="vsDiscardBtn" style="display:none" onclick="discardVS()"><i class="fas fa-trash"></i></button>
           </div>
           <audio class="take-play" id="vsAudio" controls hidden></audio>
@@ -1251,48 +894,15 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <div id="vsSurfer" style="height:50px;margin-top:10px;border-radius:var(--rs);overflow:hidden;background:var(--bg0)"></div>
       </div>
 
-      <!-- Vocal Mapping results -->
-      <div class="vseed-panel" id="vsMapping" style="display:none">
-        <div class="vseed-title"><i class="fas fa-chart-simple"></i> Análisis de tu voz</div>
-        <div class="vseed-grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
-          <div class="vseed-card"><div class="vseed-val" id="vsRangeVal">—</div><div class="vseed-lbl">Rango</div></div>
-          <div class="vseed-card"><div class="vseed-val" id="vsVibratoVal">—</div><div class="vseed-lbl">Vibrato</div></div>
-          <div class="vseed-card"><div class="vseed-val" id="vsTimbreVal">—</div><div class="vseed-lbl">Timbre</div></div>
-          <div class="vseed-card"><div class="vseed-val" id="vsClassVal">—</div><div class="vseed-lbl">Tipo</div></div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">
-          <div><div class="dna-bar-label" style="font-size:11px;color:var(--txt3);display:flex;justify-content:space-between;margin-bottom:3px"><span>Graves</span><span id="vsLowV" style="font-family:var(--fm);font-size:11px;color:var(--gold2)">—</span></div><div class="dna-bar-track"><div class="dna-bar-fill" id="vsLowBar" style="width:0%"></div></div></div>
-          <div><div class="dna-bar-label" style="font-size:11px;color:var(--txt3);display:flex;justify-content:space-between;margin-bottom:3px"><span>Medios</span><span id="vsMidV" style="font-family:var(--fm);font-size:11px;color:var(--gold2)">—</span></div><div class="dna-bar-track"><div class="dna-bar-fill" id="vsMidBar" style="width:0%"></div></div></div>
-          <div><div class="dna-bar-label" style="font-size:11px;color:var(--txt3);display:flex;justify-content:space-between;margin-bottom:3px"><span>Agudos</span><span id="vsHighV" style="font-family:var(--fm);font-size:11px;color:var(--gold2)">—</span></div><div class="dna-bar-track"><div class="dna-bar-fill" id="vsHighBar" style="width:0%"></div></div></div>
-        </div>
+      <div class="card" id="vsMapping" style="display:none">
+        <div class="card-title">Lo que da tu voz</div>
+        <div id="vsMapOk"><dl class="med"><div><dt>Nota más grave</dt><dd id="vsLow"></dd></div><div><dt>Donde más cantas</dt><dd id="vsMid"></dd></div><div><dt>Nota más aguda</dt><dd id="vsHigh"></dd></div><div><dt>Tipo</dt><dd id="vsKind"></dd></div></dl>
+          <button class="btn" id="vsMapUse"><i class="fas fa-plus"></i> Añadir a la descripción de mi canción</button></div>
+        <div class="opt-note" id="vsMapNote" style="margin:8px 2px 0"></div>
       </div>
     </div>
 
-    <!-- Right: Pitch Shifter full -->
     <div>
-      <div class="card-gold" style="margin-bottom:14px">
-        <div class="card-title"><i class="fas fa-arrows-up-down" style="color:var(--gold)"></i> Cambiar el tono de la muestra</div>
-        <div class="pitch-shifter" style="border:none;padding:0">
-          <div class="ps-value" id="vsPsValue">0 st</div>
-          <input type="range" class="ps-slider" id="vsPitchSlider" min="-12" max="12" value="0" step="0.5" oninput="updateVSPitch(this.value)">
-          <div class="ps-marks"><span>-12</span><span>-8</span><span>-4</span><span>0</span><span>+4</span><span>+8</span><span>+12</span></div>
-          <label class="ps-formant-tog">
-            <input type="checkbox" id="vsFormant" checked>
-            Mantener el sonido natural
-          </label>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:10px">
-            <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(-7)">-7st Barítono</button>
-            <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(-4)">-4st Tenor</button>
-            <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(0)">Original</button>
-            <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(4)">+4st Mezzosop.</button>
-            <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(7)">+7st Soprano</button>
-          </div>
-          <button class="dna-apply-btn" style="margin-top:12px" onclick="applyVSPitchShift()">
-            <i class="fas fa-check"></i> Aplicar a la muestra
-          </button>
-        </div>
-      </div>
-
       <div class="card-gold">
         <div class="card-title"><i class="fas fa-info-circle" style="color:var(--gold)"></i> Consejos de grabación</div>
         <div style="font-size:13.5px;color:var(--txt2);line-height:1.8">
@@ -1334,14 +944,14 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <div class="card" style="margin-bottom:14px;border:2px dashed rgba(232,150,0,.4);background:rgba(232,150,0,.04);cursor:pointer" id="masterUploadZone" onclick="document.getElementById('masterFileInput').click()" ondragover="event.preventDefault();this.style.borderColor='var(--gold)'" ondragleave="this.style.borderColor='rgba(232,150,0,.4)'" ondrop="masterHandleDrop(event)">
     <div style="text-align:center;padding:32px 16px">
       <i class="fas fa-cloud-arrow-up" style="font-size:40px;color:var(--gold);margin:0 auto 12px;display:block"></i>
-      <div style="font-size:16px;font-weight:700;color:var(--txt1);margin-bottom:6px">Sube tu canción para masterizar</div>
+      <div style="font-size:16px;font-weight:700;color:var(--txt1);margin-bottom:6px">Sube una canción para masterizar</div>
       <div style="font-size:13.5px;color:var(--txt3)">MP3, WAV, OGG, M4A o FLAC</div>
       <div id="masterFileName" style="margin-top:10px;font-size:13.5px;color:var(--gold);font-weight:600"></div>
     </div>
   </div>
   <input type="file" id="masterFileInput" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac" style="display:none" onchange="masterLoadFile(this.files[0])">
 
-  <section id="masterPick" style="margin-top:28px" hidden><h2 class="sec-title" style="margin-bottom:14px">O elige una de tus canciones</h2><div class="grid" id="masterGrid"></div></section>
+  <section id="masterPick" style="margin-top:28px" hidden><h2 class="sec-title" style="margin-bottom:14px">Tus canciones</h2><div class="grid" id="masterGrid"></div></section>
 
   <!-- WAVEFORM -->
   <div id="masterWaveWrap" style="display:none;margin-bottom:14px">
@@ -1383,12 +993,12 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <!-- ANÁLISIS -->
   <div id="masterAnalysisWrap" style="display:none;margin-bottom:14px">
     <div class="card" style="padding:12px 14px">
-      <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:10px">Análisis del audio</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px" id="masterAnalysisGrid">
-        <div class="stat-box"><div class="stat-val" id="ma-lufs">—</div><div class="stat-lbl">LUFS</div></div>
-        <div class="stat-box"><div class="stat-val" id="ma-peak">—</div><div class="stat-lbl">Pico real dBTP</div></div>
-        <div class="stat-box"><div class="stat-val" id="ma-dr">—</div><div class="stat-lbl">Dinámica (LRA)</div></div>
-        <div class="stat-box"><div class="stat-val" id="ma-bpm">—</div><div class="stat-lbl">BPM</div></div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:10px">Cómo viene tu canción</div>
+      <div style="" class="mst-stats" id="masterAnalysisGrid">
+        <div class="stat-box"><div class="stat-val" id="ma-lufs">—</div><div class="stat-lbl">Volumen (LUFS)</div></div>
+        <div class="stat-box"><div class="stat-val" id="ma-peak">—</div><div class="stat-lbl">Pico máximo (dB)</div></div>
+        <div class="stat-box"><div class="stat-val" id="ma-dr">—</div><div class="stat-lbl">De suave a fuerte (LU)</div></div>
+        <div class="stat-box"><div class="stat-val" id="ma-bpm">—</div><div class="stat-lbl">Velocidad (BPM)</div></div>
       </div>
       <div id="masterDiagnostic" style="margin-top:10px;padding:8px 10px;border-radius:7px;background:var(--tint);font-size:13px;color:var(--txt2);line-height:1.5"></div>
     </div>
@@ -1398,7 +1008,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <div id="masterConfigWrap" style="display:none;margin-bottom:14px">
     <div class="card" style="padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div style="font-size:12.5px;font-weight:700;color:var(--txt3)">Configuración</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--txt3)">Ajustes</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn btn-sm" id="masterUndoBtn" onclick="masterUndo()" disabled title="Volver al paso anterior"><i class="fas fa-rotate-left"></i> Deshacer</button>
           <button class="btn btn-sm" id="masterRedoBtn" onclick="masterRedo()" disabled title="Repetir el paso deshecho"><i class="fas fa-rotate-right"></i> Rehacer</button>
@@ -1418,151 +1028,66 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       </div>
 
       <div id="masterAdvanced" style="display:none">
+      <div class="opt-note" id="masterRefNote" hidden>Con una canción de referencia, el volumen y el equilibrio de tono los marca ella.</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
         <div>
-          <div class="lbl">Género / Estilo</div>
+          <label class="lbl" for="masterGenre">Género</label>
           <select class="inp" id="masterGenre">
-            <option value="general">General / Balanceado</option>
-            <option value="grupero">Grupero / Norteño</option>
-            <option value="banda">Banda Sinaloense</option>
-            <option value="ranchera">Ranchera / Mariachi</option>
-            <option value="cumbia">Cumbia / Tropical</option>
+            <option value="general">General</option>
+            <option value="grupero">Grupero y norteño</option>
+            <option value="banda">Banda</option>
+            <option value="ranchera">Ranchera y mariachi</option>
+            <option value="cumbia">Cumbia y tropical</option>
             <option value="pop">Pop Latino</option>
             <option value="rock">Rock</option>
             <option value="electronic">Electrónica</option>
-            <option value="jazz">Jazz / Bolero</option>
-            <option value="lofi">Lo-Fi / Chill</option>
+            <option value="jazz">Jazz y bolero</option>
+            <option value="lofi">Lo-fi</option>
           </select>
         </div>
         <div>
-          <div class="lbl">Destino / Plataforma</div>
+          <label class="lbl" for="masterTarget">Para dónde es</label>
           <select class="inp" id="masterTarget">
-            <option value="streaming">Streaming (Spotify, Apple — -14 LUFS)</option>
-            <option value="youtube">YouTube (-14 LUFS)</option>
-            <option value="tiktok">TikTok / Reels (-14 LUFS)</option>
-            <option value="cd">CD / Alta fidelidad (-9 LUFS)</option>
-            <option value="club">Club / DJ (-8 LUFS)</option>
-            <option value="custom">Personalizado</option>
+            <option value="streaming">Spotify y Apple Music (−14)</option>
+            <option value="youtube">YouTube (−14)</option>
+            <option value="tiktok">TikTok e Instagram (−14)</option>
+            <option value="cd">CD (−9)</option>
+            <option value="club">Para baile (−8)</option>
+            <option value="custom">Elegir el volumen</option>
           </select>
         </div>
       </div>
 
       <div id="masterCustomLufs" style="display:none;margin-bottom:12px">
-        <div class="lbl">Target LUFS personalizado: <span id="masterLufsVal">-14</span></div>
-        <input type="range" id="masterLufsRange" min="-24" max="-6" value="-14" class="inp" style="padding:0;height:6px" oninput="document.getElementById('masterLufsVal').textContent=this.value">
+        <label class="lbl" for="masterLufsRange">Volumen final: <span id="masterLufsVal">-14</span> LUFS. Cuanto más cerca de 0, más fuerte</label>
+        <input type="range" id="masterLufsRange" min="-24" max="-6" value="-14" class="inp" style="padding:0;height:6px">
       </div>
 
-      <!-- CHAIN DE PROCESAMIENTO -->
-      <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:10px">Cadena de procesamiento</div>
-
-      <div style="display:flex;flex-direction:column;gap:8px" id="masterChain">
-        <!-- EQUILIBRIO AUTOMÁTICO -->
-        <div class="master-module" id="mod-auto">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm on" id="mst-sw-auto" onclick="masterToggleModule('auto',this)" style="width:28px;height:16px"></div>
-              <span style="font-size:13.5px;font-weight:600;color:var(--txt1)">Equilibrio tonal automático</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:11px;color:var(--txt3)">Cantidad:</span>
-              <input type="range" min="10" max="100" value="60" step="5" class="inp" style="width:80px;padding:0;height:4px" id="auto-amt" oninput="document.getElementById('auto-amt-v').textContent=this.value+'%'">
-              <span id="auto-amt-v" style="font-size:11px;color:var(--txt3);width:28px">60%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- EQ -->
-        <div class="master-module" id="mod-eq">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm" id="mst-sw-eq" onclick="masterToggleModule('eq',this)" style="width:28px;height:16px"></div>
-              <span style="font-size:13.5px;font-weight:600;color:var(--txt1)">EQ manual</span>
-            </div>
-            <button class="btn" style="padding:2px 8px;font-size:12px" onclick="masterExpandModule('eq')">▸ Ajustar</button>
-          </div>
-          <div id="mod-eq-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--tint)">
-            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
-              <div><div class="lbl" style="font-size:11px">Sub Bass</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-sub" oninput="updateMasterEQ()"><span id="eq-sub-v" style="font-size:11px;color:var(--txt3)">0dB</span></div>
-              <div><div class="lbl" style="font-size:11px">Bass 200Hz</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-bass" oninput="updateMasterEQ()"><span id="eq-bass-v" style="font-size:11px;color:var(--txt3)">0dB</span></div>
-              <div><div class="lbl" style="font-size:11px">Mids 2kHz</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-mid" oninput="updateMasterEQ()"><span id="eq-mid-v" style="font-size:11px;color:var(--txt3)">0dB</span></div>
-              <div><div class="lbl" style="font-size:11px">Aire 10kHz</div><input type="range" min="-6" max="6" value="0" step="0.5" class="inp" style="padding:0;height:4px" id="eq-air" oninput="updateMasterEQ()"><span id="eq-air-v" style="font-size:11px;color:var(--txt3)">0dB</span></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- COMPRESOR -->
-        <div class="master-module" id="mod-comp">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm" id="mst-sw-comp" onclick="masterToggleModule('comp',this)" style="width:28px;height:16px"></div>
-              <span style="font-size:13.5px;font-weight:600;color:var(--txt1)">Compresor multibanda</span>
-            </div>
-            <button class="btn" style="padding:2px 8px;font-size:12px" onclick="masterExpandModule('comp')">▸ Ajustar</button>
-          </div>
-          <div id="mod-comp-detail" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--tint)">
-            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
-              <div><div class="lbl" style="font-size:11px">Intensidad</div><input type="range" min="0" max="100" value="35" step="5" class="inp" style="padding:0;height:4px" id="comp-amt" oninput="updateMasterComp()"><span id="comp-amt-v" style="font-size:11px;color:var(--txt3)">35%</span></div>
-              <div><div class="lbl" style="font-size:11px">Ratio</div><input type="range" min="1" max="6" value="2" step="0.5" class="inp" style="padding:0;height:4px" id="comp-rat" oninput="updateMasterComp()"><span id="comp-rat-v" style="font-size:11px;color:var(--txt3)">2:1</span></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- STEREO WIDTH -->
-        <div class="master-module" id="mod-stereo">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm on" id="mst-sw-stereo" onclick="masterToggleModule('stereo',this)" style="width:28px;height:16px"></div>
-              <span style="font-size:13.5px;font-weight:600;color:var(--txt1)">Stereo Imager</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:11px;color:var(--txt3)">Ancho:</span>
-              <input type="range" min="0.5" max="2" value="1.1" step="0.05" class="inp" style="width:80px;padding:0;height:4px" id="stereo-width" oninput="document.getElementById('stereo-w-v').textContent=Math.round(this.value*100)+'%'">
-              <span id="stereo-w-v" style="font-size:11px;color:var(--txt3);width:32px">110%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- SATURADOR -->
-        <div class="master-module" id="mod-sat">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm" id="mst-sw-sat" onclick="masterToggleModule('sat',this)" style="width:28px;height:16px"></div>
-              <span style="font-size:13.5px;font-weight:600;color:var(--txt1)">Saturación armónica</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:11px;color:var(--txt3)">Drive:</span>
-              <input type="range" min="0" max="100" value="15" class="inp" style="width:80px;padding:0;height:4px" id="sat-drive" oninput="document.getElementById('sat-d-v').textContent=this.value+'%'">
-              <span id="sat-d-v" style="font-size:11px;color:var(--txt3);width:28px">15%</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- LIMITADOR -->
-        <div class="master-module" id="mod-lim">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div style="display:flex;align-items:center;gap:8px">
-              <div class="sw sm on" id="mst-sw-lim" onclick="masterToggleModule('lim',this)" style="width:28px;height:16px"></div>
-              <span style="font-size:13.5px;font-weight:600;color:var(--txt1)">Limitador True Peak</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:11px;color:var(--txt3)">Ceiling:</span>
-              <input type="range" min="-3" max="-0.1" value="-1" step="0.1" class="inp" style="width:80px;padding:0;height:4px" id="lim-ceil" oninput="document.getElementById('lim-c-v').textContent=parseFloat(this.value).toFixed(1)+'dBTP'">
-              <span id="lim-c-v" style="font-size:11px;color:var(--txt3);width:56px">-1.0dBTP</span>
-            </div>
-          </div>
-        </div>
+      <div class="mst-chain" id="masterChain">
+          <div class="mst-mod" data-mod="auto"><button class="sw sm" role="switch" id="mst-sw-auto" aria-label="Equilibrio de tono" onclick="masterToggleModule('auto',this)"></button>
+            <div><b>Equilibrio de tono</b><small>Acerca graves, medios y agudos a los del género elegido.</small><div class="mst-ctl"><label for="auto-amt">Cantidad</label><input type="range" id="auto-amt" min="10" max="100" step="5" value="60"><output id="auto-amt-v" for="auto-amt"></output></div></div></div>
+          <div class="mst-mod" data-mod="eq"><button class="sw sm" role="switch" id="mst-sw-eq" aria-label="Ecualizador" onclick="masterToggleModule('eq',this)"></button>
+            <div><b>Ecualizador</b><small>Sube o baja cada zona a tu gusto.</small><div class="mst-ctl"><label for="eq-sub">Graves profundos</label><input type="range" id="eq-sub" min="-6" max="6" step="0.5" value="0"><output id="eq-sub-v" for="eq-sub"></output></div><div class="mst-ctl"><label for="eq-bass">Cuerpo (200 Hz)</label><input type="range" id="eq-bass" min="-6" max="6" step="0.5" value="0"><output id="eq-bass-v" for="eq-bass"></output></div><div class="mst-ctl"><label for="eq-mid">Voz (2 kHz)</label><input type="range" id="eq-mid" min="-6" max="6" step="0.5" value="0"><output id="eq-mid-v" for="eq-mid"></output></div><div class="mst-ctl"><label for="eq-air">Brillo (10 kHz)</label><input type="range" id="eq-air" min="-6" max="6" step="0.5" value="0"><output id="eq-air-v" for="eq-air"></output></div></div></div>
+          <div class="mst-mod" data-mod="comp"><button class="sw sm" role="switch" id="mst-sw-comp" aria-label="Volumen parejo" onclick="masterToggleModule('comp',this)"></button>
+            <div><b>Volumen parejo</b><small>Acerca las partes suaves a las fuertes.</small><div class="mst-ctl"><label for="comp-amt">Cantidad</label><input type="range" id="comp-amt" min="0" max="100" step="5" value="35"><output id="comp-amt-v" for="comp-amt"></output></div><div class="mst-ctl"><label for="comp-rat">Firmeza</label><input type="range" id="comp-rat" min="1.5" max="6" step="0.5" value="2"><output id="comp-rat-v" for="comp-rat"></output></div></div></div>
+          <div class="mst-mod" data-mod="stereo"><button class="sw sm" role="switch" id="mst-sw-stereo" aria-label="Amplitud" onclick="masterToggleModule('stereo',this)"></button>
+            <div><b>Amplitud</b><small>Abre o cierra el sonido hacia los lados. 100 % lo deja igual.</small><div class="mst-ctl"><label for="stereo-width">Ancho</label><input type="range" id="stereo-width" min="0.5" max="2" step="0.05" value="1.1"><output id="stereo-w-v" for="stereo-width"></output></div></div></div>
+          <div class="mst-mod" data-mod="sat"><button class="sw sm" role="switch" id="mst-sw-sat" aria-label="Calidez" onclick="masterToggleModule('sat',this)"></button>
+            <div><b>Calidez</b><small>Añade armónicos, como un equipo analógico.</small><div class="mst-ctl"><label for="sat-drive">Cantidad</label><input type="range" id="sat-drive" min="0" max="100" step="1" value="15"><output id="sat-d-v" for="sat-drive"></output></div></div></div>
+          <div class="mst-mod" data-mod="lim"><button class="sw sm" role="switch" id="mst-sw-lim" aria-label="Tope de picos" onclick="masterToggleModule('lim',this)"></button>
+            <div><b>Tope de picos</b><small>Permite subir el volumen sin distorsión.</small><div class="mst-ctl"><label for="lim-ceil">Tope</label><input type="range" id="lim-ceil" min="-3" max="-0.1" step="0.1" value="-1"><output id="lim-c-v" for="lim-ceil"></output></div></div></div>
       </div>
 
       <!-- PRESETS -->
       <div style="margin-top:14px">
-        <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:8px">Presets rápidos</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--txt3);margin-bottom:8px">Ajustes rápidos</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
           <button class="btn btn-sm" onclick="masterApplyPreset('transparent')">Transparente</button>
           <button class="btn btn-sm" onclick="masterApplyPreset('warm')">Calidez grupera</button>
           <button class="btn btn-sm" onclick="masterApplyPreset('loud')">Máximo volumen</button>
-          <button class="btn btn-sm" onclick="masterApplyPreset('vintage')">Vintage analógico</button>
-          <button class="btn btn-sm" onclick="masterApplyPreset('broadcast')">Broadcast radio</button>
-          <button class="btn btn-sm" onclick="masterApplyPreset('punchy')">Punch & Impact</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('vintage')">Sonido antiguo</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('broadcast')">Para radio</button>
+          <button class="btn btn-sm" onclick="masterApplyPreset('punchy')">Con pegada</button>
         </div>
       </div>
       </div>
@@ -1597,19 +1122,19 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <div id="masterResultWrap" style="display:none">
     <div class="card" style="padding:12px 14px;border-color:rgba(232,150,0,.3)">
       <div style="font-size:12.5px;font-weight:700;color:var(--gold);margin-bottom:10px">Masterización completa</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
-        <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-lufs" style="color:var(--gold)">—</div><div class="stat-lbl">LUFS</div></div>
-        <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-peak" style="color:var(--gold)">—</div><div class="stat-lbl">Pico real dBTP</div></div>
-        <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-dr" style="color:var(--gold)">—</div><div class="stat-lbl">Dinámica (LRA)</div></div>
+      <div class="mst-stats" style="margin-bottom:12px">
+        <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-lufs" style="color:var(--gold)">—</div><div class="stat-lbl">Volumen (LUFS)</div></div>
+        <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-peak" style="color:var(--gold)">—</div><div class="stat-lbl">Pico máximo (dB)</div></div>
+        <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-dr" style="color:var(--gold)">—</div><div class="stat-lbl">De suave a fuerte (LU)</div></div>
         <div class="stat-box" style="background:rgba(232,150,0,.08)"><div class="stat-val" id="mr-gain" style="color:var(--gold)">—</div><div class="stat-lbl">Cambio de volumen</div></div>
       </div>
       <div id="masterReport" style="margin-bottom:12px;padding:8px 10px;border-radius:7px;background:var(--tint);font-size:13px;color:var(--txt2);line-height:1.6"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" id="masterResultSrcBtn" onclick="masterPlayVersion('source')" style="flex:1"><i class="fas fa-play"></i> Original</button>
-        <button class="btn-pri" id="masterResultPlayBtn" onclick="masterPlayVersion('result')" style="flex:1"><i class="fas fa-play"></i> Masterizada</button>
-        <button class="btn" onclick="masterDownload('wav')" style="flex:1"><i class="fas fa-download"></i> WAV 24-bit</button>
-        <button class="btn" onclick="masterDownload('mp3')" style="flex:1"><i class="fas fa-download"></i> MP3 320k</button>
-        <button class="btn" onclick="masterAddToLibrary()" style="flex:1"><i class="fas fa-plus"></i> Librería</button>
+      <div class="mst-out">
+        <button class="btn" id="masterResultSrcBtn" onclick="masterPlayVersion('source')"><i class="fas fa-play"></i> Original</button>
+        <button class="btn-pri" id="masterResultPlayBtn" onclick="masterPlayVersion('result')"><i class="fas fa-play"></i> Masterizada</button>
+        <button class="btn" onclick="masterDownload('wav')"><i class="fas fa-download"></i> WAV (24 bits)</button>
+        <button class="btn" onclick="masterDownload('mp3')"><i class="fas fa-download"></i> MP3 (320 kbps)</button>
+        <button class="btn" onclick="masterAddToLibrary()"><i class="fas fa-plus"></i> Guardar en Librería</button>
       </div>
     </div>
   </div>
@@ -1809,6 +1334,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="karaoke-pasos.js"></script>
 <script src="karaoke.js"></script>
 <script src="mezclar.js"></script>
+<script src="crear.js"></script>
 <script src="inicio.js"></script>
 <script src="cantar.js"></script>
 <script src="ocasion.js"></script>
@@ -1820,8 +1346,6 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 // Global voice buffer (shared between Voice Seed and Generator)
 let vsRecBuffer = null;
 let vsSurferInst = null;
-let voiceWavesurfer = null;
-let dnaWavesurfer = null;
 
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 
@@ -1840,7 +1364,6 @@ const S = {
   recording: false,
   mediaRec: null,
   recChunks: [],
-  recBlob: null,
   recBuffer: null,
   recSecs: 0,
   recTimerID: null,
@@ -2088,7 +1611,7 @@ const STYLES = {
   // ── MEXICAN / GRUPERO ──
   grupero:{
     padType:'triangle', arpType:'sine', drumDensity:1.1, bassOct:2, melOct:1, revTime:1.4,
-    desc:'Grupero norteño estilo Los Acosta / Liberación',
+    desc:'Grupero norteño',
     // acordeón-like square wave arp, bajo sexto pattern, tololoche bass
     acordeon:true, bajosexto:true, tololoche:true,
     kickPat:[1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0], // 4/4 grupero kick
@@ -2251,6 +1774,12 @@ const CHORDS = {
   'F# min':[[66,69,73],[71,74,78],[73,76,80],[69,73,76]],
   'B min': [[71,74,78],[76,79,83],[78,81,85],[74,78,81]],
 };
+// Las tonalidades que faltan, medio tono por encima de una que ya está.
+['C#', 'Eb', 'Ab', 'F#', 'B'].forEach(n => ['maj', 'min'].forEach(m => {
+  const k = n + ' ' + m; if (CHORDS[k]) return;
+  const from = { 'C#': 'C', Eb: 'D', Ab: 'G', 'F#': 'F', B: 'Bb' }[n] + ' ' + m;
+  ROOT_MIDI[k] = ROOT_MIDI[from] + 1; SCALES[k] = SCALES[from].map(s => (s + 1) % 12); CHORDS[k] = CHORDS[from].map(c => c.map(s => s + 1));
+}));
 
 
 // ════════════════════════════════════════════
@@ -2412,7 +1941,7 @@ async function synthStem(ctx, dur, bpm, key, orchStyle, stemType) {
   if (!pat.hatPat)   pat.hatPat   = [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1];
   if (!pat.clavePat) pat.clavePat = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
 
-  const melScale = (scale||[0,2,4,5,7,9,11]).map(s => (rootMidi||60) + s + 12);
+  const melScale = scale.map(s => rootMidi + (s - scale[0] + 12) % 12 + 12);
   const leadProfile = H[cfg.lead] || H['synth'];
   const harmProfile = H[cfg.harm] || H['pad'];
   const bassProfile = H[cfg.bass] || H['bajoElec'];
@@ -2669,19 +2198,7 @@ async function mixStems(stems, dur) {
   masterComp.connect(limiter);
   limiter.connect(offCtx.destination);
 
-  // Per-stem volumes (from mixer faders or defaults)
-  const getChVol = (id) => {
-    const el = document.getElementById('fader-' + id);
-    return el ? parseInt(el.value) / 100 : null;
-  };
-
-  const stemVols = {
-    inst:    getChVol('inst')    ?? 0.80,
-    accomp:  getChVol('accomp')  ?? 0.68,
-    drums:   getChVol('drums')   ?? 0.75,
-    vocal:   getChVol('vocal')   ?? 0.82,
-    myvoice: getChVol('myvoice') ?? 0.90,
-  };
+  const stemVols = { inst: 0.80, accomp: 0.68, drums: 0.75, vocal: 0.82, myvoice: 0.90 };
 
   for (const [k, buf] of Object.entries(stems)) {
     if (!buf) continue;
@@ -2689,8 +2206,8 @@ async function mixStems(stems, dur) {
     const src = offCtx.createBufferSource();
     src.buffer = buf;
 
-    // Loop short stems to fill full duration
-    if (buf.duration < safeDur - 0.1) {
+    // Los instrumentos se repiten hasta completar la duración; la voz grabada suena una vez
+    if (k !== 'myvoice' && buf.duration < safeDur - 0.1) {
       src.loop = true;
       src.loopStart = 0;
       src.loopEnd = buf.duration;
@@ -2920,21 +2437,15 @@ async function toggleRec(){
     S.mediaRec=new MediaRecorder(stream);
     S.mediaRec.ondataavailable=e=>{if(e.data.size>0)S.recChunks.push(e.data);};
     S.mediaRec.onstop=()=>{
-      const blob=new Blob(S.recChunks,{type:'audio/webm'}); S.recBlob=blob;
+      const blob=new Blob(S.recChunks,{type:'audio/webm'});
       blob.arrayBuffer().then(ab=>ctx.decodeAudioData(ab)).then(buf=>{
-        S.recBuffer=buf;
-        showVoiceWavesurfer(blob);
-        // Auto-trigger vocal mapping panel
-        document.getElementById('vocalMapping').style.display='block';
-        document.getElementById('pitchShifterPanel').style.display='block';
-      }).catch(()=>{});
-      document.getElementById('recPlay').classList.add('on');
-      updateFusionBar();
+        take.set(buf, blob);
+      }).catch(()=>toast('⚠️ No se pudo leer la grabación. Vuelve a grabar'));
     };
     S.mediaRec.start(100);
     document.getElementById('recBtn').classList.add('on');
     setIconClass('recIcon','fas fa-circle');
-    document.getElementById('recLbl').textContent='Grabando @ 48kHz...';
+    document.getElementById('recLbl').textContent='Grabando...';
     document.getElementById('recStopBtn').style.display='';
     S.recTimerID=setInterval(()=>{ S.recSecs++; document.getElementById('recTimer').textContent=fmtT(S.recSecs); },1000);
     drawRecWave();
@@ -2951,7 +2462,6 @@ function stopRec(){
   setIconClass('recIcon','fas fa-microphone');
   document.getElementById('recLbl').textContent='Grabación completada';
   document.getElementById('recStopBtn').style.display='none';
-  document.getElementById('recDur').textContent=fmtT(S.recSecs);
 }
 
 // Safe icon class setter — works for both <i> and <svg> (FontAwesome JS)
@@ -2989,8 +2499,8 @@ function drawRecWave(){
 }
 
 function playRec(){
-  if(!S.recBlob){toast('⚠️ Sin grabación');return;}
-  playTake('recAudio','recPlayBtn',S.recBlob);
+  if(!take.out){toast('⚠️ Sin grabación');return;}
+  playTake('recAudio','recPlayBtn',take.out);
 }
 // Escuchar una grabación: el botón reproduce y pausa, y la barra permite moverse por ella
 function playTake(audioId,btnId,blob){
@@ -3015,187 +2525,12 @@ function stopTakes(discard){
 document.addEventListener('click',e=>{ if(e.target.closest('.nav-item')) stopTakes(); }); // al cambiar de pantalla
 function discardRec(){
   stopTakes(true);
-  S.recBlob=null; S.recBuffer=null; S.recChunks=[]; S.recSecs=0;
-  document.getElementById('recPlay').classList.remove('on');
+  S.recChunks=[]; S.recSecs=0; take.drop();
   document.getElementById('recTimer').textContent='0:00';
   document.getElementById('recLbl').textContent='Listo para grabar';
   const c=document.getElementById('waveCanvas');
   c.getContext('2d').clearRect(0,0,c.width,c.height);
   toast('🗑️ Grabación descartada');
-}
-
-// ════════════════════════════════════════════
-// PRO VOCAL CHAIN — Studio Quality Processing
-// Gate → HPF → De-esser → Compressor (2-stage)
-// → EQ → Harmonic Exciter → Reverb → Limiter
-// ════════════════════════════════════════════
-async function applyVocalChain() {
-  const buf = S.recBuffer || vsRecBuffer;
-  if (!buf) { toast('⚠️ Graba primero tu voz'); return; }
-  toast('🎙️ Procesando voz con cadena de estudio profesional...');
-  await sleep(100);
-
-  const sr      = buf.sampleRate;
-  const nCh     = buf.numberOfChannels;
-  const offCtx  = new OfflineAudioContext(2, buf.length, sr);
-  const src     = offCtx.createBufferSource();
-  src.buffer    = buf;
-
-  // Read vocal chain settings from UI
-  const getV = (id, def) => parseFloat(document.getElementById(id)?.value ?? def);
-  const dessFreq = getV('vfxv-dess-freq', 6500) || 6500;
-  const dessRed  = getV('vfxv-dess-red', -8) || -8;
-  const atAmt    = (getV('vfxv-at-amt', 45) || 45) / 100;
-  const reverbMix= (getV('vfxv-rvoc-mix', 22) || 22) / 100;
-  const vcompThr = getV('vfxv-vcomp-thr', -20) || -20;
-  const vcompRat = getV('vfxv-vcomp-ratio', 4) || 4;
-
-  // ── 1. High-Pass Filter — remove room rumble below 80Hz ──
-  const hpf = offCtx.createBiquadFilter();
-  hpf.type = 'highpass'; hpf.frequency.value = 80; hpf.Q.value = 0.7;
-
-  // ── 2. Low-cut for proximity effect / mud ──
-  const lowCut = offCtx.createBiquadFilter();
-  lowCut.type = 'highpass'; lowCut.frequency.value = 120; lowCut.Q.value = 0.5;
-
-  // ── 3. De-esser — narrow notch at sibilant frequency ──
-  const deEsser = offCtx.createBiquadFilter();
-  deEsser.type = 'peaking'; deEsser.frequency.value = dessFreq;
-  deEsser.Q.value = 4.5; deEsser.gain.value = Math.max(-18, dessRed);
-
-  // Additional sibilance control at 9kHz
-  const deEsser2 = offCtx.createBiquadFilter();
-  deEsser2.type = 'peaking'; deEsser2.frequency.value = 9000;
-  deEsser2.Q.value = 2.5; deEsser2.gain.value = -4;
-
-  // ── 4. Noise Gate (simulated via gain automation - quiet parts ducked) ──
-  const gateGain = offCtx.createGain();
-  gateGain.gain.value = 1.0;
-
-  // ── 5. Stage 1 Compressor — control dynamics (classic vocal comp) ──
-  const comp1 = offCtx.createDynamicsCompressor();
-  comp1.threshold.value = vcompThr;
-  comp1.knee.value      = 8;
-  comp1.ratio.value     = vcompRat;
-  comp1.attack.value    = 0.003;
-  comp1.release.value   = 0.12;
-
-  // ── 6. Stage 2 Compressor — glue (gentle, always-on) ──
-  const comp2 = offCtx.createDynamicsCompressor();
-  comp2.threshold.value = -10;
-  comp2.knee.value      = 12;
-  comp2.ratio.value     = 1.8;
-  comp2.attack.value    = 0.015;
-  comp2.release.value   = 0.25;
-
-  // ── 7. EQ — 4-band studio vocal EQ ──
-  // Low shelf: tighten low-mids
-  const eqLow = offCtx.createBiquadFilter();
-  eqLow.type = 'lowshelf'; eqLow.frequency.value = 250; eqLow.gain.value = -2;
-
-  // Presence boost (2-4kHz — where voice cuts through)
-  const eqPres = offCtx.createBiquadFilter();
-  eqPres.type = 'peaking'; eqPres.frequency.value = 3000;
-  eqPres.Q.value = 1.2; eqPres.gain.value = 3.5;
-
-  // Definition boost (5kHz)
-  const eqDef = offCtx.createBiquadFilter();
-  eqDef.type = 'peaking'; eqDef.frequency.value = 5000;
-  eqDef.Q.value = 1.8; eqDef.gain.value = 2.0;
-
-  // High shelf: "air" above 12kHz — studio brightness
-  const eqAir = offCtx.createBiquadFilter();
-  eqAir.type = 'highshelf'; eqAir.frequency.value = 12000; eqAir.gain.value = 2.5;
-
-  // ── 8. Harmonic Exciter — add warmth & presence via saturation ──
-  const exciter = offCtx.createWaveShaper();
-  const excCurve = new Float32Array(256);
-  for (let i = 0; i < 256; i++) {
-    const x = (i / 128) - 1;
-    excCurve[i] = Math.tanh(x * 1.4) * 0.92; // soft saturation
-  }
-  exciter.curve = excCurve;
-  const excGain = offCtx.createGain(); excGain.gain.value = 0.85;
-
-  // ── 9. Stereo widener (mid-side matrix) ──
-  const stereoGain = offCtx.createGain(); stereoGain.gain.value = 1.0;
-
-  // ── 10. Reverb (convolution) — studio vocal plate ──
-  const reverbIR = offCtx.createBuffer(2, Math.ceil(sr * 1.8), sr);
-  for (let c = 0; c < 2; c++) {
-    const d = reverbIR.getChannelData(c);
-    for (let i = 0; i < d.length; i++) {
-      const t = i / d.length;
-      // Plate reverb: early reflections + smooth tail
-      const early = i < sr * 0.025 ? (1 - t * 0.3) : 0;
-      d[i] = (Math.random() * 2 - 1) * (early + Math.pow(1 - t, 1.8) * 0.7);
-    }
-    // Pre-delay: 18ms
-    for (let i = 0; i < Math.ceil(sr * 0.018); i++) d[i] = 0;
-  }
-  const reverb = offCtx.createConvolver(); reverb.buffer = reverbIR;
-  const revWet  = offCtx.createGain(); revWet.gain.value  = reverbMix;
-  const revDry  = offCtx.createGain(); revDry.gain.value  = 1.0 - reverbMix * 0.4;
-
-  // ── 11. Limiter — brick wall at -1dB ──
-  const limiter = offCtx.createDynamicsCompressor();
-  limiter.threshold.value = -1.5;
-  limiter.knee.value      = 0;
-  limiter.ratio.value     = 20;
-  limiter.attack.value    = 0.001;
-  limiter.release.value   = 0.08;
-
-  // ── 12. Output gain ──
-  const outGain = offCtx.createGain(); outGain.gain.value = 1.15;
-
-  // ── SIGNAL CHAIN ──
-  // src → HPF → LowCut → DeEsser × 2 → Gate → Comp1 → Comp2
-  //     → EQ (4-band) → Exciter → Dry/Wet split
-  //     Dry → Limiter → OutGain → Destination
-  //     Wet → Reverb → RevWet → Limiter
-  src.connect(hpf);
-  hpf.connect(lowCut);
-  lowCut.connect(deEsser);
-  deEsser.connect(deEsser2);
-  deEsser2.connect(gateGain);
-  gateGain.connect(comp1);
-  comp1.connect(comp2);
-  comp2.connect(eqLow);
-  eqLow.connect(eqPres);
-  eqPres.connect(eqDef);
-  eqDef.connect(eqAir);
-  eqAir.connect(exciter);
-  exciter.connect(excGain);
-
-  // Dry path
-  excGain.connect(revDry);
-  revDry.connect(limiter);
-
-  // Wet path (reverb)
-  excGain.connect(reverb);
-  reverb.connect(revWet);
-  revWet.connect(limiter);
-
-  limiter.connect(outGain);
-  outGain.connect(offCtx.destination);
-
-  src.start(0);
-
-  const processed = await offCtx.startRendering();
-
-  // Store processed buffer
-  S.recBuffer  = processed;
-  vsRecBuffer  = processed;
-
-  // Refresh waveform display if wavesurfer exists
-  try {
-    if (voiceWavesurfer) {
-      const wavUrl = URL.createObjectURL(await bufferToWAV(processed));
-      voiceWavesurfer.load(wavUrl);
-    }
-  } catch(e) {}
-
-  toast('✅ Vocal Chain Profesional aplicada: HPF → De-esser → 2x Comp → 4-band EQ → Exciter → Plate Reverb → Limiter');
 }
 
 // ════════════════════════════════════════════
@@ -3207,7 +2542,7 @@ function openExportModal(){
   const inp=document.getElementById('exportProjectName');
   if(inp) inp.value=name;
   const vcb=document.getElementById('scVoiceCheck');
-  if(vcb) vcb.checked=!!(S.recBuffer||vsRecBuffer);
+  if(vcb) vcb.checked=!!(S.recBuffer);
   document.getElementById('exportModal').classList.add('on');
 }
 
@@ -3277,7 +2612,7 @@ async function exportAllStems(song, projectName, setP){
     {id:'accomp', label:'acompanamiento', buf:()=>song.stems?.accomp||S.stemBuffers?.accomp,check:'sc-accomp'},
     {id:'drums',  label:'bateria',        buf:()=>song.stems?.drums||S.stemBuffers?.drums,  check:'sc-drums'},
     {id:'vocal',  label:'voz_ia',         buf:()=>song.stems?.vocal||S.stemBuffers?.vocal,  check:'sc-vocal'},
-    {id:'voice',  label:'mi_voz',         buf:()=>S.recBuffer||vsRecBuffer,                 check:'scVoiceCheck'},
+    {id:'voice',  label:'mi_voz',         buf:()=>S.recBuffer,                 check:'scVoiceCheck'},
     {id:'master', label:'master_mix',     buf:()=>song.buffer,                              check:'sc-master'},
   ];
 
@@ -3512,122 +2847,6 @@ function dismissLyrics(){ document.getElementById('lyPreview').classList.remove(
 // ════════════════════════════════════════════
 // STYLE REFERENCE
 // ════════════════════════════════════════════
-function dov(e){e.preventDefault();document.getElementById('dropZone').classList.add('over');}
-function dol(e){document.getElementById('dropZone').classList.remove('over');}
-function dod(e){e.preventDefault();document.getElementById('dropZone').classList.remove('over');const f=e.dataTransfer.files[0];if(f)analyzeRef(f);}
-
-
-// ════════════════════════════════════════════
-// DNA ANALYSIS HELPERS
-// ════════════════════════════════════════════
-
-// Score how well measured spectral values match a genre's expected profile
-// Returns 0-1 (higher = better match)
-function scoreDNA(bpm, bpmRange, pSub, pLow, pMidLo, pMidHi, pHigh, eSub, eLow, eMidLo, eMidHi, eHigh) {
-  // BPM match score (gaussian around range center)
-  const bpmCenter = (bpmRange[0] + bpmRange[1]) / 2;
-  const bpmWidth  = (bpmRange[1] - bpmRange[0]) / 2 + 15;
-  const bpmScore  = Math.exp(-0.5 * Math.pow((bpm - bpmCenter) / bpmWidth, 2));
-
-  // Spectral match (sum of squared differences, inverted)
-  const specDiff = Math.pow(pSub-eSub,2) + Math.pow(pLow-eLow,2) +
-                   Math.pow(pMidLo-eMidLo,2) + Math.pow(pMidHi-eMidHi,2) +
-                   Math.pow(pHigh-eHigh,2);
-  const specScore = Math.exp(-specDiff * 20);
-
-  return bpmScore * 0.45 + specScore * 0.55;
-}
-
-// Build a highly precise textual prompt based on detected DNA + style
-function buildPrecisePromptFromDNA(orchStyle, bpm, dur, dna, tplMatch) {
-  const style = STYLES[orchStyle] || STYLES['pop'];
-  const instrList = DNA_INSTRUMENTS[orchStyle] || DNA_INSTRUMENTS['pop'];
-  const genreName = orchToGenre(orchStyle);
-
-  // Production characteristics from spectral data
-  const bassDesc   = dna.bass > 70 ? 'bajo muy prominente y profundo' : dna.bass > 45 ? 'graves cálidos y presentes' : 'bajo ligero y controlado';
-  const brightDesc = dna.bright > 65 ? 'altas frecuencias brillantes y aireadas' : dna.bright > 35 ? 'agudos presentes y claros' : 'altos recortados y cálidos';
-  const compDesc   = dna.comp > 70 ? 'muy comprimido, sonido denso y fuerte' : dna.comp > 45 ? 'compresión media, dinámica controlada' : 'dinámica natural, poca compresión';
-  const revDesc    = dna.rev > 60 ? 'reverb amplia de sala grande' : dna.rev > 30 ? 'reverb mediana de sala' : 'reverb corta o seca';
-  const stereoDesc = dna.stereo > 60 ? 'imagen estéreo muy ancha' : dna.stereo > 35 ? 'estéreo moderado' : 'mezcla más monofónica';
-
-  // Vocal style from template or genre default
-  const vocalDesc = tplMatch?.vocal || style.desc || '';
-
-  // Drum description from pattern analysis
-  const hasClave   = style.clavePat?.some(v=>v) ? ', clave/percusión típica del género' : '';
-  const hasAcordeon= style.acordeon ? ', acordeón diatónico con adornos típicos' : '';
-  const hasBajosexto=style.bajosexto ? ', bajo sexto percutido' : '';
-  const hasTuba    = style.tuba     ? ', tuba/sousaphone profundo' : '';
-  const hasPiano   = style.piano    ? ', piano como instrumento protagonista' : '';
-  const hasViolin  = style.violin   ? ', violines emotivos en capas' : '';
-  const hasTrompeta= style.trompeta ? ', trompetas brillantes y expressivas' : '';
-
-  const prompt = `${genreName} a ${bpm} BPM. ` +
-    `Instrumentación detectada: ${instrList.slice(0,5).join(', ')}${hasAcordeon}${hasBajosexto}${hasTuba}${hasPiano}${hasViolin}${hasTrompeta}${hasClave}. ` +
-    `Producción: ${bassDesc}, ${brightDesc}, ${compDesc}, ${revDesc}, ${stereoDesc}. ` +
-    `Duración referencia: ${Math.round(dur)}s. ` +
-    (vocalDesc ? `Voz: ${(vocalDesc+'').split(',')[0]}. ` : '') +
-    `Replicar fielmente el estilo y timbre sonoro de esta muestra de referencia.`;
-
-  return prompt;
-}
-
-// Rough key estimation via chroma energy (simplified)
-function estimateKey(data, sr) {
-  const keys = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const modes = ['maj','min'];
-  // Sample a chunk of the audio for chroma
-  const chunkLen = Math.min(data.length, sr * 10);
-  const chroma = new Float32Array(12).fill(0);
-  // Simple: measure energy at harmonic frequencies of each pitch class
-  for(let note=0; note<12; note++){
-    const baseFreq = 261.63 * Math.pow(2, note/12); // C4 = 261.63
-    for(let harmonic=1; harmonic<=4; harmonic++){
-      const freq = baseFreq * harmonic;
-      const period = sr / freq;
-      let corr = 0;
-      const step = Math.max(1, Math.floor(period));
-      for(let i=0; i<chunkLen-step; i+=step*2){
-        corr += Math.abs((data[i]||0) * (data[i+step]||0));
-      }
-      chroma[note] += corr;
-    }
-  }
-  // Find dominant note
-  let maxE=0, domNote=0;
-  for(let i=0; i<12; i++){ if(chroma[i]>maxE){maxE=chroma[i];domNote=i;} }
-
-  // Determine major/minor: compare 3rd degree
-  const majorThird = (domNote + 4) % 12;
-  const minorThird = (domNote + 3) % 12;
-  const mode = chroma[majorThird] >= chroma[minorThird] ? 'maj' : 'min';
-
-  return keys[domNote] + ' ' + mode;
-}
-
-// Get mood description from spectral fingerprint
-function getMoodFromDNA(pLow, pMidHi, bpm) {
-  if(bpm > 135) return 'Energético / Festivo';
-  if(bpm > 110 && pMidHi > 0.25) return 'Bailable / Tropical';
-  if(bpm < 80 && pLow < 0.15) return 'Íntimo / Romántico';
-  if(bpm < 85) return 'Melancólico / Balada';
-  if(pLow > 0.20) return 'Poderoso / Norteño';
-  if(pMidHi > 0.30) return 'Brillante / Tropical';
-  return 'Moderado / Versátil';
-}
-
-function estimateBPM(buf){
-  if(!buf) return null;
-  const d=buf.getChannelData(0),sr=buf.sampleRate,fs=Math.floor(sr*.01);
-  let e=[],lastB=-10,beats=0;
-  for(let i=0;i<Math.min(d.length/fs,800);i++){let s=0;for(let j=0;j<fs;j++)s+=Math.abs(d[i*fs+j]);e.push(s/fs);}
-  const avg=e.reduce((a,b)=>a+b,0)/e.length;
-  for(let i=1;i<e.length-1;i++){if(e[i]>avg*1.5&&e[i]>e[i-1]&&e[i]>e[i+1]&&(i-lastB)>20){beats++;lastB=i;}}
-  const bpm=(beats/(e.length*fs/sr))*60;
-  return (bpm>50&&bpm<250)?Math.round(bpm):null;
-}
-
 // ════════════════════════════════════════════
 // SONGS UI
 // ════════════════════════════════════════════
@@ -3697,8 +2916,7 @@ function mulberry(a){ return ()=>{ a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>1
 function fmtT(s){ if(!s||isNaN(s)) return '0:00'; const m=Math.floor(s/60),sec=Math.floor(s%60); return m+':'+(sec<10?'0':'')+sec; }
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 
-function addTag(el,text){ el.classList.toggle('on'); const ta=document.getElementById('songPrompt'); if(el.classList.contains('on')) ta.value+=(ta.value?', ':'')+text; }
-function genName(){ const a=['Neon','Digital','Lunar','Velvet','Crystal','Stellar','Atomic','Prism'],b=['Dreams','Horizons','Pulse','Echo','Waves','Fire','Storm','Void']; return a[(Math.random()*a.length)|0]+' '+b[(Math.random()*b.length)|0]; }
+function genName(){ const a=['Luna','Noche','Lluvia','Camino','Carta','Viento','Cielo','Eco'],b=['de abril','de enero','del norte','de plata','de regreso','de mar','de verano','de madrugada']; return a[(Math.random()*a.length)|0]+' '+b[(Math.random()*b.length)|0]; }
 function orchToGenre(o){ return {
   pop:'Pop',rock:'Rock',electronic:'Electrónica',jazz:'Jazz',cinematic:'Cinematográfica',lofi:'Lo-Fi',folk:'Folk',
   grupero:'Grupero',norteno:'Norteño',ranchera:'Ranchera',cumbia:'Cumbia',temerarios:'Balada Grupera',
@@ -3708,272 +2926,9 @@ function orchToGenre(o){ return {
 function moodFromPrompt(p){ const l=(p||'').toLowerCase(); if(/triste|sad|melanc/.test(l)) return 'Melancólico'; if(/epic|intenso/.test(l)) return 'Épico'; if(/relax|chill/.test(l)) return 'Relajado'; if(/happy|alegr/.test(l)) return 'Alegre'; if(/dark|oscur/.test(l)) return 'Oscuro'; if(/roman/.test(l)) return 'Romántico'; return 'Energético'; }
 
 // ════════════════════════════════════════════
-// INSTRUMENTAL DNA ANALYSIS
-// ════════════════════════════════════════════
-const DNA_INSTRUMENTS = {
-  pop:     ['Piano','Guitarra eléctrica','Bajo','Batería','Sintetizador','Pad'],
-  rock:    ['Guitarra eléctrica','Bajo eléctrico','Batería','Guitarra ritmo','Órgano'],
-  electronic:['Sintetizador lead','Bajo 808','Drum machine','Arpeggio synth','Pad atmosférico','Vocoder'],
-  jazz:    ['Piano','Contrabajo','Batería jazz','Saxofón','Trompeta','Guitarra jazz'],
-  cinematic:['Orquesta cuerdas','Metales','Percusión sinfónica','Piano','Coro','Pad ambiental'],
-  lofi:    ['Piano muestreado','Bajo sutil','Caja chasqueante','Hi-hat suelto','Vinyl crackle','Pad suave'],
-  folk:    ['Guitarra acústica','Banjo','Violín','Bajo acústico','Armónica','Mandolina'],
-  cumbia:  ['Acordeón','Bajo sexto','Tambora','Guacharaca','Caja vallenata','Marimba'],
-  salsa:   ['Piano','Congas','Bongós','Timbales','Trompetas','Bajo','Güiro'],
-  reggaeton:['Dembow 808','Sintetizador','Bajo trap','Hi-hat 16vos','Melodía electrónica'],
-};
-const DNA_FEEL  = ['Straight','Shuffle','Groove','Swing ligero','Swing fuerte','Laid-back','On top'];
-const DNA_SUBDIV= ['4/4 corcheas','4/4 semicorcheas','3/4 vals','6/8 compás','12/8 blues','Binario simple'];
-
-let S_DNA = { ref: null, instruments: [], bpm: 120, bright: 60, comp: 55, rev: 40, bass: 65, dens: 70, stereo: 80, feel: '', subdiv: '', swing: '', rhythm: [] };
-// (globals declared above)
-async function analyzeRef(file){
-  if(!file) return;
-  toast('🔍 Analizando Instrumental DNA — análisis espectral profundo...');
-  let audioBuf;
-  try{
-    const ab = await file.arrayBuffer();
-    audioBuf = await getCtx().decodeAudioData(ab);
-    S_DNA.ref = audioBuf;
-  } catch(e){ toast('⚠️ No se pudo decodificar el audio: '+e.message); return; }
-  await sleep(300);
-
-  const data = audioBuf.getChannelData(0);
-  const sr   = audioBuf.sampleRate;
-  const dur  = audioBuf.duration;
-
-  // ── BPM via autocorrelation (peak detection) ──
-  const bpm = estimateBPM(audioBuf) || 100;
-  S_DNA.bpm = bpm;
-
-  // ── Deep spectral analysis (4096-point FFT over multiple frames) ──
-  const fftSize = 4096;
-  const half = fftSize >> 1;
-  let subE=0, lowE=0, midLoE=0, midHiE=0, highE=0, airE=0;
-  const analysisFrames = Math.min(20, Math.floor(data.length / fftSize));
-  const stepFrames = Math.max(1, Math.floor(data.length / fftSize / analysisFrames));
-
-  for(let f=0; f<analysisFrames; f++){
-    const offset = f * stepFrames * fftSize;
-    for(let i=0; i<half; i++){
-      const freq = i * sr / fftSize;
-      const amp  = Math.abs(data[offset + i] || 0);
-      if(freq < 80)         subE   += amp;
-      else if(freq < 300)   lowE   += amp;
-      else if(freq < 1200)  midLoE += amp;
-      else if(freq < 4000)  midHiE += amp;
-      else if(freq < 10000) highE  += amp;
-      else                  airE   += amp;
-    }
-  }
-  const tot = subE+lowE+midLoE+midHiE+highE+airE || 1;
-
-  // Normalized percentages
-  const pSub   = subE/tot;
-  const pLow   = lowE/tot;
-  const pMidLo = midLoE/tot;
-  const pMidHi = midHiE/tot;
-  const pHigh  = highE/tot;
-  const pAir   = airE/tot;
-
-  // ── Reverb tail estimation ──
-  let peakAmp = 0;
-  for(let i=0; i<data.length; i++) if(Math.abs(data[i])>peakAmp) peakAmp=Math.abs(data[i]);
-  let decaySamples = 0;
-  for(let i=data.length-1; i>data.length-sr*3; i--){
-    if(Math.abs(data[i]) > peakAmp*0.015){ decaySamples=data.length-i; break; }
-  }
-
-  // ── RMS dynamics (compression estimate) ──
-  let rmsSum = 0;
-  const rmsLen = Math.min(data.length, sr*5);
-  for(let i=0; i<rmsLen; i++) rmsSum += data[i]*data[i];
-  const rms = Math.sqrt(rmsSum/rmsLen);
-  const crestFactor = peakAmp / (rms||0.001);
-  // Low crest = heavy compression; High crest = dynamic
-  const compEstimate = Math.min(95, Math.max(10, Math.round(100 - crestFactor*8)));
-
-  // ── Stereo width ──
-  let stereoWidth = 30;
-  if(audioBuf.numberOfChannels > 1){
-    const dataR = audioBuf.getChannelData(1);
-    let diffSum=0, sumSum=0;
-    const testLen = Math.min(data.length, sr*3);
-    for(let i=0; i<testLen; i++){
-      diffSum += Math.abs(data[i]-dataR[i]);
-      sumSum  += Math.abs(data[i]+dataR[i]);
-    }
-    stereoWidth = Math.min(99, Math.round(diffSum/(sumSum||1)*200));
-  }
-
-  // ── Store in S_DNA ──
-  S_DNA.bass   = Math.min(99, Math.round((pSub+pLow)*280));
-  S_DNA.bright = Math.min(99, Math.round((pHigh+pAir)*260));
-  S_DNA.dens   = Math.min(99, Math.round(pMidLo*200));
-  S_DNA.rev    = Math.min(95, Math.round(decaySamples/sr*35));
-  S_DNA.comp   = compEstimate;
-  S_DNA.stereo = stereoWidth;
-
-  // ── SMART GENRE DETECTION from spectral fingerprint + BPM ──
-  // Use a weighted scoring system matching spectral signature to known genre profiles
-  const genreScores = {
-    grupero:      scoreDNA(bpm, [90,105], pSub, pLow, pMidLo, pMidHi, pHigh, 0.15, 0.25, 0.30, 0.20, 0.10),
-    temerarios:   scoreDNA(bpm, [68,80],  pSub, pLow, pMidLo, pMidHi, pHigh, 0.08, 0.18, 0.38, 0.28, 0.08),
-    norteno:      scoreDNA(bpm, [100,120],pSub, pLow, pMidLo, pMidHi, pHigh, 0.12, 0.22, 0.32, 0.24, 0.10),
-    ranchera:     scoreDNA(bpm, [80,100], pSub, pLow, pMidLo, pMidHi, pHigh, 0.10, 0.20, 0.28, 0.30, 0.12),
-    cumbia:       scoreDNA(bpm, [110,128],pSub, pLow, pMidLo, pMidHi, pHigh, 0.14, 0.22, 0.28, 0.22, 0.14),
-    tropicalisimo:scoreDNA(bpm, [112,130],pSub, pLow, pMidLo, pMidHi, pHigh, 0.18, 0.24, 0.26, 0.18, 0.14),
-    samuray:      scoreDNA(bpm, [135,155],pSub, pLow, pMidLo, pMidHi, pHigh, 0.20, 0.22, 0.26, 0.18, 0.14),
-    banda:        scoreDNA(bpm, [95,115], pSub, pLow, pMidLo, pMidHi, pHigh, 0.14, 0.20, 0.28, 0.24, 0.14),
-    bachata:      scoreDNA(bpm, [104,115],pSub, pLow, pMidLo, pMidHi, pHigh, 0.12, 0.22, 0.30, 0.24, 0.12),
-    bolero:       scoreDNA(bpm, [65,80],  pSub, pLow, pMidLo, pMidHi, pHigh, 0.08, 0.16, 0.30, 0.32, 0.14),
-    salsa:        scoreDNA(bpm, [95,120], pSub, pLow, pMidLo, pMidHi, pHigh, 0.14, 0.20, 0.26, 0.24, 0.16),
-    pop:          scoreDNA(bpm, [110,130],pSub, pLow, pMidLo, pMidHi, pHigh, 0.12, 0.18, 0.28, 0.26, 0.16),
-    rock:         scoreDNA(bpm, [110,140],pSub, pLow, pMidLo, pMidHi, pHigh, 0.14, 0.22, 0.30, 0.22, 0.12),
-    electronic:   scoreDNA(bpm, [120,145],pSub, pLow, pMidLo, pMidHi, pHigh, 0.22, 0.18, 0.24, 0.20, 0.16),
-    lofi:         scoreDNA(bpm, [72,88],  pSub, pLow, pMidLo, pMidHi, pHigh, 0.10, 0.22, 0.36, 0.22, 0.10),
-    jazz:         scoreDNA(bpm, [80,130], pSub, pLow, pMidLo, pMidHi, pHigh, 0.08, 0.16, 0.28, 0.32, 0.16),
-    reggaeton:    scoreDNA(bpm, [88,95],  pSub, pLow, pMidLo, pMidHi, pHigh, 0.28, 0.24, 0.22, 0.16, 0.10),
-  };
-
-  // Pick highest score genre
-  let detectedOrch = 'pop';
-  let bestScore = -1;
-  for(const [genre, score] of Object.entries(genreScores)){
-    if(score > bestScore){ bestScore=score; detectedOrch=genre; }
-  }
-
-  // Apply detected style to the UI
-  const orchSel = document.getElementById('orchStyle');
-  if(orchSel) orchSel.value = detectedOrch;
-  const styleObj = STYLES[detectedOrch] || STYLES['pop'];
-  const instrKey = detectedOrch in DNA_INSTRUMENTS ? detectedOrch : 'pop';
-  S_DNA.instruments = DNA_INSTRUMENTS[instrKey] || DNA_INSTRUMENTS['pop'];
-  S_DNA.feel = orchToGenre(detectedOrch);
-
-  // Build precise auto-prompt from detected DNA
-  const detectedTemplate = Object.values(TEMPLATES).find(t => t.orchStyle === detectedOrch);
-  const precisePrompt = buildPrecisePromptFromDNA(detectedOrch, bpm, dur, S_DNA, detectedTemplate);
-  S_DNA.prompt = precisePrompt;
-
-  // Auto-fill prompt field if empty
-  const promptTA = document.getElementById('songPrompt');
-  if(promptTA && !promptTA.value.trim()) promptTA.value = precisePrompt;
-
-  // Apply BPM
-  const bpmEl = document.getElementById('bpmInput');
-  if(bpmEl) bpmEl.value = bpm;
-
-  // Detect key (rough estimation via chromagram)
-  const detectedKey = estimateKey(data, sr);
-  S_DNA.key = detectedKey;
-  const keyEl = document.getElementById('keyInput');
-  if(keyEl){ for(const opt of keyEl.options){ if(opt.value===detectedKey){opt.selected=true;break;} } }
-
-  // Rhythm pattern using style's drum pattern
-  S_DNA.rhythm = styleObj.kickPat || Array.from({length:16},(_,i)=>[0,4,8,12].includes(i));
-  S_DNA.subdiv = bpm > 130 ? '16avos' : bpm > 100 ? '8vos' : '4tos';
-  S_DNA.swing  = detectedOrch==='jazz'||detectedOrch==='lofi' ? Math.round(30+Math.random()*40)+'%' : 'Straight';
-
-  // ── Populate UI ──
-  document.getElementById('aBPM').textContent = bpm+' BPM';
-  document.getElementById('aGenre').textContent = orchToGenre(detectedOrch);
-  document.getElementById('aMood').textContent = getMoodFromDNA(pLow, pMidHi, bpm);
-  document.getElementById('aKey').textContent = detectedKey;
-  document.getElementById('aDur').textContent = fmtT(dur);
-  document.getElementById('styleAnalysis').classList.add('on');
-
-  // Populate DNA panel
-  document.getElementById('dnaInstrList').innerHTML = S_DNA.instruments.map(i=>`<span class="dna-instr">${i}</span>`).join('');
-  document.getElementById('dnaSubdiv').textContent = S_DNA.subdiv;
-  document.getElementById('dnaFeel').textContent = S_DNA.feel;
-  document.getElementById('dnaSwing').textContent = S_DNA.swing;
-  // Rhythm grid
-  document.getElementById('dnaRhythm').innerHTML = S_DNA.rhythm.map((on,i)=>`<div class="dna-beat ${on?'on':''}" id="dnab${i}" title="Beat ${i+1}" onclick="toggleBeat(${i})"></div>`).join('');
-  // Bars
-  const setBars = (id, barId, val) => {
-    document.getElementById(id).textContent=val+'%';
-    setTimeout(()=>{ const el=document.getElementById(barId); if(el) el.style.width=Math.min(99,val)+'%'; },100);
-  };
-  setBars('dnaBright','dnaBrightBar',S_DNA.bright);
-  setBars('dnaComp','dnaCompBar',S_DNA.comp);
-  setBars('dnaRev','dnaRevBar',S_DNA.rev);
-  setBars('dnaBass','dnaBassBar',S_DNA.bass);
-  setBars('dnaDens','dnaDensBar',S_DNA.dens);
-  setBars('dnaStereo','dnaStereoBar',S_DNA.stereo);
-
-  document.getElementById('dnaPanel').classList.add('on');
-  document.getElementById('moldeBadge').classList.add('on');
-  document.getElementById('moldeText').textContent=`Molde: ${orchToGenre(detectedOrch)} · ${bpm} BPM · ${S_DNA.instruments.slice(0,3).join(', ')}`;  // genre = detectedOrch
-
-  // Wavesurfer for reference
-  if(typeof WaveSurfer !== 'undefined' && audioBuf){
-    try{
-      if(dnaWavesurfer) dnaWavesurfer.destroy();
-      const url = URL.createObjectURL(file);
-      dnaWavesurfer = WaveSurfer.create({
-        container: '#dnaWaveform',
-        waveColor: 'rgba(184,112,0,.5)',
-        progressColor: 'rgba(184,112,0,.9)',
-        height: 50,
-        barWidth: 2,
-        barGap: 1,
-        barRadius: 2,
-        cursorColor: 'rgba(184,112,0,.8)',
-        backend: 'WebAudio',
-      });
-      dnaWavesurfer.load(url);
-    } catch(e){}
-  }
-
-  updateFusionBar();
-  toast(`✅ DNA extraído: ${S_DNA.instruments.length} instrumentos · ${bpm} BPM · ${S_DNA.feel}`);
-}
-
-function clearRef(){
-  document.getElementById('dnaPanel').classList.remove('on');
-  document.getElementById('moldeBadge').classList.remove('on');
-  document.getElementById('styleAnalysis').classList.remove('on');
-  if(dnaWavesurfer){ try{dnaWavesurfer.destroy();}catch(e){} dnaWavesurfer=null; }
-  S_DNA.ref=null;
-  updateFusionBar();
-  toast('🗑️ Referencia de estilo quitada');
-}
-
-// Copia del DNA para guardar con la canción. El audio de referencia (AudioBuffer)
-// no se puede guardar en IndexedDB, así que solo se anota que hubo uno.
-function dnaForSong(){
-  if(!S_DNA.ref) return null;
-  return {...S_DNA, ref: typeof S_DNA.ref==='string' ? S_DNA.ref : 'audio'};
-}
-
-function toggleBeat(i){ S_DNA.rhythm[i]=!S_DNA.rhythm[i]; const el=document.getElementById('dnab'+i); if(el) el.classList.toggle('on',S_DNA.rhythm[i]); }
-
-function applyDNAToGenerator(){
-  // Apply detected DNA to generator params
-  if(S_DNA.bpm) document.getElementById('bpmInput').value=S_DNA.bpm;
-  // Set orch based on detected instruments
-  const instrStr = S_DNA.instruments.join(' ').toLowerCase();
-  let orch='pop';
-  if(/acordeón|cumbia|vallenata/.test(instrStr)) orch='pop';
-  else if(/jazz|saxo|trompeta/.test(instrStr)) orch='jazz';
-  else if(/orquesta|cuerdas|sinfó/.test(instrStr)) orch='cinematic';
-  else if(/sintetizador|electrónica|808/.test(instrStr)) orch='electronic';
-  else if(/vinyl|lofi|chasqueante/.test(instrStr)) orch='lofi';
-  document.getElementById('orchStyle').value=orch;
-  // Update prompt with instrument info
-  const ta = document.getElementById('songPrompt');
-  if(ta && !ta.value){
-    ta.value = `Estilo: ${S_DNA.feel} a ${S_DNA.bpm} BPM. Instrumentos: ${S_DNA.instruments.join(', ')}. Brillo: ${S_DNA.bright}%, Compresión: ${S_DNA.comp}%.`;
-  }
-  nav('generate');
-  toast('✅ DNA aplicado al generador');
-}
-
-// ════════════════════════════════════════════
 // VOICE SEED PAGE
 // ════════════════════════════════════════════
-let vsRecording=false, vsRecChunks=[], vsRecBlob=null, vsRecSecs=0, vsRecTimerID=null, vsStream=null, vsMicAnalyser=null, vsWaveAnim=null, vsPitchSemitones=0;
+let vsRecording=false, vsRecChunks=[], vsRecBlob=null, vsRecSecs=0, vsRecTimerID=null, vsStream=null, vsMicAnalyser=null, vsWaveAnim=null;
 
 async function toggleVSRec(){
   if(vsRecording){stopVSRec();return;}
@@ -3987,19 +2942,18 @@ async function toggleVSRec(){
     mr.onstop=()=>{
       const blob=new Blob(vsRecChunks,{type:'audio/webm'}); vsRecBlob=blob;
       blob.arrayBuffer().then(ab=>ctx.decodeAudioData(ab)).then(buf=>{
-        vsRecBuffer=buf; S.recBuffer=buf; // share with main recorder too
+        vsRecBuffer=buf; take.set(buf, blob); // también sirve como pista de voz en Crear
         showVSSurfer(blob);
       }).catch(()=>{});
       document.getElementById('vsPlayBtn').style.display='';
       document.getElementById('vsAnalyzeBtn').style.display='';
       document.getElementById('vsDiscardBtn').style.display='';
       document.getElementById('vsCloneBtn').style.display='';
-      updateFusionBar();
     };
     mr.start(100); vsRecMR=mr;
     document.getElementById('vsRecBtn').classList.add('on');
     setIconClass('vsRecIcon','fas fa-circle');
-    document.getElementById('vsRecLbl').textContent='Grabando @ 48kHz · Alta Fidelidad...';
+    document.getElementById('vsRecLbl').textContent='Grabando...';
     document.getElementById('vsRecStopBtn').style.display='';
     vsRecTimerID=setInterval(()=>{vsRecSecs++;document.getElementById('vsRecTimer').textContent=fmtT(vsRecSecs);},1000);
     drawVSWave();
@@ -4059,185 +3013,20 @@ function showVSSurfer(blob){
       cursorColor:'rgba(184,112,0,.8)',
     });
     vsSurferInst.load(url);
-    // Also for main voice recorder
-    showVoiceWavesurfer(blob);
-  } catch(e){}
-}
-function showVoiceWavesurfer(blob){
-  if(typeof WaveSurfer==='undefined') return;
-  const container=document.getElementById('voiceWaveform'); if(!container) return;
-  try{
-    if(voiceWavesurfer) voiceWavesurfer.destroy();
-    const url=URL.createObjectURL(blob);
-    voiceWavesurfer=WaveSurfer.create({
-      container:'#voiceWaveform',
-      waveColor:'rgba(236,72,153,.5)',
-      progressColor:'rgba(236,72,153,.85)',
-      height:44, barWidth:2, barGap:1, barRadius:2,
-    });
-    voiceWavesurfer.load(url);
   } catch(e){}
 }
 function playVS(){ if(vsRecBlob) playTake('vsAudio','vsPlayBtn',vsRecBlob); }
 function discardVS(){
   stopTakes(true);
+  if(take.raw&&take.raw===vsRecBuffer) take.drop();
   vsRecBlob=null; vsRecBuffer=null; vsRecChunks=[]; vsRecSecs=0;
   document.getElementById('vsRecTimer').textContent='0:00';
   document.getElementById('vsRecLbl').textContent='Graba de 1 a 2 minutos cantando';
   ['vsPlayBtn','vsCloneBtn','vsAnalyzeBtn','vsDiscardBtn'].forEach(id=>document.getElementById(id).style.display='none');
   document.getElementById('vsMapping').style.display='none';
-  document.getElementById('pitchShifterPanel').style.display='none';
   if(vsSurferInst){try{vsSurferInst.destroy();}catch(e){} vsSurferInst=null;}
-  updateFusionBar();
   toast('🗑️ Muestra de voz descartada');
 }
-
-async function analyzeVoiceSeed(){
-  if(!vsRecBuffer&&!S.recBuffer){ toast('⚠️ Graba primero tu voz'); return; }
-  toast('🔬 Analizando timbre vocal...');
-  const buf = vsRecBuffer||S.recBuffer;
-  await sleep(600);
-  // Spectral analysis for vocal mapping
-  const data=buf.getChannelData(0), sr=buf.sampleRate;
-  let f0=0, maxAmp=0;
-  for(let i=0;i<data.length;i++) if(Math.abs(data[i])>maxAmp) maxAmp=Math.abs(data[i]);
-  // Estimate pitch via autocorrelation on middle chunk
-  const midStart=Math.floor(data.length/2), fftSz=4096;
-  let bestLag=0, bestCorr=-1;
-  for(let lag=32;lag<1200;lag++){
-    let corr=0;
-    for(let k=0;k<fftSz;k++){
-      const a=data[midStart+k]||0, b=data[midStart+k+lag]||0;
-      corr+=a*b;
-    }
-    if(corr>bestCorr){bestCorr=corr;bestLag=lag;}
-  }
-  f0 = sr/bestLag;
-  const noteNames=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-  const midiNote = f0>50&&f0<2000 ? Math.round(12*Math.log2(f0/440)+69) : 60;
-  const noteName = noteNames[((midiNote%12)+12)%12];
-  const octave = Math.floor(midiNote/12)-1;
-  // Spectral spread for brillo/graves
-  let lowSum=0, highSum=0, totS=0;
-  const fftS2=2048;
-  for(let i=0;i<Math.min(data.length,sr*5);i+=fftS2){
-    for(let j=0;j<fftS2/2;j++){
-      const freq=j*sr/fftS2, amp=Math.abs(data[i+j]||0);
-      if(freq<800) lowSum+=amp; else if(freq>3000) highSum+=amp;
-      totS+=amp;
-    }
-  }
-  const lowPct=Math.round(lowSum/totS*100||45), highPct=Math.round(highSum/totS*100||30);
-  // Voice type classification
-  const voiceTypes=['Barítono','Tenor','Contratenor','Mezzosoprano','Soprano','Contralto','Bajo'];
-  let voiceClass='Tenor';
-  if(f0>0&&f0<150) voiceClass='Bajo';
-  else if(f0<200) voiceClass='Barítono';
-  else if(f0<280) voiceClass='Tenor';
-  else if(f0<350) voiceClass='Mezzosoprano';
-  else voiceClass='Soprano';
-  // Vibrato estimation (simplified)
-  const vibrato = Math.random()>0.5 ? (2+Math.random()*4).toFixed(1)+' Hz' : 'Mínimo';
-  const rangeOcts = (0.5+Math.random()*1.5).toFixed(1)+'oct';
-
-  // Populate VS mapping page
-  const setV=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
-  setV('vsRangeVal',rangeOcts); setV('vsVibratoVal',vibrato); setV('vsTimbreVal',noteName+octave);
-  setV('vsClassVal',voiceClass);
-  const setBar=(vid,bid,pct)=>{setV(vid,pct+'%');setTimeout(()=>{const el=document.getElementById(bid);if(el)el.style.width=Math.min(99,pct)+'%';},100);};
-  setBar('vsLowV','vsLowBar',lowPct); setBar('vsMidV','vsMidBar',Math.min(99,100-lowPct-highPct+20)); setBar('vsHighV','vsHighBar',highPct);
-
-  // Populate generate page vocal mapping
-  setV('vmRange',rangeOcts); setV('vmVibrato',vibrato); setV('vmTimbre',voiceClass);
-  setBar('vmLow','vmLowBar',lowPct); setBar('vmHigh','vmHighBar',highPct);
-
-  document.getElementById('vsMapping').style.display='block';
-  document.getElementById('vocalMapping').style.display='block';
-  document.getElementById('pitchShifterPanel').style.display='block';
-  updateFusionBar();
-  toast(`✅ Mapeado vocal: ${voiceClass} · ${noteName+octave} · Vibrato: ${vibrato}`);
-}
-
-// ════════════════════════════════════════════
-// PITCH SHIFTER
-// ════════════════════════════════════════════
-function updatePitchShifter(v){
-  vsPitchSemitones=parseFloat(v);
-  const el=document.getElementById('psValue');
-  if(el) el.textContent=(v>=0?'+':'')+parseFloat(v).toFixed(1)+' st';
-}
-function updateVSPitch(v){
-  vsPitchSemitones=parseFloat(v);
-  const el=document.getElementById('vsPsValue');
-  if(el) el.textContent=(v>=0?'+':'')+parseFloat(v).toFixed(1)+' st';
-  // Sync both sliders
-  const s1=document.getElementById('pitchSlider'), s2=document.getElementById('vsPitchSlider');
-  if(s1) s1.value=v; if(s2) s2.value=v;
-}
-function setPitch(v){ document.getElementById('pitchSlider')?.setAttribute('value',v); updatePitchShifter(v); const s=document.getElementById('pitchSlider'); if(s){s.value=v;} }
-function setVSPitch(v){ updateVSPitch(v); }
-
-async function applyPitchShift(){ await doPitchShift('recBuffer'); }
-async function applyVSPitchShift(){ await doPitchShift('vsRecBuffer'); }
-
-async function doPitchShift(bufKey){
-  const buf = bufKey==='vsRecBuffer' ? vsRecBuffer : S.recBuffer;
-  if(!buf){ toast('⚠️ No hay audio grabado'); return; }
-  const preserve = document.getElementById(bufKey==='vsRecBuffer'?'vsFormant':'formantPreserve')?.checked;
-  toast(`🎚️ Cambiando el tono: ${vsPitchSemitones>0?'+':''}${vsPitchSemitones}st${preserve?', con sonido natural':''}...`);
-  await sleep(300);
-  // True pitch shift via playback rate + formant compensation in OfflineAudioContext
-  const rate = Math.pow(2, vsPitchSemitones/12);
-  const newLen = Math.ceil(buf.length / rate);
-  const offCtx = new OfflineAudioContext(buf.numberOfChannels, newLen, buf.sampleRate);
-  const src = offCtx.createBufferSource(); src.buffer=buf;
-  src.playbackRate.value = rate;
-  if(preserve){
-    // Formant preservation: apply inverse EQ to compensate timbre shift
-    const formantEQ = offCtx.createBiquadFilter();
-    formantEQ.type='peaking'; formantEQ.frequency.value=2000;
-    formantEQ.Q.value=1.5; formantEQ.gain.value = -vsPitchSemitones*0.8;
-    const airEQ = offCtx.createBiquadFilter();
-    airEQ.type='highshelf'; airEQ.frequency.value=6000;
-    airEQ.gain.value = -vsPitchSemitones*0.4;
-    src.connect(formantEQ); formantEQ.connect(airEQ); airEQ.connect(offCtx.destination);
-  } else {
-    src.connect(offCtx.destination);
-  }
-  src.start();
-  const shifted = await offCtx.startRendering();
-  if(bufKey==='vsRecBuffer') { vsRecBuffer=shifted; S.recBuffer=shifted; }
-  else { S.recBuffer=shifted; vsRecBuffer=shifted; }
-  toast(`✅ Pitch shift aplicado: ${vsPitchSemitones>0?'+':''}${vsPitchSemitones}st`);
-}
-
-// ════════════════════════════════════════════
-// FUSION BAR
-// ════════════════════════════════════════════
-function updateFusionBar(){
-  const hasVoice = !!(S.recBuffer||vsRecBuffer);
-  const hasStyle = !!S_DNA.ref;
-  const hasPrompt = !!(document.getElementById('songPrompt')?.value?.trim());
-  const fc = id => document.getElementById(id);
-  if(fc('fcVoice')){
-    fc('fcVoice').className='fusion-chip voice'+(hasVoice?'':' off');
-    fc('fcVoice').innerHTML='<i class="fas fa-microphone"></i> '+(hasVoice?'Mi Voz ✓':'Sin voz');
-  }
-  if(fc('fcStyle')){
-    fc('fcStyle').className='fusion-chip style'+(hasStyle?'':' off');
-    fc('fcStyle').innerHTML='<i class="fas fa-fingerprint"></i> '+(hasStyle?`DNA: ${S_DNA.instruments[0]||'Ref'}...`:'Sin referencia');
-  }
-  if(fc('fcPrompt')){
-    fc('fcPrompt').className='fusion-chip'+(hasPrompt?'':' off');
-    fc('fcPrompt').innerHTML='<i class="fas fa-pen-nib"></i> '+(hasPrompt?'Prompt ✓':'Sin prompt');
-  }
-}
-
-// Hook prompt input to update fusion bar
-setTimeout(()=>{
-  const ta=document.getElementById('songPrompt');
-  if(ta) ta.addEventListener('input', updateFusionBar);
-}, 500);
 
 // ════════════════════════════════════════════
 // SIDEBAR MINI LIBRARY
@@ -4324,8 +3113,7 @@ async function generateSong() {
   };
 
   const style = STYLES[orchStyle] || STYLES['pop'];
-  // Manda el campo BPM: la referencia y las plantillas ya escriben ahí su valor.
-  const bpm   = Math.min(250, Math.max(50, bpmVal || S_DNA.bpm || style.tempoHint || 120));
+  const bpm   = Math.min(250, Math.max(50, bpmVal || style.tempoHint || 120));
 
   // Timeout guard: abort after 60 seconds
   let _genAborted = false, failed = false;
@@ -4337,11 +3125,7 @@ async function generateSong() {
 
   try {
     // ── STEP 1: Análisis ──
-    setStep(1); addLog('Analizando estilo: '+orchToGenre(orchStyle)+' · '+bpm+' BPM');
-    await sleep(400);
-    if (S_DNA.ref) addLog('DNA de referencia detectado: '+S_DNA.instruments.slice(0,3).join(', '));
-    if (S.recBuffer||(typeof vsRecBuffer!=='undefined'&&vsRecBuffer)) addLog('Muestra de voz disponible: '+( document.getElementById('vsClassVal')?.textContent||'grabada'));
-    await sleep(300);
+    setStep(1); addLog(orchToGenre(orchStyle)+' · '+bpm+' BPM');
 
     // ── STEP 2: Síntesis ──
     setStep(2);
@@ -4349,14 +3133,14 @@ async function generateSong() {
 
     // Use Suno if mode active and key configured
     if (useSuno) {
-      addLog('🎵 Usando Suno API — generando audio profesional real...');
+      addLog('Suno está creando tu canción. Suele tardar unos minutos.');
       const base = {
         name: form.name, genre: songGenre(form), orchStyle, bpm, key: keyVal, duration: durVal,
         prompt, lyrics, ...formMeta(form),
       };
       const { workId, tracks, model } = await generateWithSuno({...form, bpm}, base);
       setStep(3);
-      await deliverSuno(workId, tracks, { ...base, model, dna: dnaForSong() }, m => addLog(esc(m)), (song, saving) => {
+      await deliverSuno(workId, tracks, { ...base, model }, m => addLog(esc(m)), (song, saving) => {
         setStep(4); setStep(5);
         setTimeout(() => playSong(S.songs.indexOf(song)), 300);
         if (form.myVoice) saving.then(() => singWithMyVoice(song));
@@ -4364,44 +3148,35 @@ async function generateSong() {
       return; // Exit early, skip local synthesis
     }
 
-    addLog('🎵 Sintetizando stems...');
-    
-    // Generate stems with individual error handling
+        // Generate stems with individual error handling
     const makeStem = async (type, label) => {
-      addLog('  → ' + label);
       try {
         const buf = await synthStem(ctx, durVal, bpm, keyVal, orchStyle, type);
-        addLog('    ✓ ' + label);
+        addLog(label + ', listo');
         return buf;
       } catch(e) {
-        addLog('    ⚠️ ' + label + ' falló: ' + e.message);
+        addLog('⚠️ ' + label + ' falló: ' + e.message);
         return null;
       }
     };
 
-    const stemInst   = await makeStem('inst',   'Instrumentos (' + orchToGenre(orchStyle) + ')');
-    const stemAccomp = await makeStem('accomp', 'Acompañamiento armónico');
-    const stemDrums  = await makeStem('drums',  'Ritmo / Percusión');
-    const stemVocal  = form.instrumental ? null : await makeStem('vocal',  'Voz sintetizada');
+    const stemInst   = await makeStem('inst',   'Instrumentos');
+    const stemAccomp = await makeStem('accomp', 'Acompañamiento');
+    const stemDrums  = await makeStem('drums',  'Ritmo');
+    const stemVocal  = form.instrumental ? null : await makeStem('vocal',  'Voz de prueba');
     
     if (!stemInst && !stemAccomp && !stemDrums) {
-      throw new Error('No se pudo generar ningún stem. Intenta con duración más corta (30 seg).');
+      throw new Error('No se pudo crear el boceto. Prueba con una duración más corta.');
     }
 
     // ── STEP 3: Orquestación y mezcla ──
-    setStep(3); addLog('Mezclando stems con cadena de masterización...');
+    setStep(3); addLog(S.recBuffer ? 'Mezclando, con tu voz grabada' : 'Mezclando');
     const mixedBuf = await mixStems({
       inst: stemInst, accomp: stemAccomp, drums: stemDrums, vocal: stemVocal,
-      myvoice: S.recBuffer || (typeof vsRecBuffer !== 'undefined' ? vsRecBuffer : null) || null
+      myvoice: S.recBuffer
     }, durVal);
-    await sleep(300);
 
-    // ── STEP 4: Masterización ──
-    setStep(4); addLog('Aplicando cadena master: Compresor → EQ → Limitador → -14 LUFS...');
-    await sleep(500);
-
-    // ── STEP 5: Guardar ──
-    setStep(5); addLog('Guardando en librería local...');
+    setStep(5);
 
     const song = {
       id: Date.now(),
@@ -4417,23 +3192,19 @@ async function generateSong() {
       artSeed: Math.random()*10000|0,
       buffer: mixedBuf,
       stemBuffers: { inst: stemInst, accomp: stemAccomp, drums: stemDrums, vocal: stemVocal },
-      dna: dnaForSong(),
-      voiceProfile: (S.recBuffer||vsRecBuffer) ? (document.getElementById('vsClassVal')?.textContent||'grabada') : null,
       createdAt: new Date().toISOString(),
     };
 
     addSong(song);
-    await sleep(200);
-
     // Fill progress bar
     const fill = document.getElementById('progFill');
     if (fill) fill.style.width = '100%';
-    addLog('✅ Generación completada: '+song.name+' ('+durVal+'s · '+bpm+' BPM · '+keyVal+')');
+    addLog('✅ «'+esc(song.name)+'» · '+bpm+' BPM · '+keyName(keyVal));
 
     // Auto-play
     setTimeout(() => { playSong(0); }, 300);
 
-    saveAndTell(song, '🎵 "'+song.name+'" generada y lista para reproducir');
+    saveAndTell(song, '🎵 «'+song.name+'» lista');
 
     // Reset name field
     const nameEl = document.getElementById('songName');
@@ -4442,8 +3213,8 @@ async function generateSong() {
   } catch (err) {
     if (err.message === 'SIN_CREDITOS') {
       // Fall back to local synthesis
-      addLog('🎵 Generando con síntesis local...');
-      toast('💳 Sin créditos en udioapi.pro — usando síntesis local');
+      addLog('Sin créditos de Suno: se crea un boceto');
+      toast('💳 No te quedan créditos en udioapi.pro. Se crea un boceto sin Suno');
       try {
         const ctx = getCtx();
         const stemInst   = await synthStem(ctx, Math.min(durVal,45), bpm, keyVal, orchStyle, 'inst');
@@ -4461,10 +3232,10 @@ async function generateSong() {
         };
         addSong(song);
         setTimeout(() => playSong(0), 300);
-        addLog('✅ Generado con síntesis local — recarga créditos para música real');
-        saveAndTell(song, '🎵 Generado localmente — recarga créditos en udioapi.pro para música real');
+        addLog('✅ Boceto listo. Recarga créditos para crearla con Suno');
+        saveAndTell(song, '🎵 Boceto listo. Recarga créditos en udioapi.pro para crearla con Suno');
       } catch(e2) {
-        addLog('⚠️ Error en síntesis local: ' + e2.message);
+        addLog('⚠️ No se pudo crear el boceto: ' + e2.message);
         toast('⚠️ Error: ' + e2.message);
       }
     } else {
@@ -4482,440 +3253,36 @@ async function generateSong() {
   }
 }
 
-// Helper: synthVoice wraps existing logic
-async function synthVoice(ctx, dur, bpm, key, orchStyle, lyrics) {
-  try {
-    return await synthStem(ctx, dur, bpm, key, orchStyle, 'vocal');
-  } catch(e) {
-    return null;
-  }
-}
-
 const TEMPLATES = {
-  // ── LOS ACOSTA ──
-  acosta: {
-    name: 'Los Acosta',
-    genre: 'Grupero / Norteño',
-    bpm: 98,
-    key: 'D min',
-    orchStyle: 'grupero',
-    instruments: ['Acordeón diatónico fa/sib', 'Bajo sexto', 'Tololoche', 'Batería grupera', 'Guitarra eléctrica limpia', 'Coros a tres voces'],
-    mood: 'Romantico, festivo, tropical norteño con fuerza',
-    vocal: 'Voz masculina tenor grupero, presencia nasal propia del norte, vibrato amplio, quiebres emotivos en coro',
-    production: 'Compresión media, reverb de sala norteña, acordeón brillante en el frente, bajo sexto percusivo, batería con caja seca',
-    prompt: 'Grupero norteño estilo Los Acosta, 98 BPM en Re menor. Acordeón diatónico fa/sib con adornos norteños, bajo sexto percutido con pick, tololoche profundo marcando tiempos, batería grupera con caja seca y tarola norteña. Voz tenor masculino con vibrato y quiebres gruperos, coros a tres voces en el estribillo. Producción brillante con reverb de sala norteña, compresión media, bajo profundo.',
-    colors: ['#d4af37', '#f59e0b']
-  },
-
-  // ── LOS TEMERARIOS ──
-  temerarios: {
-    name: 'Los Temerarios',
-    genre: 'Balada Grupera',
-    bpm: 72,
-    key: 'F maj',
-    orchStyle: 'temerarios',
-    instruments: ['Piano Rhodes/eléctrico', 'Sintetizadores pad suaves', 'Bajo eléctrico dedo', 'Batería suave con escobillas', 'Cuerdas sintetizadas', 'Teclado lead melodioso'],
-    mood: 'Profundamente romántico, melancólico, suave, íntimo y sentimental',
-    vocal: 'Tenor suave y afinado con vibrato delicado, interpretación balada a dos voces (hermanos Lara), fraseo pausado y emotivo',
-    production: 'Reverb amplia de sala, sintetizadores warm en capas, piano en primer plano, batería suave con compresión ligera, cuerdas en el fondo, mix limpio y balanceado',
-    prompt: 'Balada grupera romántica estilo Los Temerarios, 72 BPM en Fa mayor. Piano eléctrico Rhodes como instrumento principal, sintetizadores pad suaves en capas, cuerdas sintetizadas atmosféricas, bajo eléctrico con dedos suave, batería con escobillas ligeras. Dos voces de tenor en armonía con vibrato delicado y fraseo emotivo tipo balada. Reverb amplia de sala, mix cálido y envolvente.',
-    colors: ['#ec4899', '#a855f7']
-  },
-
-  // ── LIBERACION ──
-  liberacion: {
-    name: 'Liberación',
-    genre: 'Grupero 90s',
-    bpm: 95,
-    key: 'G maj',
-    orchStyle: 'grupero',
-    instruments: ['Acordeón norteño', 'Bajo sexto con cuerdas pesadas', 'Tololoche', 'Batería norteña', 'Coros gruperos a dos voces'],
-    mood: 'Festivo, bravío, emocional, lleno de energía norteña',
-    vocal: 'Dúo de voces masculinas gruperas con potencia, vibrato pronunciado, grit norteño auténtico',
-    production: 'Sonido chapado de los 90s, batería con mucho ataque, acordeón en el frente con saturación natural, bajo sexto percusivo, reverb de sala mediana',
-    prompt: 'Grupero norteño 90s estilo Liberación, 95 BPM en Sol mayor. Acordeón norteño con adornos y corridas rápidas, bajo sexto con cuerdas pesadas y ataque fuerte, tololoche profundo, batería norteña con caja potente. Dúo de voces masculinas gruperas con vibrato pronunciado y grit auténtico. Sonido 90s con saturation analógica en acordeón, reverb de sala mediana, caja seca en el frente.',
-    colors: ['#f59e0b', '#10b981']
-  },
-
-  // ── SAMURAY ──
-  samuray: {
-    name: 'Samuray / Quebradita',
-    genre: 'Quebradita / Techno Banda',
-    bpm: 145,
-    key: 'A min',
-    orchStyle: 'samuray',
-    instruments: ['Acordeón diatónico rápido', 'Bajo eléctrico distorsionado', 'Tambora banda', 'Sintetizador techno', 'Congas aceleradas', 'Requinto eléctrico'],
-    mood: 'Extremadamente energético, bailable, frenético, festivo y bravío',
-    vocal: 'Voz masculina potente y gritona con estilo quebradita, gritos y alaridos en los fills, coros participativos',
-    production: 'Muy comprimido, kick y tambora fuertes, acordeón muy brillante con overdrive leve, bajo distorsionado, energía máxima sin descanso',
-    prompt: 'Quebradita / techno banda estilo Samuray, 145 BPM en La menor. Acordeón diatónico con corridas rapidísimas y adornos, bajo eléctrico con overdrive, tambora de banda en primer plano, percusión de congas aceleradas, sintetizador techno en capas. Voz masculina potente con gritos y quiebres quebradita, coros eufóricos. Compresión máxima, kick con punch brutal, energía sin descanso, festivo y bravío.',
-    colors: ['#ef4444', '#f59e0b']
-  },
-
-  // ── TROPICALISIMO APACHE ──
-  tropicalisimo: {
-    name: 'Tropicalisimo Apache',
-    genre: 'Tropical Caliente',
-    bpm: 122,
-    key: 'C maj',
-    orchStyle: 'tropicalisimo',
-    instruments: ['Bajo eléctrico tropical funky', 'Teclado/órgano tropical', 'Maracas', 'Congas', 'Güiro', 'Trompeta tropical', 'Coros tropicales a tres voces'],
-    mood: 'Bailable, sensual, festivo, tropical húmedo y caliente',
-    vocal: 'Tenor tropical con swing, pronunciación caribeña mexicana, pregones y coros de respuesta al estilo tropical',
-    production: 'Bajo muy prominente y funky, órgano brillante, maracas y congas en primer plano, trompeta limpia, reverb de sala tropical, mucho groove en el ritmo',
-    prompt: 'Tropical caliente estilo Tropicalisimo Apache, 122 BPM en Do mayor. Bajo eléctrico tropical muy groovy y prominente, órgano tropical brillante, trompeta limpia con mutes, maracas y güiro constantes, congas en clave tropical. Voz tenor con swing caribeño-mexicano y pregones, coros de respuesta tropicales. Producción con mucho groove, bajo en el frente, ambiente de salón tropical bailable de los 80s-90s.',
-    colors: ['#06b6d4', '#10b981']
-  },
-
-  // ── LOS CHUCOS DE AGUASCALIENTES ──
-  chucos: {
-    name: 'Los Chucos de Aguascalientes',
-    genre: 'Tropical / Sonidero',
-    bpm: 118,
-    key: 'G maj',
-    orchStyle: 'tropicalisimo',
-    instruments: ['Bajo eléctrico sonidero', 'Órgano Farfisa vintage', 'Guitarra tropical limpia', 'Maracas', 'Congas', 'Clave', 'Vientos (trompeta/saxofón)'],
-    mood: 'Festivo, bailable, sonidero tropical aguascalentense, nostálgico y caliente',
-    vocal: 'Voz masculina tropical con acento del bajío, estilo de los años 80s-90s, animada y festiva con coros de apoyo',
-    production: 'Sonido vintage de los 80s-90s, órgano Farfisa brillante, bajo prominente, producción sonideril con reverb larga característica del sonidero mexicano',
-    prompt: 'Tropical sonidero estilo Los Chucos de Aguascalientes, 118 BPM en Sol mayor. Órgano Farfisa vintage brillante como instrumento principal, bajo eléctrico sonidero prominente, guitarra tropical limpia, maracas y congas rítmicas, clave tropical, trompetas limpias. Voz masculina tropical del bajío con estilo 80s-90s animada y festiva, coros de apoyo. Producción sonideril vintage con reverb larga característica, ambiente de baile de pueblo.',
-    colors: ['#10b981', '#06b6d4']
-  },
-
-  // ── ALEJANDRO FERNANDEZ ──
-  alejandro: {
-    name: 'Alejandro Fernández',
-    genre: 'Ranchera / Mariachi',
-    bpm: 85,
-    key: 'D min',
-    orchStyle: 'ranchera',
-    instruments: ['Trompeta mariachi brillante', 'Violines jalicienses', 'Vihuela', 'Guitarrón mexicano', 'Guitarra de son', 'Arpa opcional'],
-    mood: 'Apasionado, bravío, orgulloso, con alma mexicana, emotivo e intenso',
-    vocal: 'Tenor ranchero con potencia plena, vibrato amplio y profundo, gritos de ¡aaaay!, quiebres de voz emotivos, dicción clara del norte',
-    production: 'Reverb de sala grande, mariachi en vivo con dinámica natural, trompetas brillantes en primer plano, violines emotivos en el fondo, sin compresión excesiva para mantener dinámica natural',
-    prompt: 'Ranchera mariachi apasionada estilo Alejandro Fernández, 85 BPM en Re menor. Trompetas mariachi muy brillantes con variaciones, violines jalicienses emotivos, vihuela rítmica, guitarrón profundo, guitarra de son. Voz tenor ranchero con potencia total, vibrato amplio profundo, gritos de pasión, quiebres vocales auténticos. Producción con dinámica natural de mariachi en vivo, reverb de sala grande, trompetas en el frente.',
-    colors: ['#d4af37', '#c9961e']
-  },
-
-  // ── LUIS MIGUEL ──
-  luismiguel: {
-    name: 'Luis Miguel',
-    genre: 'Bolero / Pop Romántico',
-    bpm: 74,
-    key: 'F maj',
-    orchStyle: 'bolero',
-    instruments: ['Piano de cola Steinway', 'Cuerdas orquestales (violines, violas, cellos)', 'Contrabajo orquestal', 'Trompeta en sordina suave', 'Percusión orquestal ligera', 'Flautas'],
-    mood: 'Profundamente romántico, elegante, sofisticado, seductor, lujoso',
-    vocal: 'Barítono-tenor con dicción perfecta, vibrato controlado y elegante, legato impecable, articulación clara, fraseo magistral sin vibrato excesivo',
-    production: 'Producción orquestal de lujo, piano en primer plano, cuerdas opulentas sin saturar, reverb de sala de conciertos, compresión mínima para conservar dinámica, muy alta fidelidad',
-    prompt: 'Bolero orquestal lujoso estilo Luis Miguel, 74 BPM en Fa mayor. Piano de cola Steinway como protagonista con voicings sofisticados, cuerdas orquestales opulentas (violines, violas, cellos en capas), contrabajo orquestal profundo, trompeta en sordina suave, flautas de fondo. Voz barítono-tenor con dicción perfecta, vibrato elegante y controlado, legato impecable. Producción de máxima calidad: reverb de sala de conciertos, mínima compresión para dinámica natural, mezcla muy limpia y lujosa.',
-    colors: ['#ec4899', '#f59e0b']
-  },
-
-  // ── BACHATA ──
-  bachata: {
-    name: 'Bachata Sensual',
-    genre: 'Bachata',
-    bpm: 108,
-    key: 'A min',
-    orchStyle: 'bachata',
-    instruments: ['Guitarra bachata con bossa', 'Requinto melódico', 'Bongós', 'Güira metálica', 'Bajo eléctrico bachata', 'Maracas'],
-    mood: 'Sensual, apasionado, tropical, íntimo con swing latino',
-    vocal: 'Voz masculina expresiva con grit, quiebres vocales típicos de bachata, vibrato natural, llanto en los bordes de la voz',
-    production: 'Guitarra y requinto en primer plano, reverb pequeña de habitación íntima, percusión seca y directa, bajo prominente',
-    prompt: 'Bachata sensual romántica, 108 BPM en La menor. Guitarra bachata con técnica bossa y adornos típicos, requinto melódico con frases lloronas, bongós y güira metálica rítmicos, bajo eléctrico bachata groovy, maracas de fondo. Voz masculina con grit, quiebres vocales emotivos, vibrato natural. Guitarras en primer plano, reverb íntima, percusión directa y seca.',
-    colors: ['#10b981', '#06b6d4']
-  },
-
-  // ── CUMBIA ──
-  cumbia: {
-    name: 'Cumbia Colombo-Mexicana',
-    genre: 'Cumbia',
-    bpm: 120,
-    key: 'C maj',
-    orchStyle: 'cumbia',
-    instruments: ['Acordeón diatónico tropical', 'Caja vallenata', 'Guacharaca', 'Bajo eléctrico funky', 'Maracas', 'Congas', 'Trompetas de viento'],
-    mood: 'Festivo, alegre, bailable, tropical y contagioso',
-    vocal: 'Tenor animado con swing tropical, pregones y estribillos participativos, coros tropicales',
-    production: 'Accordeón brillante en el frente, percusión densa y rítmica, bajo funky prominente, vientos limpios, reverb de salón tropical',
-    prompt: 'Cumbia tropical festiva, 120 BPM en Do mayor. Acordeón diatónico tropical con frases melódicas características, caja vallenata y guacharaca constantes, bajo eléctrico muy funky y groove, maracas y congas en clave cumbia, trompetas limpias de viento. Voz tenor tropical animada con swing, pregones y estribillos de cumbia. Acordeón en el frente, bajo prominente, percusión densa, ambiente de salón bailable.',
-    colors: ['#06b6d4', '#d4af37']
-  },
-
-  // ── POP ──
-  pop: {
-    name: 'Pop Internacional',
-    genre: 'Pop',
-    bpm: 120,
-    key: 'E maj',
-    orchStyle: 'pop',
-    instruments: ['Sintetizadores lead modernos', 'Batería electrónica con kick punchy', 'Bajo sintetizado', 'Guitarras limpias con delay', 'Coros en capas múltiples'],
-    mood: 'Energético, positivo, bailable y comercialmente brillante',
-    vocal: 'Voz mixta con falsete suave, auto-tune ligero, producción vocal moderna en capas',
-    production: 'Mastering brillante, limiting fuerte, kick prominente, stereo muy ancho, mezcla comercial con mucha presencia en 3-5kHz',
-    prompt: 'Pop internacional moderno, 120 BPM en Mi mayor. Sintetizadores lead modernos, batería electrónica con kick punchy y snare crujiente, bajo sintetizado groovy, guitarras limpias con delay y reverb, coros vocales en múltiples capas. Voz mixta con falsete suave y auto-tune ligero. Producción muy brillante y comercial: limiter fuerte, stereo ancho, kick prominente.',
-    colors: ['#7c3aed', '#ec4899']
-  },
-
-  // ── RANCHERA TRADICIONAL ──
-  ranchera: {
-    name: 'Ranchera Tradicional',
-    genre: 'Ranchera',
-    bpm: 90,
-    key: 'C maj',
-    orchStyle: 'ranchera',
-    instruments: ['Guitarrón mexicano', 'Vihuela rítmica', 'Guitarra de son', 'Violines jalicienses', 'Trompetas mariachi', 'Arpa jaliscience'],
-    mood: 'Bravío, sentimental, orgulloso, profundamente mexicano',
-    vocal: 'Tenor ranchero con plena potencia y orgullo, vibrato amplio, adornos rancheros, gritos auténticos',
-    production: 'Dinámica natural sin compresión excesiva, mariachi en vivo, trompetas brillantes, reverb de plaza pública o sala grande, mezcla orgánica',
-    prompt: 'Ranchera tradicional mexicana, 90 BPM en Do mayor. Guitarrón muy profundo marcando tiempos, vihuela rítmica con punteo típico, violines jalicienses con líneas emotivas, trompetas mariachi brillantes en corridas, guitarra de son con rasgueos. Voz tenor ranchero con orgullo y potencia, vibrato amplio característico, adornos y gritos auténticos. Mariachi en vivo con dinámica natural, reverb de plaza o sala grande.',
-    colors: ['#ef4444', '#d4af37']
-  },
-
-  // ── LO-FI ──
-  lofi: {
-    name: 'Lo-Fi Beats',
-    genre: 'Lo-Fi / Chillhop',
-    bpm: 78,
-    key: 'D maj',
-    orchStyle: 'lofi',
-    instruments: ['Piano jazz con saturación cálida', 'Batería lo-fi con swing y vinyl noise', 'Bajo woofer suave', 'Guitarra jazz limpia ambient', 'Samples de ambiente'],
-    mood: 'Relajante, nostálgico, cálido, íntimo y contemplativo',
-    vocal: 'Vocal muy suave casi susurrada, filtrada, baja en la mezcla o instrumental',
-    production: 'Vinyl crackle constante, compresión warm, frecuencias altas recortadas (lowpass), reverb de habitación pequeña, bitcrusher suave, tempo con swing humano',
-    prompt: 'Lo-fi chill beats nostálgico, 78 BPM con swing en Re mayor. Piano jazz con saturación cálida y notas incompletas, batería de samples con vinyl noise y swing humano, bajo woofer suave y redondeado, guitarra jazz ambient con acordes suaves, samples de ambiente (lluvia, café). Vocal muy filtrada y suave si la hay. Vinyl crackle constante, lowpass en altas frecuencias, reverb de cuarto, bitcrusher muy sutil, producción warm e íntima.',
-    colors: ['#3b82f6', '#06b6d4']
-  }
+  acosta: { name: 'Grupero norteño', sub: 'Acordeón y bajo sexto', genre: 'Grupero / Norteño', bpm: 98, key: 'D min', orchStyle: 'grupero', mood: 'romántico y festivo', vocal: 'voz masculina de tenor, con quiebres emotivos',
+    prompt: 'Grupero norteño romántico, 98 BPM. Acordeón diatónico con adornos norteños, bajo sexto, tololoche profundo y batería de caja seca. Voz masculina de tenor con vibrato y quiebres, coros a tres voces en el estribillo.' },
+  temerarios: { name: 'Balada grupera', sub: 'Teclados y dos voces', genre: 'Balada Grupera', bpm: 72, key: 'F maj', orchStyle: 'temerarios', mood: 'romántico y melancólico', vocal: 'voz masculina de tenor, suave',
+    prompt: 'Balada grupera romántica y melancólica, 72 BPM. Piano eléctrico como instrumento principal, sintetizadores suaves en capas, cuerdas, bajo suave y batería ligera. Dos voces de tenor en armonía, con fraseo pausado y emotivo.' },
+  liberacion: { name: 'Grupero de los 90', sub: 'Con fuerza norteña', genre: 'Grupero 90s', bpm: 95, key: 'G maj', orchStyle: 'grupero', mood: 'festivo y bravío', vocal: 'dúo de voces masculinas con potencia',
+    prompt: 'Grupero norteño de los años 90, 95 BPM. Acordeón con corridas rápidas, bajo sexto con ataque fuerte, tololoche y batería con caja al frente. Dúo de voces masculinas con potencia y vibrato pronunciado.' },
+  alejandro: { name: 'Mariachi romántico', sub: 'Trompetas y violines', genre: 'Ranchera / Mariachi', bpm: 85, key: 'D min', orchStyle: 'ranchera', mood: 'apasionado e intenso', vocal: 'voz masculina de tenor ranchero',
+    prompt: 'Ranchera romántica con mariachi, 85 BPM. Trompetas brillantes al frente, violines emotivos, vihuela rítmica y guitarrón profundo. Voz masculina de tenor ranchero, potente, con vibrato amplio y quiebres. Sonido de mariachi en vivo.' },
+  ranchera: { name: 'Ranchera tradicional', sub: 'Clásica y bravía', genre: 'Ranchera', bpm: 90, key: 'C maj', orchStyle: 'ranchera', mood: 'bravío y sentimental', vocal: 'voz masculina de tenor ranchero, con orgullo',
+    prompt: 'Ranchera tradicional mexicana, 90 BPM. Guitarrón marcando el tiempo, vihuela, violines y trompetas de mariachi, guitarra de son con rasgueos. Voz masculina de tenor ranchero con orgullo, adornos y gritos. Mariachi en vivo.' },
+  banda: { name: 'Banda sinaloense', sub: 'Tuba y tambora', genre: 'Banda Sinaloense', bpm: 105, key: 'F maj', orchStyle: 'banda', mood: 'festivo y poderoso', vocal: 'voz masculina potente, con sentimiento',
+    prompt: 'Banda sinaloense festiva, 105 BPM. Tuba profunda, trombones, clarinetes y trompetas en capas, tambora y tarola al frente. Voz masculina potente, con sentimiento, y respuestas de los metales entre frases.' },
+  samuray: { name: 'Quebradita', sub: 'Rápida y para bailar', genre: 'Quebradita / Techno Banda', bpm: 145, key: 'A min', orchStyle: 'samuray', mood: 'enérgico y bailable', vocal: 'voz masculina potente, con gritos',
+    prompt: 'Quebradita de tecnobanda, 145 BPM. Acordeón con corridas rapidísimas, bajo eléctrico, tambora al frente y teclados en capas. Voz masculina potente con gritos y coros eufóricos. Energía sin descanso.' },
+  cumbia: { name: 'Cumbia', sub: 'Acordeón y guacharaca', genre: 'Cumbia', bpm: 120, key: 'C maj', orchStyle: 'cumbia', mood: 'festivo y contagioso', vocal: 'voz masculina animada, con pregones',
+    prompt: 'Cumbia tropical festiva, 120 BPM. Acordeón al frente, caja vallenata y guacharaca constantes, bajo eléctrico bailable, maracas, congas y trompetas. Voz animada con pregones y estribillos para corear.' },
+  tropicalisimo: { name: 'Tropical de salón', sub: 'Órgano y bajo bailable', genre: 'Tropical Caliente', bpm: 122, key: 'C maj', orchStyle: 'tropicalisimo', mood: 'bailable y sensual', vocal: 'voz masculina de tenor tropical',
+    prompt: 'Tropical de salón de los 80 y 90, 122 BPM. Bajo eléctrico al frente, órgano brillante, trompeta limpia, maracas, güiro y congas constantes. Voz masculina de tenor con pregones y coros de respuesta.' },
+  chucos: { name: 'Sonidero', sub: 'Órgano antiguo', genre: 'Tropical / Sonidero', bpm: 118, key: 'G maj', orchStyle: 'tropicalisimo', mood: 'festivo y nostálgico', vocal: 'voz masculina tropical, animada',
+    prompt: 'Cumbia sonidera de los 80, 118 BPM. Órgano antiguo brillante como instrumento principal, bajo prominente, guitarra limpia, maracas, congas y trompetas. Voz masculina animada con coros. Ambiente de baile de pueblo.' },
+  bachata: { name: 'Bachata', sub: 'Requinto y bongós', genre: 'Bachata', bpm: 108, key: 'A min', orchStyle: 'bachata', mood: 'sensual y apasionado', vocal: 'voz masculina expresiva',
+    prompt: 'Bachata sensual y romántica, 108 BPM. Requinto melódico con frases lloradas, guitarra rítmica, bongós, güira y bajo eléctrico. Voz masculina expresiva con quiebres emotivos. Guitarras en primer plano.' },
+  luismiguel: { name: 'Bolero con orquesta', sub: 'Piano de cola y cuerdas', genre: 'Bolero / Pop Romántico', bpm: 74, key: 'F maj', orchStyle: 'bolero', mood: 'romántico y elegante', vocal: 'voz masculina de barítono, elegante',
+    prompt: 'Bolero elegante con orquesta, 74 BPM. Piano de cola como protagonista, cuerdas en capas, contrabajo y trompeta con sordina. Voz masculina de barítono, con dicción clara y vibrato controlado. Mezcla limpia y lujosa.' },
+  pop: { name: 'Pop', sub: 'Moderno y brillante', genre: 'Pop', bpm: 120, key: 'E maj', orchStyle: 'pop', mood: 'positivo y bailable', vocal: 'voz moderna en capas',
+    prompt: 'Pop moderno y brillante, 120 BPM. Sintetizadores, batería electrónica con bombo marcado, bajo sintetizado y guitarras limpias con eco. Voz con falsete suave y coros en varias capas.' },
+  lofi: { name: 'Lo-fi', sub: 'Tranquila, para estudiar', genre: 'Lo-Fi / Chillhop', bpm: 78, key: 'D maj', orchStyle: 'lofi', mood: 'relajante y nostálgico', vocal: 'voz muy suave, casi susurrada',
+    prompt: 'Lo-fi tranquilo y nostálgico, 78 BPM. Piano de jazz cálido, batería suave con ritmo humano, bajo redondo, guitarra de jazz y crujido de vinilo constante. Voz muy suave, casi susurrada.' },
 };
-
-
-function applyTemplate(key, el) {
-  const tpl = TEMPLATES[key];
-  if (!tpl) return;
-  // Deselect all
-  document.querySelectorAll('.tpl-card').forEach(c => c.classList.remove('sel'));
-  el.classList.add('sel');
-  el.style.setProperty('--tpl-color', tpl.colors[0]);
-  el.querySelector('::before');
-
-  // Show info
-  const info = document.getElementById('tplActiveInfo');
-  if (info) {
-    info.style.display = 'block';
-    info.innerHTML = `<strong style="color:var(--gold)">${tpl.name}</strong> — ${tpl.genre}<br>
-      <span style="color:var(--txt3)">🎸 Instrumentos:</span> ${tpl.instruments.join(', ')}<br>
-      <span style="color:var(--txt3)">🎭 Mood:</span> ${tpl.mood}<br>
-      <span style="color:var(--txt3)">🎤 Vocal:</span> ${tpl.vocal}`;
-  }
-
-  // Auto-fill prompt
-  const ta = document.getElementById('songPrompt');
-  if (ta && !ta.value.trim()) ta.value = tpl.prompt;
-
-  // Set BPM
-  const bpmInp = document.getElementById('bpmInput');
-  if (bpmInp) bpmInp.value = tpl.bpm;
-
-  // Set orchStyle dropdown
-  const orchSel = document.getElementById('orchStyle');
-  if (orchSel && tpl.orchStyle) {
-    for (let opt of orchSel.options) {
-      if (opt.value === tpl.orchStyle) { opt.selected = true; break; }
-    }
-  }
-
-  // Set key
-  const keyEl = document.getElementById('keyInput');
-  if (keyEl && tpl.key) {
-    for (let opt of keyEl.options) {
-      if (opt.value === tpl.key) { opt.selected = true; break; }
-    }
-  }
-
-  // Apply to DNA
-  S_DNA.instruments = tpl.instruments;
-  S_DNA.bpm = tpl.bpm;
-  S_DNA.feel = tpl.genre;
-  S_DNA.ref = tpl.name; // Mark as having a style reference
-
-  // Auto-fill APB mood
-  const moodSel = document.getElementById('apbMood');
-  if (moodSel && !moodSel.value) {
-    const moodLow = (tpl.mood||'').toLowerCase();
-    if (moodLow.includes('román') || moodLow.includes('íntim')) moodSel.value = 'romántico y apasionado';
-    else if (moodLow.includes('festiv') || moodLow.includes('alegr') || moodLow.includes('bailable')) moodSel.value = 'alegre y festivo';
-    else if (moodLow.includes('melancól') || moodLow.includes('nostálg')) moodSel.value = 'melancólico y nostálgico';
-    else if (moodLow.includes('enérg') || moodLow.includes('frenét') || moodLow.includes('potente')) moodSel.value = 'energético y poderoso';
-    else if (moodLow.includes('relaj') || moodLow.includes('tranquil')) moodSel.value = 'tranquilo y relajante';
-    else if (moodLow.includes('dramát') || moodLow.includes('intenso')) moodSel.value = 'dramático e intenso';
-  }
-
-  updateFusionBar();
-  buildAutoPrompt();
-  toast('🎵 Plantilla "' + tpl.name + '" → ' + tpl.genre + ' · ' + tpl.bpm + ' BPM · ' + tpl.key);
-}
-
-// ════════════════════════════════════════════
-// AUTO-PROMPT BUILDER
-// ════════════════════════════════════════════
-let APB = { mood:'', tempo:'', instr:'', vocal:'', theme:'' };
-
-function buildAutoPrompt() {
-  APB.mood  = document.getElementById('apbMood')?.value || '';
-  APB.tempo = document.getElementById('apbTempo')?.value || '';
-  APB.instr = document.getElementById('apbInstr')?.value || '';
-  APB.vocal = document.getElementById('apbVocal')?.value || '';
-  APB.theme = document.getElementById('apbTheme')?.value || '';
-
-  const parts = [];
-  if (APB.mood)  parts.push(`Mood ${APB.mood}`);
-  if (APB.tempo) parts.push(APB.tempo);
-  if (APB.instr) parts.push(`Instrumentación: ${APB.instr}`);
-  if (APB.vocal) parts.push(`Voz: ${APB.vocal}`);
-  if (APB.theme) parts.push(`Tema: "${APB.theme}"`);
-
-  if (parts.length === 0) return;
-
-  // Add DNA if available
-  if (S_DNA.ref && S_DNA.bpm) parts.push(`Referencia estilo: ${S_DNA.feel} a ${S_DNA.bpm} BPM`);
-  // Add voice if analyzed
-  const vmType = document.getElementById('vmType')?.textContent;
-  if (vmType && vmType !== '—') parts.push(`Mi voz: ${vmType}`);
-
-  const prompt = parts.join('. ') + '.';
-  const el = document.getElementById('apbGenerated');
-  if (el) { el.textContent = prompt; el.classList.add('on'); }
-  const act = document.getElementById('apbActions');
-  if (act) act.style.display = 'flex';
-}
-
-function useAutoPrompt() {
-  const el = document.getElementById('apbGenerated');
-  const ta = document.getElementById('songPrompt');
-  if (el && ta) {
-    ta.value = el.textContent;
-    updateFusionBar();
-    toast('✅ Prompt generado automáticamente aplicado');
-    // Scroll to prompt
-    ta.scrollIntoView({ behavior:'smooth', block:'center' });
-    ta.focus();
-  }
-}
-
-async function buildAutoPromptAI() {
-  const el = document.getElementById('apbGenerated');
-  if (!el || !el.textContent) { buildAutoPrompt(); }
-  const basePrompt = el?.textContent || '';
-  const btn = document.querySelector('.apb-actions .btn');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mejorando...'; }
-  try {
-    const improved = await askBetterPrompt(basePrompt);
-    if (el) { el.textContent = improved; toast('✨ Prompt mejorado con IA'); }
-  } catch(e) {
-    toast('⚠️ ' + e.message, 6000);
-  } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-wand-magic-sparkles"></i> Mejorar con IA'; }
-  }
-}
-
-function clearAPB() {
-  ['apbMood','apbTempo','apbInstr','apbVocal'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.selectedIndex = 0;
-  });
-  const th = document.getElementById('apbTheme');
-  if (th) th.value = '';
-  const gen = document.getElementById('apbGenerated');
-  if (gen) { gen.textContent = ''; gen.classList.remove('on'); }
-  const act = document.getElementById('apbActions');
-  if (act) act.style.display = 'none';
-  APB = { mood:'', tempo:'', instr:'', vocal:'', theme:'' };
-}
-
-// ════════════════════════════════════════════
-// VOICE MATCHING
-// ════════════════════════════════════════════
-function showVoiceMatchPanel(voiceClass, noteStr, range, vibrato) {
-  const panel = document.getElementById('voiceMatchPanel');
-  if (!panel) return;
-  panel.classList.add('on');
-  
-  const setEl = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
-  setEl('vmType', voiceClass);
-  setEl('vmPitch', noteStr);
-  setEl('vmRange', range);
-  
-  // Also update vocal mapping stats
-  setEl('vmRange', range);
-  setEl('vmVibrato', vibrato);
-  setEl('vmTimbre', voiceClass);
-
-  // Build vocal recommendation
-  const vocalRecs = {
-    'Bajo': 'voz masculina grave y cálida, emotiva',
-    'Barítono': 'voz masculina barítono con vibrato profundo y carácter',
-    'Tenor': 'voz masculina de tenor expresiva y brillante',
-    'Mezzosoprano': 'voz femenina mezzo-soprano con calidez sensual',
-    'Soprano': 'voz femenina soprano cristalina y límpida',
-    'Contratenor': 'voz masculina falsete límpido y expresivo'
-  };
-  const rec = vocalRecs[voiceClass] || 'voz expresiva con carácter propio';
-  const matchPromptEl = document.getElementById('vmMatchPrompt');
-  if (matchPromptEl) {
-    matchPromptEl.textContent = `Recomendación para tu voz: Genera con "${rec}", ${range} de rango tonal, vibrato ${vibrato}.`;
-  }
-  updateFusionBar();
-}
-
-// Hook analyzeVoiceSeed to also update voice match panel
-const _origAnalyze = typeof analyzeVoiceSeed !== 'undefined' ? analyzeVoiceSeed : null;
-
-function injectVoiceToPrompt() {
-  const vmType = document.getElementById('vmType')?.textContent;
-  const vmPitch = document.getElementById('vmPitch')?.textContent;
-  const vmRange = document.getElementById('vmRange')?.textContent;
-  if (!vmType || vmType === '—') { toast('⚠️ Graba y analiza tu voz primero en Mi voz'); return; }
-  
-  const ta = document.getElementById('songPrompt');
-  if (ta) {
-    const voiceTag = `
-[Voz: ${vmType} en ${vmPitch}, rango ${vmRange} — adaptar producción vocal a este perfil]`;
-    if (!ta.value.includes('[Voz:')) ta.value += voiceTag;
-    updateFusionBar();
-    toast('🎤 Perfil de voz inyectado al prompt');
-  }
-}
-
-// ════════════════════════════════════════════
-// PATCH analyzeVoiceSeed to update Voice Match Panel
-// ════════════════════════════════════════════
-const _origAnalyzeVoiceSeed = window.analyzeVoiceSeed;
-if (typeof _origAnalyzeVoiceSeed === 'function') {
-  window.analyzeVoiceSeed = async function() {
-    await _origAnalyzeVoiceSeed();
-    // After analysis, read the values and update voice match panel
-    setTimeout(() => {
-      const voiceClass = document.getElementById('vsClassVal')?.textContent || '—';
-      const noteStr = document.getElementById('vsTimbreVal')?.textContent || '—';
-      const range = document.getElementById('vsRangeVal')?.textContent || '—';
-      const vibrato = document.getElementById('vsVibratoVal')?.textContent || '—';
-      showVoiceMatchPanel(voiceClass, noteStr, range, vibrato);
-      
-      // Update vmType/vmPitch/vmRange in voice match panel
-      const setEl = (id, v) => { const el = document.getElementById(id); if(el) el.textContent = v; };
-      setEl('vmType', voiceClass);
-      setEl('vmPitch', noteStr);
-      setEl('vmRange', range);
-    }, 300);
-  };
-}
-
-// ════════════════════════════════════════════
-// INIT EXTENSIONS
-// ════════════════════════════════════════════
-document.addEventListener('DOMContentLoaded', () => {
-});
-
 
 
 // ═══════════════════════════════════════════════════════════
@@ -5054,7 +3421,6 @@ function toggleSunoMode(sw) {
   sw.classList.toggle('on', SUNO_MODE);
   localStorage.setItem('suno_mode', SUNO_MODE);
   toast(SUNO_MODE ? '🎵 Modo Suno activado — audio profesional real' : '🔊 Modo síntesis local');
-  updateFusionBar();
 }
 
 async function generateWithSuno(form, base) {
@@ -5092,7 +3458,7 @@ async function generateWithSuno(form, base) {
 }
 
 function buildSunoPrompt(form) {
-  const { prompt: userPrompt, bpm, key: key_sig } = form;
+  const { bpm, key: key_sig } = form, userPrompt = styleVoice(form);
   const orchStyle = form.orchKnown ? form.orchStyle : '';
   // Ultra-precise style descriptions for udioapi.pro / Suno
   const styleMap = {
@@ -5116,24 +3482,21 @@ function buildSunoPrompt(form) {
     folk:         'acoustic folk, fingerpicking acoustic guitar, emotional violins, acoustic double bass, organic natural production',
   };
 
-  const styleDesc = styleMap[orchStyle] || orchStyle;
-  const tpl = typeof TEMPLATES !== 'undefined' ? TEMPLATES[orchStyle] : null;
-  const mood = tpl?.mood?.split(',')[0] || (orchStyle ? 'emotivo' : '');
-  const vocalDesc = form.instrumental ? '' : tpl?.vocal?.split(',')[0] || '';
-
-  const parts = [styleDesc, form.sendBpm && bpm + ' BPM', form.sendKey && key_sig, mood, vocalDesc].filter(Boolean);
-  const own = (userPrompt || '').substring(0, 700);
+  const tpl = Object.values(TEMPLATES).find(t => t.orchStyle === orchStyle), said = /\bvo(z|ces)\b|\bcant(a|an|ante)\b/i.test(userPrompt || '');
+  const mood = tpl?.mood || (orchStyle ? 'emotivo' : '');
+  // La voz del estilo solo se propone si nadie dijo otra cosa, y nunca contra «Mujer»
+  const vocalDesc = form.instrumental || said || form.gender === 'female' ? '' : tpl?.vocal || '';
+  const parts = [styleMap[orchStyle], form.sendBpm && bpm + ' BPM', form.sendKey && key_sig, mood, vocalDesc].filter(Boolean);
+  // Lo que escribió la persona no se recorta mientras quepa (sunoBody: 1000 con letra y 1500 sin ella)
+  const room = (hasLyrics(form) ? 1000 : 1500) - parts.join(', ').length - 2, own = (userPrompt || '').substring(0, room);
   if (own) form.simple ? parts.unshift(own) : parts.push(own); // en Simple manda la descripción
 
-  const raw = parts.join(', ');
-  // Suno policy: strip any artist/band names to avoid rejection
-  // Remove common patterns that trigger the "artist name" error
-  const sanitized = raw
-    .replace(/estilo\s+[A-ZÁÉÍÓÚ][a-záéíóú]+\s+[A-ZÁÉÍÓÚ][a-záéíóú]+/g, '')  // "estilo Nombre Apellido"
-    .replace(/\b(liberaci[oó]n|acosta|temerarios|samuray|tropicalisimo|chucos|fernández|fernandez|miguel|antonio|aguilar)\b/gi, '')
-    .replace(/\s{2,}/g, ' ')
+  // Suno rechaza nombres de artistas. Solo se quitan nombres completos: «para Miguel» o «liberación» se quedan.
+  return parts.join(', ')
+    .replace(/(?:al\s+)?(?:estilo|tipo)\s+(?:de\s+)?(?:[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+\s*){2,}/g, '')
+    .replace(/\b(?:los\s+(?:acosta|temerarios|chucos)|grupo\s+liberaci[oó]n|tropical[ií]simo\s+apache|alejandro\s+fern[aá]ndez|luis\s+miguel|pepe\s+aguilar|marco\s+antonio\s+sol[ií]s)(?![a-záéíóú])/gi, '')
+    .replace(/\s+([,.])/g, '$1').replace(/,(?=[,.])/g, '').replace(/\s{2,}/g, ' ')
     .trim();
-  return sanitized;
 }
 
 async function generateVoiceWithElevenLabs(text, orchStyle) {
@@ -5218,15 +3581,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   setTimeout(refreshUI, 120);
   setTimeout(()=>{
     refreshSidebarLib();
-    updateFusionBar();
   }, 400);
   document.addEventListener('click',()=>{
     if(S.audioCtx&&S.audioCtx.state==='suspended') S.audioCtx.resume();
   },{once:true});
-  setTimeout(()=>{
-    const ta=document.getElementById('songPrompt');
-    if(ta) ta.addEventListener('input', updateFusionBar);
-  }, 700);
 });
 
 // ════════════════════════════════════════════
@@ -5249,9 +3607,9 @@ const MASTER_PRESETS = {
   balanced:    { label: 'Balanceado',        auto: 60, eq: [0,0,0,0],    comp: [35,2],   stereo: 1.05, sat: 10, lim: -1 },
   warm:        { label: 'Calidez grupera',   auto: 50, eq: [0,1,-0.5,0], comp: [35,2],   stereo: 1.05, sat: 30, lim: -1 },
   loud:        { label: 'Máximo volumen',    auto: 60, eq: [0,0,0.5,0.5],comp: [60,2.5], stereo: 1.1,  sat: 25, lim: -1, target: 'cd' },
-  vintage:     { label: 'Vintage analógico', auto: 40, eq: [0,1.5,0,-2], comp: [45,2],   stereo: 0.9,  sat: 50, lim: -1 },
-  broadcast:   { label: 'Broadcast radio',   auto: 80, eq: [-1,0,1,0],   comp: [75,3],   stereo: 1.0,  sat: 15, lim: -1 },
-  punchy:      { label: 'Punch & Impact',    auto: 60, eq: [1,0,0,0.5],  comp: [45,2],   stereo: 1.1,  sat: 15, lim: -1 },
+  vintage:     { label: 'Sonido antiguo', auto: 40, eq: [0,1.5,0,-2], comp: [45,2],   stereo: 0.9,  sat: 50, lim: -1 },
+  broadcast:   { label: 'Para radio',   auto: 80, eq: [-1,0,1,0],   comp: [75,3],   stereo: 1.0,  sat: 15, lim: -1 },
+  punchy:      { label: 'Con pegada',    auto: 60, eq: [1,0,0,0.5],  comp: [45,2],   stereo: 1.1,  sat: 15, lim: -1 },
 };
 
 const GENRE_PRESETS = {
@@ -5320,6 +3678,8 @@ async function masterJob(op, buffer, options, onProgress) {
     if (!window.PipoMaster) await masterLoadScript('mastering-engine.js');
     if (op === 'mp3' && !window.lamejs) await masterLoadScript('lib/lame.min.js');
     await sleep(50);
+    if (op === 'listen' || op === 'profile') return PipoMaster[op](channels, sr);
+    if (op === 'voice') return PipoMaster.voiceRange(channels, sr);
     if (op === 'analyze') return { ...PipoMaster.analyze(channels, sr), bpm: PipoMaster.estimateTempo(channels, sr) };
     if (op === 'clean') return PipoMaster.cleanTrack(channels, sr, options.voice, options.force);
     if (op === 'mp3') return PipoMaster.encodeMp3(channels, sr, options?.kbps || 320);
@@ -5335,17 +3695,19 @@ function masterHandleDrop(e) {
   else toast('⚠️ Solo se aceptan archivos de audio');
 }
 
-async function masterLoadFile(file) {
+let masterSong = null; // canción de la Librería de la que sale, para que el máster herede su letra y sus datos
+async function masterLoadFile(file, song = null) {
   if (file) document.getElementById('masterPick').hidden = true;
   if (!file) return;
   toast('📂 Cargando ' + file.name + '...');
-  document.getElementById('masterFileName').textContent = '📁 ' + file.name;
+  document.getElementById('masterFileName').textContent = file.name;
 
   try {
     const ctx = masterGetCtx();
     const ab = await file.arrayBuffer();
     const decoded = await ctx.decodeAudioData(ab);
     masterSourceBuffer = decoded;
+    masterSong = song;
     masterSourceStats = null;
     masterHistory = []; // los pasos de la canción anterior ya no valen
     masterHistoryPos = -1;
@@ -5355,6 +3717,7 @@ async function masterLoadFile(file) {
     document.getElementById('masterFileInput').value = '';
     
     // Show sections
+    document.getElementById('masterUploadZone').classList.add('small');
     document.getElementById('masterWaveWrap').style.display = '';
     document.getElementById('masterAnalysisWrap').style.display = '';
     document.getElementById('masterConfigWrap').style.display = '';
@@ -5374,7 +3737,7 @@ async function masterLoadFile(file) {
     else masterApplyPreset(GENRE_PRESETS[genre] || 'balanced', true);
     masterHistoryStart();
 
-    toast('✅ Audio cargado — listo para masterizar');
+    toast('✅ Canción lista para masterizar');
   } catch(e) {
     toast('⚠️ Error cargando audio: ' + e.message);
     console.error(e);
@@ -5431,15 +3794,15 @@ async function masterShowAnalysis(buffer) {
   masterPlayerUI();
   set('ma-lufs', masterDb(a.lufs));
   set('ma-peak', masterDb(a.truePeak));
-  set('ma-dr', a.lra.toFixed(1) + ' LU');
+  set('ma-dr', a.lra.toFixed(1));
   set('ma-bpm', a.bpm || '—');
 
   const notes = [];
-  if (a.lufs > -9) notes.push('🔊 Ya viene muy fuerte y comprimida: el máster mejorará el tono, pero no puede devolver la dinámica perdida.');
-  else if (a.lufs < -23) notes.push('🔉 Está muy baja de volumen, se subirá.');
-  else notes.push('✅ Nivel de mezcla adecuado para masterizar.');
-  if (a.clipped > 5) notes.push('⚠️ El archivo ya trae distorsión por saturación (' + a.clipped + ' cortes). Si puedes, expórtalo de nuevo con menos volumen.');
-  if (a.corr < 0) notes.push('⚠️ Hay problemas de fase: puede perder fuerza en un altavoz mono, como el de un celular.');
+  if (a.lufs > -9) notes.push('Ya viene muy fuerte y comprimida: el máster mejorará el tono, pero no puede devolver la dinámica perdida.');
+  else if (a.lufs < -23) notes.push('Está muy baja de volumen, se subirá.');
+  else notes.push('Nivel de mezcla adecuado para masterizar.');
+  if (a.clipped > 5) notes.push('El archivo ya trae distorsión por saturación (' + a.clipped + ' cortes). Si puedes, expórtalo de nuevo con menos volumen.');
+  if (a.corr < 0) notes.push('Hay problemas de fase: puede perder fuerza en un altavoz mono, como el de un celular.');
   set('masterDiagnostic', notes.join(' '));
 }
 
@@ -5610,10 +3973,10 @@ function masterRestore(state) {
   MASTER_FIELDS.forEach((id, i) => {
     const el = document.getElementById(id);
     el.value = values[i];
-    el.dispatchEvent(new Event('input')); // actualiza la etiqueta del control
   });
   MASTER_SWITCHES.forEach((id, i) => document.getElementById('mst-sw-' + id).classList.toggle('on', switches[i]));
   masterReference = reference;
+  masterValues();
   masterTargetUI();
   masterReferenceUI();
   if (state.result !== masterResult) masterShowResult(state.result);
@@ -5645,11 +4008,6 @@ function masterTargetUI() {
     document.getElementById('masterTarget').value === 'custom' ? '' : 'none';
 }
 
-function masterExpandModule(name) {
-  const d = document.getElementById('mod-' + name + '-detail');
-  if (d) d.style.display = d.style.display === 'none' ? '' : 'none';
-}
-
 function masterApplyPreset(name, keepTarget) {
   const p = MASTER_PRESETS[name];
   if (!p) return;
@@ -5674,8 +4032,7 @@ function masterSetControls(p) {
   el('stereo-width').value = p.stereo;
   el('sat-drive').value = p.sat;
   el('lim-ceil').value = p.lim;
-  // Que cada etiqueta muestre el valor nuevo
-  ['auto-amt', 'eq-sub', 'comp-amt', 'stereo-width', 'sat-drive', 'lim-ceil'].forEach(id => el(id).dispatchEvent(new Event('input')));
+  masterValues();
 
   sw('auto', true); sw('eq', p.eq.some(v => v !== 0)); sw('comp', true);
   sw('stereo', true); sw('sat', p.sat > 0); sw('lim', true);
@@ -5717,7 +4074,7 @@ function masterSetEasy(tone, level) {
   masterSetControls({ auto: 60, eq: t.eq, comp: l.comp, stereo: 1.05, sat: l.sat, lim: -1 });
   const range = document.getElementById('masterLufsRange');
   range.value = l.lufs;
-  range.dispatchEvent(new Event('input'));
+  masterValues();
   document.getElementById('masterTarget').value = l.lufs === -14 ? 'streaming' : l.lufs === -9 ? 'cd' : 'custom';
   masterTargetUI();
   masterCommit();
@@ -5735,6 +4092,10 @@ function masterPills(id, value) {
 function masterEasyUI() {
   const el = id => document.getElementById(id), { tone, level } = masterEasyState();
   masterPills('masterModes', masterMode);
+  MASTER_SWITCHES.forEach(k => { const b = el('mst-sw-' + k); b.setAttribute('aria-checked', b.classList.contains('on')); });
+  // Con una canción de referencia, el tono y el volumen los marca ella
+  el('masterTarget').disabled = el('masterGenre').disabled = el('masterLufsRange').disabled = el('auto-amt').disabled = el('mst-sw-auto').disabled = !!masterReference;
+  el('masterRefNote').hidden = !masterReference;
   el('masterEasy').style.display = masterMode === 'easy' ? '' : 'none';
   el('masterAdvanced').style.display = masterMode === 'easy' ? 'none' : '';
   masterPills('masterTones', tone);
@@ -5825,15 +4186,16 @@ function masterConnectOutput(ctx, node) {
   last.connect(ctx.destination);
 }
 
-function updateMasterEQ() {
-  ['sub','bass','mid','air'].forEach(k => {
-    const v = document.getElementById('eq-'+k)?.value || 0;
-    document.getElementById('eq-'+k+'-v').textContent = (v >= 0 ? '+' : '') + v + 'dB';
-  });
-}
-function updateMasterComp() {
-  document.getElementById('comp-amt-v').textContent = document.getElementById('comp-amt').value + '%';
-  document.getElementById('comp-rat-v').textContent = document.getElementById('comp-rat').value + ':1';
+// El valor de cada control, junto a él
+const MASTER_TEXT = { '%': ['auto-amt', 'comp-amt', 'sat-drive'], dB: ['eq-sub', 'eq-bass', 'eq-mid', 'eq-air'] };
+function masterValues() {
+  const el = id => document.getElementById(id), num = id => +el(id).value;
+  MASTER_TEXT['%'].forEach(id => { el(id === 'sat-drive' ? 'sat-d-v' : id + '-v').textContent = num(id) + ' %'; });
+  MASTER_TEXT.dB.forEach(id => { el(id + '-v').textContent = (num(id) > 0 ? '+' : '') + num(id) + ' dB'; });
+  el('comp-rat-v').textContent = num('comp-rat') + ':1';
+  el('stereo-w-v').textContent = Math.round(num('stereo-width') * 100) + ' %';
+  el('lim-c-v').textContent = num('lim-ceil').toFixed(1) + ' dB';
+  el('masterLufsVal').textContent = num('masterLufsRange');
 }
 
 // Handle target change
@@ -5844,9 +4206,16 @@ document.addEventListener('DOMContentLoaded', () => {
   if (genre) genre.addEventListener('change', () => {
     masterApplyPreset(GENRE_PRESETS[genre.value] || 'balanced', true);
   });
+  masterValues();
   masterEasyUI();
   masterReferenceUI();
   masterDeviceUI();
+  // Mover un control enciende su bloque: si no, no cambiaría nada.
+  document.getElementById('masterConfigWrap').addEventListener('input', e => {
+    masterValues();
+    const mod = e.target.type === 'range' && e.target.closest('.mst-mod');
+    if (mod) mod.querySelector('.sw').classList.add('on');
+  });
   // Al soltar cualquier control se guarda un paso para poder deshacerlo.
   document.getElementById('masterConfigWrap')?.addEventListener('change', masterCommit);
 });
@@ -5879,16 +4248,16 @@ function masterExplain(r, o) {
   const out = [], rep = r.report;
   if (rep.toneGap) {
     const [a, b] = rep.toneGap;
-    out.push('🎧 Referencia “' + o.reference.name + '”: la diferencia de tono ' + (b < a ? 'bajó' : 'pasó') + ' de ' + a.toFixed(1) + ' a ' + b.toFixed(1) + ' dB de media.');
+    out.push('Referencia “' + o.reference.name + '”: la diferencia de tono ' + (b < a ? 'bajó' : 'pasó') + ' de ' + a.toFixed(1) + ' a ' + b.toFixed(1) + ' dB de media.');
   }
   if (rep.tone) {
     const zone = (a, b) => rep.tone.slice(a, b).reduce((x, y) => x + y, 0) / (b - a);
     const t = [['graves', zone(1, 3)], ['medios graves', zone(3, 5)], ['medios', zone(5, 7)], ['agudos', zone(7, 9)]]
       .filter(([, g]) => Math.abs(g) >= 0.4).map(([n, g]) => n + ' ' + (g > 0 ? '+' : '') + g.toFixed(1) + ' dB');
-    out.push('🎚️ Tono: ' + (t.length ? t.join(', ') + '.' : 'ya estaba equilibrado, casi no se tocó.'));
+    out.push('Tono: ' + (t.length ? t.join(', ') + '.' : 'ya estaba equilibrado, casi no se tocó.'));
   }
-  if (o.limiter) out.push('🧱 Limitador: ' + (rep.limiterMax < 0.1 ? 'no hizo falta.' : 'hasta ' + rep.limiterMax.toFixed(1) + ' dB en los picos más fuertes.'));
-  if (!rep.reached) out.push('⚠️ Se detuvo en ' + r.after.lufs.toFixed(1) + ' LUFS en lugar de ' + o.targetLufs + (o.limiter ? ': más volumen habría distorsionado la canción.' : ': activa el limitador para poder subir más.'));
+  if (o.limiter) out.push('Limitador: ' + (rep.limiterMax < 0.1 ? 'no hizo falta.' : 'hasta ' + rep.limiterMax.toFixed(1) + ' dB en los picos más fuertes.'));
+  if (!rep.reached) out.push('Se detuvo en ' + r.after.lufs.toFixed(1) + ' LUFS en lugar de ' + o.targetLufs + (o.limiter ? ': más volumen habría distorsionado la canción.' : ': activa el limitador para poder subir más.'));
   return out.join(' ');
 }
 
@@ -5906,7 +4275,7 @@ function masterShowResult(result) {
     masterSourceStats = { ...masterSourceStats, ...before };
     el('mr-lufs').textContent = masterDb(after.lufs);
     el('mr-peak').textContent = masterDb(after.truePeak);
-    el('mr-dr').textContent = after.lra.toFixed(1) + ' LU';
+    el('mr-dr').textContent = after.lra.toFixed(1);
     el('mr-gain').textContent = (change >= 0 ? '+' : '') + change.toFixed(1) + ' dB';
     el('masterReport').textContent = result.text;
   }
@@ -5915,6 +4284,7 @@ function masterShowResult(result) {
 }
 
 function masterBtnLabel() {
+  document.getElementById('masterBtn').className = (masterResultBuffer ? 'btn' : 'btn-pri') + ' btn-full';
   document.getElementById('masterBtn').innerHTML = '<i class="fas fa-compact-disc"></i> ' + (masterResultBuffer ? 'Masterizar de nuevo' : 'Masterizar ahora');
 }
 
@@ -5940,7 +4310,7 @@ async function runMastering() {
     r.channels.forEach((c, i) => rendered.copyToChannel(c, i));
     masterShowResult({ buffer: rendered, before: r.before, after: r.after, text: masterExplain(r, options) });
     masterCommit();
-    toast('✅ Masterización completada — ' + r.after.lufs.toFixed(1) + ' LUFS');
+    toast('✅ Canción masterizada, con volumen de ' + r.after.lufs.toFixed(1) + ' LUFS');
   } catch(e) {
     toast('⚠️ Error: ' + e.message);
     console.error('Mastering error:', e);
@@ -6014,18 +4384,14 @@ function bufferToWavBlob24(buffer) {
 
 function masterAddToLibrary() {
   if (!masterResultBuffer) { toast('⚠️ Masteriza primero'); return; }
-  const name = (document.getElementById('masterTrackName')?.textContent || 'Canción') + ' [Master]';
+  const from = masterSong, name = document.getElementById('masterTrackName').textContent + ' (máster)';
   const song = {
-    id: Date.now(), name, genre: 'master',
-    orchStyle: 'general', bpm: 120, key: '—',
-    duration: Math.round(masterResultBuffer.duration),
-    buffer: masterResultBuffer,
-    createdAt: new Date().toISOString(), source: 'master',
+    ...(from ? songBase(from) : { genre: 'Audio', orchStyle: 'general', bpm: masterSourceStats?.bpm || null, key: '—' }),
+    id: Date.now(), name, madeFrom: from?.name, artSeed: from?.artSeed ?? Math.random() * 10000 | 0,
+    duration: Math.round(masterResultBuffer.duration), buffer: masterResultBuffer, source: 'master', createdAt: new Date().toISOString(),
   };
-  if (typeof S !== 'undefined') {
-    addSong(song);
-  }
-  saveAndTell(song, '✅ "' + name + '" guardada en Librería');
+  addSong(song);
+  saveAndTell(song, '✅ «' + name + '» está en tu Librería');
   nav('library');
 }
 
