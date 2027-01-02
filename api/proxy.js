@@ -17,6 +17,15 @@ const SERVICES = {
       '/api/query-credits': { method: 'GET',  params: [] },
     },
   },
+  // Separa las segundas voces. No deja que el navegador la llame directo.
+  //   https://mvsep.com/full_api
+  mvsep: {
+    base: 'https://mvsep.com',
+    routes: {
+      '/api/separation/create': { method: 'POST', params: [], form: true }, // lleva la canción y la clave
+      '/api/separation/get':    { method: 'GET',  params: ['hash'] },
+    },
+  },
   anthropic: {
     base: 'https://api.anthropic.com',
     routes: {
@@ -25,14 +34,15 @@ const SERVICES = {
   },
 };
 
-// Audio de las canciones de Suno: solo estos servidores, sin claves y solo si es audio.
+// Audio de Suno y resultados de MVSEP: solo estos servidores, sin claves y solo si es audio.
 const AUDIO_HOSTS = ['tempfile.aiquickdraw.com', 'cdn1.suno.ai', 'cdn2.suno.ai'];
+const isMvsepFile = u => /^https:\/\/([a-z0-9-]+\.)?mvsep\.com$/.test(u.origin) && u.pathname.startsWith('/storage/');
 const AUDIO_IDLE_MS = 25000;
 
 function sendAudio(req, res, address) {
   let target = null;
   try { target = new URL(address); } catch (e) { /* se rechaza abajo */ }
-  if (!target || !AUDIO_HOSTS.some(h => target.origin === 'https://' + h) || target.username || target.password)
+  if (!target || !(AUDIO_HOSTS.some(h => target.origin === 'https://' + h) || isMvsepFile(target)) || target.username || target.password)
     return reject(res, 403, 'Path not allowed');
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return reject(res, 405, 'Method not allowed'); }
 
@@ -102,17 +112,19 @@ module.exports = function handler(req, res) {
     return reject(res, 405, 'Method not allowed');
   }
 
-  const reqHeaders = { 'content-type': 'application/json' };
+  const form = route.form && /^multipart\/form-data;/i.test(h['content-type'] || '');
+  const reqHeaders = { 'content-type': form ? h['content-type'] : 'application/json' };
   if (h['authorization'])     reqHeaders['authorization']     = h['authorization'];
   if (h['x-api-key'])         reqHeaders['x-api-key']         = h['x-api-key'];
   if (h['anthropic-version']) reqHeaders['anthropic-version'] = h['anthropic-version'];
   if (h['anthropic-dangerous-direct-browser-access'])
     reqHeaders['anthropic-dangerous-direct-browser-access'] = h['anthropic-dangerous-direct-browser-access'];
 
-  let body = '';
-  req.on('data', chunk => { body += chunk; });
+  const chunks = []; // sin pasar a texto: el audio se estropearía
+  req.on('data', chunk => { chunks.push(Buffer.from(chunk)); });
   req.on('end', () => {
-    if (body) reqHeaders['content-length'] = Buffer.byteLength(body);
+    const body = Buffer.concat(chunks);
+    if (body.length) reqHeaders['content-length'] = body.length;
 
     const opts = {
       hostname: target.hostname,
@@ -128,7 +140,7 @@ module.exports = function handler(req, res) {
       uRes.pipe(res);
     });
     upstream.on('error', e => { res.statusCode = 502; res.end(JSON.stringify({error: e.message})); });
-    if (body) upstream.write(body);
+    if (body.length) upstream.write(body);
     upstream.end();
   });
 };
