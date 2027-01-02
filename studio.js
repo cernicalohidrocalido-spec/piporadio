@@ -21,7 +21,7 @@ function setTheme(name) {
   else delete document.documentElement.dataset.theme;
   try { localStorage.setItem('pr_theme', dark ? 'dark' : 'light'); } catch (e) { /* sin almacenamiento */ }
   syncTheme();
-  if ($('page-mixer')?.classList.contains('active')) { initMixer(); startVisualizers(); }
+  if ($('page-mixer')?.classList.contains('active')) mezcla.paint();
 }
 function toggleTheme() { setTheme(isDark() ? 'light' : 'dark'); }
 function syncTheme() {
@@ -353,14 +353,15 @@ function toggleTrash() {
   renderStudio();
 }
 
+const audioSong = (file, buffer) => ({ id: Date.now(), name: file.name.replace(/\.[^.]+$/, ''), genre: 'Audio', orchStyle: 'pop', bpm: null, key: '—',
+  duration: Math.round(buffer.duration), prompt: '', lyrics: '', artSeed: Math.random() * 10000 | 0, ws: $('songWs').value,
+  buffer, audioBlob: file, createdAt: new Date().toISOString(), source: 'upload' });
 async function uploadAudio(input) {
   const files = [...input.files]; input.value = '';
   for (const file of files) {
     try {
       const buffer = await getCtx().decodeAudioData(await file.arrayBuffer());
-      const song = { id: Date.now(), name: file.name.replace(/\.[^.]+$/, ''), genre: 'Audio', orchStyle: 'pop', bpm: null, key: '—',
-        duration: Math.round(buffer.duration), prompt: '', lyrics: '', artSeed: Math.random() * 10000 | 0, ws: $('songWs').value,
-        buffer, audioBlob: file, createdAt: new Date().toISOString(), source: 'upload' };
+      const song = audioSong(file, buffer);
       addSong(song);
       await saveAndTell(song, '✅ «' + song.name + '» añadida');
     } catch (e) { console.warn(e); toast('⚠️ No se pudo leer «' + file.name + '». Prueba con MP3 o WAV.', 6000); }
@@ -408,15 +409,7 @@ async function renameSong(s) {
   s.name = n; saveMeta(s); refreshUI();
   if (S.songs[S.currentIdx] === s) $('ptName').textContent = n;
 }
-async function mixSong(s) {
-  if (!await loadSongAudio(s) || !s.buffer) { toast('⚠️ «' + s.name + '» no tiene audio para mezclar'); return; }
-  if (S.songs[S.currentIdx] !== s) {
-    playRequest++; stopPlayback(); updatePP();
-    S.currentIdx = S.songs.indexOf(s); S.buffer = s.buffer; S.duration = s.buffer.duration;
-    updatePlayerUI(s); updateCards();
-  }
-  nav('mixer');
-}
+const mixSong = s => mezcla.open(s); // mezclar.js
 
 // ── Menú de cada canción ──
 const SONG_ACTIONS = {

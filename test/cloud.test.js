@@ -96,6 +96,11 @@ test('limpia las subidas que quedaron a medias', async () => {
   await save('2', 0);
   assert.ok(!box.has('archivos/' + h('c'))); assert.ok(box.has('archivos/' + h('d')));
 });
+test('las pistas de Mezclar cuentan como de la canción', async () => {
+  const a = file('a'), b = file('b'); upload(a); upload(b);
+  assert.equal((await save('1', 0, { mezcla: [{ ...a, name: 'Voz', shift: 0.2 }, { ...b, name: 'Bajo' }] })).used, 2000);
+  await save('1', 1); assert.ok(!box.has('archivos/' + a.h));
+});
 test('rechaza datos raros', async () => {
   for (const [id, files] of [['__proto__', {}], ['1', { otro: file('a') }], ['1', { audio: { h: '../x', size: 1 } }], ['1', { pistas: 'x' }]]) assert.equal((await save(id, 0, files)).status, 400);
   assert.equal((await call({ op: 'url', h: '../indice.json' })).status, 400);
@@ -131,4 +136,16 @@ test('une cambios distintos y separa los que chocan', () => {
   assert.equal(merge(base, base, { ...base, karaoke: { at: 2 } }, f0, mine, f0), null);
   assert.equal(merge(null, { ...base, lyrics: 'y' }, base, {}, f0, f0), null);
   assert.ok(merge(null, { karaoke: { at: 1 }, lyrics: 'x', vote: 0, name: 'A' }, base, {}, f0, f0));
+});
+test('un choque en la mezcla también se separa', () => {
+  const m = v => ({ ...base, mezcla: { Voz: { vol: v } } });
+  assert.equal(merge(base, m(50), m(80), f0, f0, f0), null);
+  assert.deepEqual(merge(base, m(50), { ...base, vote: 1 }, f0, f0, f0).meta, { ...m(50), vote: 1 });
+});
+test('el logo y los videos guardados se unen sin perder nada', () => {
+  const set = (...a) => JSON.parse(JSON.stringify(ctx.cloudSetMerge(...a))), y = id => ({ t: 'y', id });
+  const was = { id: 0, pr_kar_brand: { logo: 'x' }, pr_yt: [y('a')] };
+  assert.deepEqual(set(undefined, { id: 0 }, was), was); // computadora nueva
+  assert.deepEqual(set(was, { ...was, pr_kar_brand: { logo: '' } }, was).pr_kar_brand, { logo: '' });
+  assert.deepEqual(set(was, { ...was, pr_yt: [y('a'), y('b')] }, { ...was, pr_yt: [y('c'), y('a')] }).pr_yt, [y('c'), y('a'), y('b')]);
 });

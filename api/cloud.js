@@ -5,7 +5,7 @@ const { ready, send, readJson, allowed, signPut, signGet } = require('./_blob.js
 
 // Los proyectos en la nube, para abrirlos desde cualquier computadora.
 // - indice.json: un registro por canción { rev, at, meta, files }, o { rev, gone } si se
-//   eliminó. «rev» sube con cada cambio: quien guarda dice sobre qué versión trabajó, y
+//   eliminó. El «0» no es una canción: lleva el logo y los videos de YouTube guardados. «rev» sube con cada cambio: quien guarda dice sobre qué versión trabajó, y
 //   si ya hay otra se le responde 409 para que no pise nada.
 // - archivos/<sha256>: cada audio o imagen, una sola vez. Nunca cambian.
 // Pasarse del plan gratis deja el almacén bloqueado 30 días, así que se para antes:
@@ -19,10 +19,10 @@ const DAY = 864e5;
 const ID = /^\d[\w-]{0,39}$/, HASH = /^[0-9a-f]{64}$/;
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const isFile = f => isObj(f) && HASH.test(f.h) && Number.isInteger(f.size) && f.size > 0 && f.size <= MAX_FILE;
-const filesOf = item => [item?.files?.audio, ...(item?.files?.pistas || []), item?.files?.coros, item?.files?.fondo].filter(Boolean);
+const filesOf = item => [item?.files?.audio, ...(item?.files?.pistas || []), ...(item?.files?.mezcla || []), item?.files?.coros, item?.files?.fondo].filter(Boolean);
 function validFiles(files) {
-  return isObj(files) && Object.keys(files).every(k => ['audio', 'pistas', 'coros', 'fondo'].includes(k))
-    && (files.pistas === undefined || (Array.isArray(files.pistas) && files.pistas.length <= 20)) && filesOf({ files }).every(isFile);
+  return isObj(files) && Object.keys(files).every(k => ['audio', 'pistas', 'coros', 'fondo', 'mezcla'].includes(k))
+    && [files.pistas, files.mezcla].every(l => l === undefined || (Array.isArray(l) && l.length <= 40)) && filesOf({ files }).every(isFile);
 }
 function stored(index) { // sha256 → bytes
   const all = new Map();

@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const ctx = vm.createContext({ crypto: globalThis.crypto, document: { addEventListener() {} }, console, indexedDB: undefined });
-for (const f of ['studio.js', 'voice.js', 'choir-edit.js', 'karaoke-estilo.js', 'karaoke.js', 'inicio.js']) vm.runInContext(read(f), ctx);
+for (const f of ['studio.js', 'voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke-limpiar.js', 'karaoke-publicar.js', 'karaoke-estilo.js', 'karaoke.js', 'inicio.js', 'cantar.js']) vm.runInContext(read(f), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 
 test('la Librería busca sin importar acentos ni mayúsculas', () => {

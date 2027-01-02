@@ -4,7 +4,7 @@
 // audios se suben directo al almacén privado. Aquí siempre queda una copia: la nube no
 // borra nada de este navegador. Las claves de Suno, ElevenLabs y Anthropic no se envían.
 
-const CLOUD_PARTS = ['audio', 'pistas', 'coros', 'fondo'];
+const CLOUD_PARTS = ['audio', 'pistas', 'coros', 'fondo', 'mezcla']; // «pistas» y «mezcla» son listas
 const CLOUD_WAIT = 8000;
 const cloud = { on: null, busy: false, text: '', err: '', used: 0, max: 0, left: 0, last: 0, put: null };
 
@@ -17,12 +17,12 @@ function cloudCanon(x) {
 }
 const cloudSame = (a, b) => cloudCanon(a) === cloudCanon(b);
 // Las segundas voces llevan además sus propios datos (zip, shift, voz, full…), que viajan tal cual.
-const cloudHash = f => { if (!f) return ''; if (Array.isArray(f)) return f.map(x => x.h).join(); const { h, size, type, ...more } = f; return h + cloudCanon(more); };
+const cloudHash = f => { if (!f) return ''; if (Array.isArray(f)) return f.map(x => x.h + (x.shift || '')).join(); const { h, size, type, ...more } = f; return h + cloudCanon(more); };
 // Cambios de dos computadoras sobre la misma versión. Devuelve los datos unidos, o null si
 // las dos tocaron la letra, el karaoke o sus pistas: ahí no se adivina, se guardan ambas.
 function cloudMerge(base, mine, theirs, baseFiles, myFiles, theirFiles) {
   const edits = (a, b) => !cloudSame(a, b), parts = CLOUD_PARTS.slice(1);
-  const project = (m, f) => cloudCanon([m?.karaoke ?? null, m?.lyrics ?? '', ...parts.map(p => cloudHash(f?.[p]))]);
+  const project = (m, f) => cloudCanon([m?.karaoke ?? null, m?.lyrics ?? '', m?.mezcla ?? null, ...parts.map(p => cloudHash(f?.[p]))]);
   const b = project(base, baseFiles), m = project(mine, myFiles), t = project(theirs, theirFiles);
   if (m !== t && (!base || (m !== b && t !== b))) return null;
   const meta = {}, files = m === b || m === t ? { ...theirFiles } : { ...myFiles };
@@ -142,12 +142,12 @@ function cloudFetch(key) {
 async function cloudBring(id, part) {
   const st = cloudSt.get(id);
   // Pistas y segundas voces van juntas: una nueva con otra vieja sonaría doble o incompleta.
-  const parts = part === 'audio' || part === 'fondo' ? [part] : ['pistas', 'coros'].filter(p => st.need.includes(p));
+  const parts = part !== 'pistas' && part !== 'coros' ? [part] : ['pistas', 'coros'].filter(p => st.need.includes(p));
   toast('☁️ Trayendo «' + (songById(id)?.name || 'la canción') + '» de la nube...', 60000);
   const got = {}, was = parts.map(p => cloudHash(st.files[p])).join();
   for (const p of parts) {
     const f = st.files[p];
-    if (p === 'pistas') { got[p] = []; for (const x of f) got[p].push({ name: x.name, blob: await cloudGet(x) }); }
+    if (Array.isArray(f)) { got[p] = []; for (const x of f) got[p].push({ name: x.name, blob: await cloudGet(x), ...(x.shift ? { shift: x.shift } : {}) }); }
     else if (p === 'coros') { const { h, size, type, ...more } = f; got[p] = { ...more, blob: await cloudGet(f) }; }
     else got[p] = await cloudGet(f);
   }
@@ -213,9 +213,9 @@ async function cloudLocal(id, st, song, blobs, fresh) {
     const v = part === 'audio' ? song.audioBlob || await cloudReadAudio(id) : await karRead(id + '/' + part);
     delete files[part];
     if (!v) continue;
-    if (part === 'pistas') {
-      files.pistas = [];
-      for (const x of v) { const f = await one(x.blob, part); files.pistas.push({ ...f, name: f.type === 'audio/mpeg' ? x.name.replace(/\.\w+$/, '.mp3') : x.name }); }
+    if (Array.isArray(v)) { // en la mezcla el nombre identifica los ajustes de cada pista: no se toca
+      files[part] = [];
+      for (const x of v) { const f = await one(x.blob, part); files[part].push({ ...f, name: part === 'pistas' && f.type === 'audio/mpeg' ? x.name.replace(/\.\w+$/, '.mp3') : x.name, ...(x.shift ? { shift: x.shift } : {}) }); }
     } else if (part === 'coros') { const { blob, ...more } = v; files.coros = { ...JSON.parse(JSON.stringify(more)), ...await one(blob, part) }; }
     else files[part] = await one(v, part);
   }
@@ -232,8 +232,9 @@ function cloudPending(song) {
   if (st.gone) return !song.trashed;
   return Object.keys(st.dirty).length > 0 || !cloudSame(cloudRecord(song), st.base);
 }
-// Se está usando ahora mismo en Karaoke: se espera para no moverle nada.
-const cloudInUse = song => kar?.song === song && !!(kar.busy || kar.src || kar.tap);
+// Se está usando ahora mismo en Karaoke o en Mezclar: se espera para no moverle nada.
+// «Varias canciones» abre una tras otra y necesita la memoria: mientras trabaja, no se toca ninguna.
+const cloudInUse = song => !!lote.busy || (kar?.song === song && !!(kar.busy || kar.src || kar.tap)) || (mezcla.song === song && !!(mezcla.busy || mezcla.run));
 
 let cloudTimer = 0, cloudAgain = false;
 function cloudTouch(ms = CLOUD_WAIT) {
@@ -260,6 +261,7 @@ async function cloudSync() {
     cloud.left = cloud.on ? S.songs.filter(cloudPending).length : 0;
     cloudShow();
     if (cloudAgain) cloudTouch();
+    else if (cloud.on && !cloudTimer && S.songs.some(s => cloudInUse(s) && cloudPending(s))) cloudTouch(60000);
   }
 }
 async function cloudPull() {
@@ -270,7 +272,7 @@ async function cloudPull() {
   for (const id of r.lost) { // el almacén se cambió por otro: se vuelve a subir lo que hay aquí
     if (songById(+id)) await cloudKeep(+id, cloudNew(0)); else cloudForget(+id);
   }
-  for (const [id, item] of Object.entries(r.items)) await cloudTake(+id, item);
+  for (const [id, item] of Object.entries(r.items)) await (+id ? cloudTake(+id, item) : cloudSetTake(item));
 }
 function cloudList(song) { // en su lista, sin perder lo que suena
   const cur = S.songs[S.currentIdx], to = song.trashed ? S.trash : S.songs, from = song.trashed ? S.songs : S.trash;
@@ -320,10 +322,15 @@ async function cloudTake(id, item) {
   for (const k of Object.keys(mine)) if (!(k in meta)) delete song[k];
   const job = song.karaoke?.mvsep;
   Object.assign(song, structuredClone(meta)); if (job && song.karaoke) song.karaoke.mvsep = job;
+  const mixed = mezcla.song === song && mezcla.tracks.length && (!cloudSame(mine.mezcla, meta.mezcla) || need.some(p => ['pistas', 'coros', 'mezcla'].includes(p)));
   await cloudKeep(id, { rev: item.rev, base: item.meta, files: item.files, need, dirty });
   cloudList(song); await cloudWrite(song);
   if (kar?.song === song) { // abierta en Karaoke: se muestra la versión nueva
     if ($('page-karaoke').classList.contains('active')) await openKaraoke(song); else { karStop(); kar = null; karSync(); }
+  }
+  if (mixed) { // y lo mismo en Mezclar
+    mezcla.song = null; mezcla.tracks = [];
+    if ($('page-mixer').classList.contains('active')) await mezcla.open(song); else { mezcla.draw(); mezcla.sync(); }
   }
 }
 // ¿Lo guardado aquí ya es lo que dice la nube?
@@ -352,7 +359,44 @@ async function cloudFork(song, st) {
   toast('⚠️ Cambiaste «' + name + '» en dos computadoras. Guardé las dos versiones: la de aquí se llama «' + song.name + '»', 12000);
 }
 
+// ── Lo que no es de una canción: el logo y el cierre de los videos, y los videos de YouTube guardados ──
+// Va en el registro «0». Lo que aquí nunca se ha puesto no cuenta como cambio.
+const CLOUD_SET = ['pr_kar_brand', 'pr_yt'];
+function cloudSetNow() {
+  const now = { id: 0 };
+  for (const k of CLOUD_SET) { const v = store.get(k, null); if (v && JSON.stringify(v).length < 1e6) now[k] = v; }
+  return now;
+}
+function cloudSetMerge(base, mine, theirs) {
+  const out = { ...theirs };
+  for (const k of CLOUD_SET) {
+    if (!mine[k] || cloudSame(mine[k], base?.[k])) continue;
+    const both = theirs[k] && !cloudSame(theirs[k], base?.[k]);
+    if (!both) out[k] = mine[k];
+    else if (k === 'pr_yt') out[k] = [...theirs[k], ...mine[k].filter(x => !theirs[k].some(y => y.id === x.id))];
+    else if (base) out[k] = mine[k]; // lo último; en una computadora nueva manda lo que ya está en la nube
+  }
+  return out;
+}
+async function cloudSetTake(item) {
+  const now = cloudSetNow(), next = cloudSetMerge(cloudSt.get(0)?.base, now, item.meta);
+  const fresh = k => next[k] && !cloudSame(next[k], now[k]);
+  if (fresh('pr_kar_brand')) { store.set('pr_kar_brand', next.pr_kar_brand); await karBrand.load(); karStyle.sync(); karRefresh(); }
+  if (fresh('pr_yt')) { store.set('pr_yt', next.pr_yt); cant.saved = cantClean(next.pr_yt); cantList(); }
+  await cloudKeep(0, { rev: item.rev, base: item.meta, files: {}, need: [], dirty: {} });
+}
+async function cloudSetPush() {
+  for (let i = 0; i < 3; i++) {
+    const st = cloudSt.get(0), meta = { ...st?.base, ...cloudSetNow() };
+    if (cloudSame(meta, st?.base || { id: 0 })) return;
+    const r = await cloudCall('save', { id: '0', base: st?.rev || 0, meta, files: {} });
+    if (r.error === 'conflict') { if (r.item) await cloudSetTake(r.item); else cloudForget(0); continue; }
+    return cloudKeep(0, { rev: r.rev, base: meta, files: {}, need: [], dirty: {} });
+  }
+}
+
 async function cloudPush() {
+  await cloudSetPush();
   for (const [id, st] of [...cloudSt]) if (st.del) {
     if (!st.rev) { cloudForget(id); continue; }
     const r = await cloudCall('remove', { id: String(id) });
@@ -396,9 +440,10 @@ async function cloudSave(song) {
 }
 // Sube lo que la nube no tenga. false: hace falta un archivo que solo se recordaba convertido.
 async function cloudSend(files, blobs) {
-  const all = [files.audio, ...(files.pistas || []), files.coros, files.fondo].filter(f => f && blobs.has(f.h));
+  const all = [files.audio, ...(files.pistas || []), ...(files.mezcla || []), files.coros, files.fondo].filter(f => f && blobs.has(f.h));
   if (!all.length) return true;
-  const { urls } = await cloudCall('upload', { files: [...new Map(all.map(f => [f.h, { h: f.h, size: f.size }])).values()] });
+  const want = [...new Map(all.map(f => [f.h, { h: f.h, size: f.size }])).values()], urls = {};
+  for (let i = 0; i < want.length; i += 25) Object.assign(urls, (await cloudCall('upload', { files: want.slice(i, i + 25) })).urls);
   const todo = Object.entries(urls); if (todo.some(([h]) => !blobs.get(h))) return false;
   const total = todo.reduce((n, [h]) => n + blobs.get(h).size, 0), text = cloud.text; let sent = 0;
   for (const [h, url] of todo) {

@@ -14,13 +14,16 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 - 🥁 **Batería con physical modeling** — kick con pitch-drop físico, snare con noise burst, hi-hats, congas, clave
 - 🎤 **Vocal Chain profesional** — 12 etapas: HPF → De-esser × 2 → Compresor dual → EQ 4 bandas → Harmonic Exciter → Plate Reverb → Limiter
 - 🧬 **DNA de estilo** — sube una canción de referencia y el sistema detecta BPM, tonalidad, género y produce un prompt preciso
-- 🎚️ **Mezclador multipista** — faders, mute/solo, VU meters, panorámica, cadena master
+- 🧹 **Limpiar la pista** (`karaoke-limpiar.js`, `cleanTrack` en `mastering-engine.js`) — suaviza restos de la voz y pitidos agudos de las pistas separadas con IA, en Karaoke y en Mezclar; funciona mejor con la voz aparte
+- 🎚️ **Mezclar** (`mezclar.js`) — las pistas del ZIP de Suno, cada una con volumen, silenciar, oír sola, lado, graves, agudos, eco y repetición; empareja volúmenes midiendo cada pista, y guarda, descarga o pasa a Masterizar el resultado
 - 💿 **Masterización** — equilibrio tonal por género, compresor de 3 bandas, imagen estéreo, limitador true peak y volumen medido en LUFS (ITU-R BS.1770); exporta WAV 24-bit y MP3 320 kbps ([LAME](https://lame.sourceforge.net) vía lamejs, LGPL)
-- 🎛️ **Auto-Mix** — optimización automática de mezcla por género
 - 📦 **Export WAV/ZIP** — stems individuales o mezcla final lossless
+- 🎁 **Canciones por ocasión** (`ocasion.js`, `ocasion.css`) — con un nombre y una anécdota prepara letra, título y estilo para pegar en Suno o crear en la app; la letra la escribe Claude con la clave del usuario
 - 🎤 **Cover, rehacer un tramo y alargar** (`remix.js`) — cambia la letra, el estilo o la voz de una canción con Suno
 - ✂️ **Cortar, fundir, velocidad e invertir** (`editor.js`) — en el navegador y siempre sobre una copia
-- 🎤 **Karaoke** (`karaoke.js`, `karaoke-estilo.js`) — letra sincronizada y video de 1080p con seis letras, colores, duetos, logo, mensaje de cierre y miniatura para YouTube
+- 🎤 **Karaoke** (`karaoke.js`, `karaoke-estilo.js`, `karaoke-pasos.js`) — en cuatro pasos (audio, letra, aspecto y video): letra sincronizada y video de 1080p con seis letras, colores, duetos, cambio de tono, video vertical o cuadrado (entero o de un tramo), tamaño de 720p a 4K, varios videos de una vez, textos para YouTube, logo, mensaje de cierre y miniatura para YouTube
+- 📦 **Karaoke de varias canciones** (`karaoke-lote.js`) — se suben juntas y cada una sale con sus videos (con y sin guía, horizontal, vertical y cuadrado), la miniatura y los textos para YouTube, en un ZIP o en una carpeta
+- 🎙️ **Cantar** (`cantar.js`, `cantar.css`) — reproductor con cola para tus karaokes y los de YouTube, con su reproductor oficial; se busca con una clave gratis de YouTube Data API v3 o se pegan enlaces
 - 🗂️ **Librería** (`inicio.js`) — búsqueda, filtros y descarga de todas las canciones en un ZIP
 
 ### 🎵 Plantillas de artista incluidas
@@ -44,7 +47,8 @@ Después de crearlas o cambiarlas hay que volver a publicar (**Redeploy**). Camb
 Con un almacén **privado** de Vercel Blob, las canciones y los karaokes se guardan solos y aparecen en cualquier computadora donde entres con tu usuario y contraseña (`cloud.js`, `api/cloud.js`). Se activa una vez en **Vercel → Storage → Create Storage → Blob → Private**, conectado al proyecto, y después **Redeploy**. El mismo almacén sirve para la copia temporal que necesitan los covers de canciones subidas.
 
 - Los audios WAV y FLAC van en MP3 de 256 kbps; el original se queda en el navegador donde se creó.
-- Las claves de Suno, ElevenLabs y Anthropic no se suben.
+- Viajan también las mezclas, el logo y el cierre de los videos, y los videos de YouTube guardados. La lista de «Varias canciones» y la cola de Cantar se quedan en cada computadora.
+- Las claves no se suben.
 - Si cambias la letra o el karaoke en dos computadoras a la vez, se conservan las dos versiones.
 - La app se detiene en 900 MB y 1700 escrituras al mes, antes del [límite gratis](https://vercel.com/docs/vercel-blob/usage-and-pricing).
 
@@ -116,14 +120,16 @@ Configúralas en **Ajustes** dentro de la app:
 
 ## 📁 Estructura
 
-- `index.html`: las pantallas, el mezclador y la masterización
+- `index.html`: las pantallas y la masterización
 - `studio.js`, `suno-audio.js`, `remix.js`, `generation-engine.js`: crear canciones y covers
 - `voice.js`: voz clonada y separación de la voz
-- `karaoke.js`, `karaoke-estilo.js`, `choir-edit.js`, `coros.mjs`: karaoke y videos
+- `karaoke.js`, `karaoke-estilo.js`, `karaoke-tono.js`, `tono-worker.js`, `karaoke-publicar.js`, `karaoke-lote.js`, `choir-edit.js`, `coros.mjs`: karaoke y videos
 - `inicio.js`, `inicio.css`: Inicio, Librería, menú del celular, avisos y preguntas
 - `editor.js`, `mastering-engine.js`: edición y masterización
 - `cloud.js`, `api/cloud.js`: proyectos en la nube
+- `canta/`: página pública de Canta Tu Canción. Se sirve sin contraseña en cantatucancion.com y en `/canta/`; cada archivo nuevo se agrega a `PUBLIC_FILES` en `middleware.js`
 - `api/`, `middleware.js`: intermediario y entrada con contraseña en Vercel
+- `main.py`, `requirements.txt`: servidor de Python opcional para una computadora propia; `.vercelignore` evita que Vercel lo instale
 - `lib/`: bibliotecas, iconos y letras con sus licencias
 - `test/`, `tests/`: pruebas (`npm test`)
 

@@ -1,8 +1,11 @@
 {
-      "version": 2,
-      "functions": {
-              "api/proxy.js": {
-                        "maxDuration": 60
-              }
-      }
+  "version": 2,
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "",
+  "functions": {
+    "api/proxy.js": {
+      "maxDuration": 60
+    }
+  }
 }

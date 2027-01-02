@@ -57,6 +57,16 @@ function fillGrid(box, songs, none) {
 function karStep(k, has) {
   return !has ? 'Falta la pista sin voz' : !k.lines?.length ? 'Falta sincronizar la letra' : k.made ? 'Video creado' : 'Listo para crear el video';
 }
+// La portada de un karaoke: un momento de su letra, con su propio aspecto.
+async function karCover(canvas, s, pic) {
+  const image = pic ? await karGet(s.id + '/fondo').then(b => b && createImageBitmap(b)).catch(() => null) : null;
+  const look = { title: s.name, artist: '', theme: 'noche', ...s.karaoke, image };
+  await karFontReady(look);
+  const big = document.createElement('canvas'); big.width = KAR.W; big.height = KAR.H; // se dibuja a tamaño real y se encoge
+  const g = big.getContext('2d'), scene = karScene(g, s.karaoke.lines || [], look), row = scene.rows[1] || scene.rows[0];
+  karDraw(g, scene, row ? (row.a + row.b) / 2 : 0, s.duration || 200);
+  canvas.getContext('2d').drawImage(big, 0, 0, canvas.width, canvas.height);
+}
 let homeRun = 0;
 async function renderHome() {
   const run = ++homeRun, recent = S.songs.slice(0, 6);
@@ -68,15 +78,10 @@ async function renderHome() {
   const keys = new Set(karDB ? await idbRun(karDB, 'cosas', 'readonly', st => st.getAllKeys()).catch(() => []) : []);
   if (run !== homeRun) return;
   $('homeKarList').innerHTML = list.map(s => `<button class="hk" data-id="${s.id}"><canvas width="640" height="360"></canvas><b>${esc(s.karaoke.title || s.name)}</b><small>${karStep(s.karaoke, keys.has(s.id + '/pistas') || (typeof cloudHas === 'function' && cloudHas(s.id, 'pistas')))}</small></button>`).join('');
-  const big = document.createElement('canvas'); big.width = KAR.W; big.height = KAR.H; // se dibuja a tamaño real y se encoge
   for (const s of list) {
-    const pic = keys.has(s.id + '/fondo') ? await karGet(s.id + '/fondo').then(b => b && createImageBitmap(b)).catch(() => null) : null;
-    const look = { title: s.name, artist: '', theme: 'noche', ...s.karaoke, image: pic };
-    await karFontReady(look);
+    const c = $('homeKarList').querySelector(`[data-id="${s.id}"] canvas`);
+    if (c) await karCover(c, s, keys.has(s.id + '/fondo'));
     if (run !== homeRun) return;
-    const g = big.getContext('2d'), scene = karScene(g, s.karaoke.lines || [], look), row = scene.rows[1] || scene.rows[0];
-    karDraw(g, scene, row ? (row.a + row.b) / 2 : 0, s.duration || 200);
-    $('homeKarList').querySelector(`[data-id="${s.id}"] canvas`)?.getContext('2d').drawImage(big, 0, 0, 640, 360);
   }
 }
 
@@ -129,16 +134,19 @@ async function exportAllLibrary() {
 // ════════════════════════════════════════════
 // AL CAMBIAR DE PANTALLA O DE CANCIÓN
 // ════════════════════════════════════════════
-const PAGES = { home: 'Inicio', generate: 'Crear canción', voiceseed: 'Mi voz', mixer: 'Mezclar', master: 'Masterizar', karaoke: 'Karaoke', library: 'Librería', settings: 'Ajustes' };
+const PAGES = { home: 'Inicio', generate: 'Crear canción', ocasion: 'Canción para regalar', voiceseed: 'Mi voz', mixer: 'Mezclar', master: 'Masterizar', karaoke: 'Karaoke', cantar: 'Cantar', library: 'Librería', settings: 'Ajustes' };
 function pageShown(p) {
   document.body.dataset.page = p; document.title = (PAGES[p] ? PAGES[p] + ' · ' : '') + 'Piporadio';
   if (p !== 'karaoke' && kar) { if (kar.tap) karTapEnd(); karStop(); }
+  mezcla.shown(p === 'mixer');
+  cantShown(p === 'cantar');
+  if (p === 'ocasion') ocaSync(); // la clave de Claude pudo cambiar en Ajustes
   document.querySelectorAll('.nav-item[aria-current],.tabbar [aria-current]').forEach(b => b.removeAttribute('aria-current'));
   document.querySelector('.nav-item.active')?.setAttribute('aria-current', 'page');
   (document.querySelector(`.tabbar [data-p="${p}"]`) || $('tabMore')).setAttribute('aria-current', 'page');
   if (p === 'home') renderHome(); else if (p === 'library') renderLibrary(); else if (p === 'master') renderMasterPick();
 }
-// Sin canción elegida, el reproductor no ocupa sitio (salvo en Mezclar, que lo usa para escuchar).
+// Sin canción elegida, el reproductor no ocupa sitio.
 function syncPlayer() { document.body.classList.toggle('no-song', S.currentIdx < 0); }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -172,7 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.p) return nav(b.dataset.p);
     e.stopPropagation();
-    popMenu(b, [['fa-dna', 'Mi voz', () => nav('voiceseed')], ['fa-sliders', 'Mezclar', () => nav('mixer')], ['fa-compact-disc', 'Masterizar', () => nav('master')], ['fa-gear', 'Ajustes', () => nav('settings')], ['fa-circle-half-stroke', isDark() ? 'Fondo claro' : 'Fondo oscuro', toggleTheme]]);
+    popMenu(b, [['fa-microphone-lines', 'Cantar', () => nav('cantar')], ['fa-gift', 'Para una ocasión', () => nav('ocasion')], ['fa-dna', 'Mi voz', () => nav('voiceseed')], ['fa-sliders', 'Mezclar', () => nav('mixer')], ['fa-compact-disc', 'Masterizar', () => nav('master')], ['fa-gear', 'Ajustes', () => nav('settings')], ['fa-circle-half-stroke', isDark() ? 'Fondo claro' : 'Fondo oscuro', toggleTheme]]);
   });
   markSeg('libKinds', 'all'); pageShown('home'); syncPlayer();
 });
