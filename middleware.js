@@ -21,7 +21,7 @@ const FAIL_DELAY_MS = 1000;
 
 // Rutas exactas, nunca un prefijo: lo que no esté aquí sigue pidiendo contraseña.
 const PUBLIC_HOSTS = new Set(['cantatucancion.com', 'www.cantatucancion.com']);
-const PUBLIC_FILES = new Set(['/canta', '/canta/', ...['index.html', 'logo.svg', 'icono.svg', 'icono-180.png', 'favicon.ico', 'compartir.png', 'tono.png', 'muestra-original.mp4', 'muestra-karaoke.mp4', 'muestra.jpg', 'muestra-original-vertical.mp4', 'muestra-karaoke-vertical.mp4', 'muestra-vertical.jpg', 'entrar.html', 'pantalla-letra.jpg', 'pantalla-aspecto.jpg', 'pantalla-varias.jpg'].map(f => '/canta/' + f)]);
+const PUBLIC_FILES = new Set(['/canta', '/canta/', ...['index.html', 'logo.svg', 'icono.svg', 'icono-180.png', 'favicon.ico', 'compartir.png', 'tono.png', 'muestra-original.mp4', 'muestra-karaoke.mp4', 'muestra.jpg', 'muestra-original-vertical.mp4', 'muestra-karaoke-vertical.mp4', 'muestra-vertical.jpg', 'entrar.html', 'privacidad.html', 'pantalla-letra.jpg', 'pantalla-aspecto.jpg', 'pantalla-varias.jpg'].map(f => '/canta/' + f)]);
 
 const CLIENT_API = new Set(['/api/cuenta', '/api/sincronizar']);
 const CLIENT_FILES = new Set([

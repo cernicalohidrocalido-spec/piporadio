@@ -35,8 +35,9 @@ Los Acosta · Los Temerarios · Liberación · Samuray · Tropicalisimo Apache �
 
 En `cantatucancion.com/herramientas` se abre esta misma app en su versión para clientes: karaoke, varias canciones, masterizar, mezclar y cantar. Solo entran los correos que se agregan en **Piporadio → Clientes**. Cada quien guarda sus canciones en su navegador; nada de ese dominio llega a la nube de Piporadio, al intermediario ni a la lista de clientes.
 
-La lista vive en el almacén privado de Vercel Blob (`clientes.json`). Dos variables opcionales de Vercel, que piden **Redeploy**:
+La lista vive en el almacén privado de Vercel Blob (`clientes.json`). Tres variables opcionales de Vercel, que piden **Redeploy**:
 
+- `GOOGLE_CLIENT_ID`: enciende el botón «Continuar con Google» (`api/_google.js`). No es secreto. Con él aparece en Clientes el interruptor **Registro abierto**, apagado de entrada: deja entrar a cualquiera con Google y sincronizar una canción gratis. Pide Vercel Pro.
 - `GMAIL_APP_PASSWORD`: contraseña de aplicación de cantatucancion.app@gmail.com, para mandar los códigos de entrada. Sin ella se entra con la invitación que se copia en Clientes.
 - `ELEVENLABS_API_KEY`: para que funcione «Sincronizar sola», hasta 20 canciones al mes por persona. Sin ella marcan la letra a mano. La clave nunca llega al navegador.
 
