@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ctx = vm.createContext({ crypto: globalThis.crypto, TextDecoder, TextEncoder, Blob, Response, DecompressionStream, document: { addEventListener() {} }, console, indexedDB: undefined });
-for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke-publicar.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
+for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke-publicar.js', 'karaoke-lote.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 // Respuesta de ElevenLabs con una palabra cada medio segundo
 const reply = (text, at = w => w * 0.5) => {
@@ -213,4 +213,20 @@ test('varios videos: cada formato con sus voces, y sin la voz principal no hay v
   // La vista vertical no cambia la canción abierta y propone el coro si aún no se eligió tramo
   ctx.song = { set: { lines: ['uno', 'dos', 'tres'].map((t, i) => ctx.karSpread(t, i * 4, i * 4 + 3)), lyrics: 'uno\n[Coro]\ndos\ntres' } };
   assert.deepEqual(plain(vm.runInContext('(() => { const v = karBatch.view(song, true); return [v.tall, v.part, song.tall ?? null, song.part ?? null]; })()', ctx)), [true, [1, 2], null, null]);
+});
+
+test('reparte los archivos subidos entre sus canciones', () => {
+  const of = (...names) => { ctx.names = names.map(name => ({ name })); return plain(vm.runInContext('loteGroups(names)', ctx)); };
+  const show = g => g.zip ? 'zip ' + g.zip.name : (g.whole?.name || '-') + ' + ' + g.stems.map(f => f.name).join(', ');
+  const { songs, texts } = of('Amor Stems.zip', 'Amor.mp3', 'Amor.txt', 'Río (Vocals).wav', 'Río (Instrumental).wav', 'Luna.mp3', 'Luna - Instrumental.mp3', 'Mi voz.mp3', 'Sol.mp3', 'Sol (Remix).mp3', 'Luna letra.txt');
+  assert.deepEqual(songs.map(show), ['zip Amor Stems.zip', '- + Río (Vocals).wav, Río (Instrumental).wav', 'Luna.mp3 + Luna - Instrumental.mp3', 'Mi voz.mp3 + ', 'Sol.mp3 + ', 'Sol (Remix).mp3 + ']);
+  assert.ok(songs[0].keys.includes(texts[0].keys[0])); assert.ok(texts[1].keys.includes(songs[2].keys[0]));
+  assert.equal(of('Luna Vocals.mp3', 'Luna Instrumental.mp3').songs.length, 1);
+  assert.equal(of('uno.mp3', 'uno.wav').songs.length, 2);
+});
+test('la letra de un .lrc queda sin tiempos', () => assert.equal(vm.runInContext('loteLyrics("\uFEFF[ti:Amor]\\r\\n[00:12.50]Hola amor\\r\\n[Coro]\\r\\n[00:15.00]Ven")', ctx), 'Hola amor\n[Coro]\nVen'));
+test('los textos del paquete nombran cada video y avisan de la guía', () => {
+  ctx.files = [{ tall: false, guide: false, name: 'a.mp4' }, { tall: false, guide: true, name: 'b.mp4' }, { tall: true, guide: false, name: 'c.mp4' }, { tall: false, guide: 'full', name: 'd.mp4' }];
+  const t = vm.runInContext('lotePosts({ title: "Amor", artist: "Pipo", lyrics: "hola\\namor" }, files, "m.jpg")', ctx);
+  for (const x of ['Archivo: a.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra)', 'Archivo: b.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra y voz guía)', 'Archivo: d.mp4\r\nTítulo: Amor - Pipo (Letra)', 'Miniatura: m.jpg', 'Archivo: c.mp4', '#Shorts']) assert.ok(t.includes(x), x);
 });
