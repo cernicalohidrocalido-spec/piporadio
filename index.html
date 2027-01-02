@@ -3658,6 +3658,7 @@ function masterGetCtx() {
 }
 
 // ── El audio se procesa en mastering-engine.js, en segundo plano ──
+const masterPending = new Map(); // id → cómo avisar a quien espera
 let masterWorker = null;
 let masterJobId = 0;
 
@@ -3675,36 +3676,84 @@ function masterChannels(buffer) {
   return Array.from({ length: n }, (_, c) => buffer.getChannelData(c));
 }
 
-async function masterJob(op, buffer, options, onProgress) {
+// Cadenas de filtros, convoluciones o una curva, con el motor de audio del navegador. Devuelve [grupo][canal].
+async function masterNative({ chs, lists, firs, sat, late = 0 }, sr) {
+  const n = chs[0].length, C = chs.length, groups = (lists || firs || [sat]).length, ctx = new OfflineAudioContext(C * groups, n + late, sr);
+  const buf = ctx.createBuffer(C, n, sr), src = ctx.createBufferSource(), merge = ctx.createChannelMerger(C * groups); chs.forEach((x, c) => buf.copyToChannel(x, c)); src.buffer = buf;
+  const fir = h => { const f = ctx.createConvolver(), b = ctx.createBuffer(1, h.length, sr); f.normalize = false; b.copyToChannel(h, 0); f.buffer = b; return f; };
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; }, join = (...nodes) => nodes.reduce((a, b) => a.connect(b));
+  const ends = lists ? lists.map(list => join(src, ...list.map(([b0, b1, b2, a1, a2]) => ctx.createIIRFilter([b0, b1, b2], [1, a1, a2])))) : firs ? firs.map(h => join(src, fir(h))) : [(() => {
+    const shape = () => { const s = ctx.createWaveShaper(); s.curve = sat.curve; return s; }, wait = new Float32Array(late + 1), out = gain(0.5); wait[late] = 1;
+    join(src, fir(sat.fir), gain(1 / sat.max), shape(), fir(sat.fir), out); join(src, gain(1 / sat.max), shape(), fir(wait), out); return out;
+  })()];
+  ends.forEach((e, g) => { const split = ctx.createChannelSplitter(C); e.connect(split); for (let c = 0; c < C; c++) split.connect(merge, c, g * C + c); });
+  merge.connect(ctx.destination); src.start();
+  const r = await ctx.startRendering();
+  return ends.map((_, g) => chs.map((_, c) => r.getChannelData(g * C + c).slice(late)));
+}
+
+// ¿El navegador frena el JavaScript? (Edge, con «seguridad mejorada», en sitios que se visitan poco.)
+// Se compara un cálculo con ordenar una lista, que lo hace el navegador por dentro y no se frena.
+let masterSlow = null;
+function slowBrowser() {
+  if (masterSlow !== null) return masterSlow;
+  const time = f => { const t = performance.now(); f(); return performance.now() - t; };
+  const loop = () => { let s = 0; for (let i = 0; i < 1e6; i++) s += Math.sqrt(i); return s; }, list = Float32Array.from({ length: 2e5 }, (_, i) => Math.sin(i * 7919));
+  return masterSlow = Math.min(time(loop), time(loop), time(loop)) > 0.8 * time(() => list.sort());
+}
+let slowTold = false;
+function slowNotice() {
+  if (slowTold || !slowBrowser()) return; slowTold = true;
+  toast('⚠️ Tu navegador frena esta página y todo tarda más. En Edge: pulsa el candado junto a la dirección, entra en la seguridad mejorada, apágala para este sitio y recarga', 20000);
+}
+
+const MASTER_STALL = 180000; // sin noticias en tres minutos: se da por perdido
+// Cierra el proceso de fondo y avisa a todos los que esperaban.
+function masterAbort(error) {
+  masterWorker?.terminate(); masterWorker = null;
+  for (const p of [...masterPending.values()]) p.fail(error);
+}
+function masterStart() {
+  const w = masterWorker = new Worker('mastering-engine.js');
+  w.onmessage = ({ data }) => {
+    for (const p of masterPending.values()) p.alive();
+    if (data.ask) {
+      const sr = masterPending.get(data.id)?.sr;
+      return void (sr ? masterNative(data.job, sr) : Promise.reject()).then(got => w.postMessage({ ask: data.ask, got }, got.flat().map(x => x.buffer)), e => { if (e) console.warn('Motor de audio:', e); w.postMessage({ ask: data.ask }); });
+    }
+    masterPending.get(data.id)?.hear(data);
+  };
+  // No arranca (p. ej. al abrir index.html sin servidor): se usa el plan B.
+  w.onerror = () => { if (masterWorker === w) masterAbort(Object.assign(new Error('worker'), { noWorker: true })); };
+}
+// signal (opcional): al cancelar se detiene de verdad, salvo que otro trabajo lo esté usando.
+async function masterJob(op, buffer, options, onProgress, signal) {
   const channels = masterChannels(buffer), sr = buffer.sampleRate;
+  signal?.throwIfAborted();
   try {
     return await new Promise((ok, fail) => {
-      // No arranca (p. ej. al abrir index.html sin servidor): se usa el plan B.
-      const noWorker = () => { masterWorker = null; fail(Object.assign(new Error('worker'), { noWorker: true })); };
-      try { masterWorker = masterWorker || new Worker('mastering-engine.js'); } catch (e) { return noWorker(); }
-      const w = masterWorker, id = ++masterJobId;
-      const done = () => { w.removeEventListener('message', onMsg); w.removeEventListener('error', onErr); };
-      const onMsg = ({ data }) => {
-        if (data.id !== id) return;
-        if (data.progress !== undefined) { if (onProgress) onProgress(data.progress, data.text); return; }
-        done();
-        if (data.error) fail(new Error(data.error)); else ok(data.result);
-      };
-      const onErr = () => { done(); noWorker(); };
-      w.addEventListener('message', onMsg); w.addEventListener('error', onErr);
-      w.postMessage({ id, op, channels, sr, options });
+      try { if (!masterWorker) masterStart(); } catch (e) { masterWorker = null; return fail(Object.assign(new Error('worker'), { noWorker: true })); }
+      const id = ++masterJobId; let clock = 0;
+      const end = fn => x => { clearTimeout(clock); masterPending.delete(id); signal?.removeEventListener('abort', stop); fn(x); };
+      const p = { sr, fail: end(fail), alive() { clearTimeout(clock); clock = setTimeout(() => masterAbort(Object.assign(new Error('El navegador dejó de responder al preparar el audio. Recarga la página y vuelve a intentarlo'), { stalled: true })), MASTER_STALL); },
+        hear(data) { if (data.progress !== undefined) { if (onProgress) onProgress(data.progress, data.text); } else if (data.error) p.fail(new Error(data.error)); else end(ok)(data.result); } };
+      const stop = () => { if (masterPending.size > 1) p.fail(signal.reason); else masterAbort(signal.reason); };
+      signal?.addEventListener('abort', stop);
+      masterPending.set(id, p); p.alive();
+      masterWorker.postMessage({ id, op, channels, sr, options });
     });
   } catch (e) {
-    if (!e.noWorker) throw e;
+    if (!e?.noWorker) throw e;
     if (!window.PipoMaster) await masterLoadScript('mastering-engine.js');
     if (op === 'mp3' && !window.lamejs) await masterLoadScript('lib/lame.min.js');
     await sleep(50);
-    if (op === 'listen' || op === 'profile') return PipoMaster[op](channels, sr);
-    if (op === 'voice') return PipoMaster.voiceRange(channels, sr);
-    if (op === 'analyze') return { ...PipoMaster.analyze(channels, sr), bpm: PipoMaster.estimateTempo(channels, sr) };
-    if (op === 'clean') return PipoMaster.cleanTrack(channels, sr, options.voice, options.force);
-    if (op === 'mp3') return PipoMaster.encodeMp3(channels, sr, options?.kbps || 320);
-    return PipoMaster.master(channels, sr, options, onProgress);
+    const native = job => masterNative(job, sr), M = PipoMaster;
+    if (op === 'listen' || op === 'profile') return M[op](channels, sr);
+    if (op === 'voice') return M.voiceRange(channels, sr);
+    if (op === 'analyze') return { ...await M.runWith(M.analyzing(channels, sr), native), bpm: M.estimateTempo(channels, sr) };
+    if (op === 'clean') return M.cleanTrack(channels, sr, options.voice, options.force);
+    if (op === 'mp3') return M.encodeMp3(channels, sr, options?.kbps || 320);
+    return M.runWith(M.mastering(channels, sr, options, onProgress), native);
   }
 }
 

@@ -148,3 +148,19 @@ test('limpiar quita lo que se coló de la voz y respeta la música', () => {
   for (const v of [voz, null]) assert.ok(igual(M.cleanTrack(inst, SR, v, 1).channels[1], inst[1]) < -35, 'una pista limpia queda igual');
   assert.ok(igual(M.cleanTrack(inst, SR, null, 0).channels[0], inst[0]) < -100);
 });
+
+test('con el motor de audio del navegador da lo mismo, y si falla sigue sin él', async () => {
+  // Imita masterNative (index.html): filtros, convoluciones y la curva de saturación.
+  const fir = (x, h, late) => Float32Array.from(x, (_, i) => { let y = 0; for (let m = 0; m < h.length; m++) y += h[m] * (x[i + late - m] || 0); return y; });
+  const filter = (x, [b0, b1, b2, a1, a2]) => { let z1 = 0, z2 = 0; return x.map(v => { const y = b0 * v + z1; z1 = b1 * v - a1 * y + z2; z2 = b2 * v - a2 * y; return y; }); };
+  const native = async ({ chs, lists, firs, sat, late }) => {
+    if (lists) return lists.map(l => chs.map(x => l.reduce(filter, x)));
+    if (firs) return firs.map(h => chs.map(x => fir(x, h, late)));
+    const at = v => { const p = (v / sat.max + 1) * (sat.curve.length - 1) / 2, k = Math.floor(p); return sat.curve[k] + (sat.curve[k + 1] - sat.curve[k]) * (p - k); };
+    return [chs.map(x => { const y = fir(fir(x, sat.fir, 16).map(at), sat.fir, 15); return x.map((v, i) => 0.5 * (at(v) + y[i])); })];
+  };
+  const src = mix(), here = M.master(src, SR, OPTS), dif = (a, b) => { let d = 0, s = 0; a.forEach((v, i) => { d += (v - b[i]) ** 2; s += v * v; }); return 10 * Math.log10(d / s + 1e-20); };
+  const there = await M.runWith(M.mastering(src, SR, OPTS), native), broken = await M.runWith(M.mastering(src, SR, OPTS), async () => { throw new Error('no'); });
+  assert.ok(dif(here.channels[0], there.channels[0]) < -60); near(there.after.truePeak, here.after.truePeak, 0.05);
+  assert.deepEqual(broken.after, here.after);
+});
