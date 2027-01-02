@@ -81,7 +81,7 @@ footer{background:var(--ink);color:#d5d9e0;font-size:15px;padding-block:30px!imp
 @media(max-width:480px){.pack{grid-template-columns:minmax(0,1fr)}.tall{grid-area:auto}.tall .scr{width:200px;font-size:20px}.more{grid-template-columns:minmax(0,1fr)}.hero .btn,.mail .btn{width:100%}}
 .demo{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center}.demo p{color:var(--soft);margin:14px 0 22px}
 .cmp{margin-top:10px}.cmp button{background:#eceef2;flex:1 1 auto;flex-direction:column}.cmp small{font-size:13px;font-weight:500;margin-top:3px}
-.pair{position:relative;aspect-ratio:16/9;overflow:hidden}.play{height:100%;aspect-ratio:16/9;max-width:100%;margin-inline:auto;border-radius:18px;background:var(--night);display:block}.play.v{aspect-ratio:9/16}.play.off{position:absolute;inset:0;visibility:hidden}
+.pair{position:relative;aspect-ratio:16/9;overflow:hidden}.play{height:100%;aspect-ratio:16/9;max-width:100%;margin-inline:auto;border-radius:18px;background:var(--night);display:block}.play.v{aspect-ratio:9/16}.cmp button[aria-pressed=true]{transition:opacity .2s .35s}.demo:has([aria-busy]) .cmp button[aria-pressed=true]{opacity:.6}.play.off{position:absolute;inset:0;visibility:hidden}
 @media(max-width:820px){.demo{grid-template-columns:minmax(0,1fr)}.pair{aspect-ratio:auto}.play{width:100%;height:auto}.play.v{width:min(100%,300px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
@@ -162,16 +162,34 @@ const C=['','mar','vino'];let c=0;
 $('color').onclick=()=>{if(C[c])$('stage').classList.remove(C[c]);c=(c+1)%3;if(C[c])$('stage').classList.add(C[c])};
 $('tracks').innerHTML=[['Música','Suena',1,()=>.45],['Segundas voces','Suenan',2,x=>Math.max(0,Math.sin(x/7))*.8],['Voz principal','Apagada',3,x=>Math.abs(Math.sin(x/5))*.7]].map(([n,e,k,f])=>`<div class="tr${k===3?' off':''}"><span>${n}<em>${e}</em></span><svg viewBox="0 0 400 44" preserveAspectRatio="none">${Array.from({length:80},(_,x)=>{const h=2+f(x)*(24+18*Math.sin(x*k*2.3)*Math.cos(x*1.7));return`<rect x="${x*5}" y="${(22-h/2).toFixed(1)}" width="3" height="${h.toFixed(1)}" rx="1.5"/>`}).join('')}</svg></div>`).join('');
 // Muestra: M = original y karaoke, primero en horizontal y luego en vertical. S: el que se ve; A: el que se pidió.
-const M=[...$('pair').children];let S=M[1],A=S,ver=1,fmt=0;
-const pon=()=>{const b=A=M[fmt*2+ver],a=S;
+// Al cambiar, S sigue sonando mientras A se prepara un poco más adelante; A entra cuando S llega a ese punto.
+const M=[...$('pair').children],copia=new Map();let S=M[1],A=S,ver=1,fmt=0,turno=0,bajada=null;
+const tiene=(v,t)=>[...Array(v.buffered.length).keys()].some(i=>v.buffered.start(i)<=t&&v.buffered.end(i)>=Math.min(t+.6,v.duration-.1));
+const baja=async()=>{if(bajada||A!==S)return;const s=M.indexOf(S),v=[s^1,s^2,s^3].map(i=>M[i]).find(x=>!copia.has(x));if(!v)return;
+const c=bajada=new AbortController();try{const r=await fetch(v.src,{signal:c.signal});if(!r.ok)throw 0;const total=+r.headers.get('content-length')||1/0,l=r.body.getReader(),b=[];c.v=v;c.parte=0;for(let x,n=0;!(x=await l.read()).done;c.parte=n/total)n+=x.value.length,b.push(x.value);
+if(v!==S){v.src=URL.createObjectURL(new Blob(b,{type:'video/mp4'}));v.preload='auto'}copia.set(v,1)}catch{if(!c.signal.aborted)copia.set(v,0)}
+if(bajada===c){bajada=null;baja()}};
+const entra=(b,suena)=>{const a=S;S=b;b.volume=a.volume;b.muted=a.muted;if(suena)b.play().catch(()=>{});M.forEach(x=>{x.classList.toggle('off',x!==b);if(x!==b)x.pause()});$('pair').removeAttribute('aria-busy');baja()};
+const pon=()=>{const b=A=M[fmt*2+ver],a=S,n=++turno;
 [['vo',!ver],['vk',ver],['fh',!fmt],['fv',fmt]].forEach(([i,v])=>$(i).setAttribute('aria-pressed',!!v));
-if(a===b)return M.forEach(x=>x!==b&&x.pause());
-const pos=()=>{b.currentTime=a.currentTime},sale=()=>{if(A!==b)return b.pause();S=b;M.forEach(x=>{x.classList.toggle('off',x!==b);if(x!==b)x.pause()})};
-b.volume=a.volume;b.muted=a.muted;
-if(!a.currentTime&&a.paused)return sale();
-b.readyState?pos():b.addEventListener('loadedmetadata',pos,{once:true});
-if(a.paused){b.addEventListener('seeked',sale,{once:true});if(!b.readyState){b.preload='auto';b.load()}}
-else{b.addEventListener('playing',sale,{once:true});b.play().catch(()=>{if(A===b){pos();sale()}})}};
+$('pair').removeAttribute('aria-busy');if(a===b)return baja();
+if(!a.currentTime&&a.paused){b.preload='auto';return entra(b)}
+if(bajada&&!copia.get(b)&&!(bajada.v===b&&bajada.parte>.5)){bajada.abort();bajada=null}
+const espera=bajada?.v===b&&bajada;if(!espera)copia.set(b,copia.get(b)||0);$('pair').setAttribute('aria-busy',true);
+b.play().catch(()=>{});b.pause();if(!espera)b.preload='auto';// el permiso para sonar se pide dentro del toque
+let meta=-1,vueltas=0;
+const mira=()=>{if(n!==turno)return;const t=a.currentTime,suena=!a.paused&&!a.ended;
+if(espera&&bajada===espera)return setTimeout(mira,10);// ya casi termina de bajar
+if(b.error)return entra(b,suena);
+if(b.readyState){
+if(!suena){if(Math.abs(meta-t)>.01)b.currentTime=meta=t;else if(!b.seeking&&b.readyState>1)return entra(b)}
+else if(meta<0)b.currentTime=meta=Math.min(t+(tiene(b,t)?.12:.35),b.duration-.05);
+else if(!b.seeking&&b.readyState>2){const tarde=t-meta;
+if(tarde>.1&&vueltas<2&&(tarde>1||tiene(b,t))){vueltas++;b.currentTime=meta=Math.min(t+(tiene(b,t)?.12:tarde),b.duration-.05)}// llegó tarde: se adelanta otra vez
+else if(tarde>=-.03||a.readyState<3)return entra(b,true)}}
+setTimeout(mira,10)};mira()};
 $('vo').onclick=()=>{ver=0;pon()};$('vk').onclick=()=>{ver=1;pon()};$('fh').onclick=()=>{fmt=0;pon()};$('fv').onclick=()=>{fmt=1;pon()};
+M.forEach(v=>v.addEventListener('playing',()=>{if(v===S)baja()}));
+if(!navigator.connection?.saveData)new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();S.preload='auto';baja()}},{threshold:.3}).observe($('pair'));
 label();draw();if(on)requestAnimationFrame(step);
 }</script></body></html>
