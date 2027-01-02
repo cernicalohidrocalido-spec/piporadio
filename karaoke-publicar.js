@@ -168,7 +168,7 @@ const karBatch = {
           start(form) { k.jobs.forEach(j => { if (j.form === form) j.state = 'now'; }); karBatch.list(); },
           step(form, part, done) {
             started.at ||= Date.now();
-            k.jobs.forEach(j => { if (j.form === form) j.part = part; }); karBatch.list(); document.title = Math.floor(done * 100) + '% · Piporadio';
+            k.jobs.forEach(j => { if (j.form === form) j.part = part; }); karBatch.list(); document.title = Math.floor(done * 100) + '% · ' + APP_NAME;
             say('Creando ' + k.jobs.length + (k.jobs.length === 1 ? ' video, ' : ' videos, ') + Math.floor(done * 100) + '%' + karLeft(started.at, done));
           },
           async file(form, id, blob, name) {
@@ -176,7 +176,7 @@ const karBatch = {
             triggerDownload(blob, name); karBatch.list(); await new Promise(r => setTimeout(r, 400)); // seguidas, el navegador puede saltarse alguna
           } });
         k.set.made = Date.now(); karSave(); toast('🎬 ' + (k.jobs.length === 1 ? 'Tu video está listo' : 'Tus ' + k.jobs.length + ' videos están listos'), 8000);
-      } finally { const at = PAGES[document.body.dataset.page]; document.title = (at ? at + ' · ' : '') + 'Piporadio'; for (const j of k.jobs) if (j.state !== 'done') j.state = 'stop'; karBatch.list(); }
+      } finally { const at = PAGES[document.body.dataset.page]; document.title = (at ? at + ' · ' : '') + APP_NAME; for (const j of k.jobs) if (j.state !== 'done') j.state = 'stop'; karBatch.list(); }
     });
   },
   list() {

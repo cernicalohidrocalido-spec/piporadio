@@ -57,7 +57,7 @@ body.no-song .player{display:none}
 .set{max-width:760px}
 .set .card{margin-bottom:14px}
 .set h2{font-family:var(--fd);font-size:18px;margin:28px 0 4px}
-.set>p{font-size:14px;color:var(--txt2);margin-bottom:14px}
+.set>p,.set>.pipo>p{font-size:14px;color:var(--txt2);margin-bottom:14px}
 .set-h{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px}
 .set-h>div{flex:1;min-width:0}
 .set-h b{display:block;font-size:16px;font-weight:600}

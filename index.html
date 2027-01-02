@@ -7,6 +7,10 @@
 if (location.hostname.endsWith('.github.io')) location.replace('https://piporadio.vercel.app/');
 // Antes de pintar, para que no parpadee en claro
 if (localStorage.getItem('pr_theme') === 'dark') document.documentElement.dataset.theme = 'dark';
+// En cantatucancion.com/herramientas esta misma app es la de los clientes (cliente.js): otra marca
+// y solo las herramientas que trabajan en su navegador. El permiso lo revisa el servidor, no esto.
+const CLIENT = location.pathname === '/herramientas', APP_NAME = CLIENT ? 'Canta Tu Canción' : 'Piporadio';
+if (CLIENT) document.documentElement.dataset.cliente = '';
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
@@ -388,6 +392,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 <link rel="stylesheet" href="inicio.css">
 <link rel="stylesheet" href="cantar.css">
 <link rel="stylesheet" href="ocasion.css">
+<link rel="stylesheet" href="cliente.css">
 </head>
 <body>
 
@@ -404,10 +409,10 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   <button class="nav-item" onclick="nav('library')"><i class="fas fa-music"></i> <span>Librería</span></button>
   <button class="nav-item" onclick="nav('cantar')"><i class="fas fa-microphone-lines"></i> <span>Cantar</span></button>
 
-  <div class="nav-sec">Crear</div>
+  <div class="pipo"><div class="nav-sec">Crear</div>
   <button class="nav-item" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> <span>Crear canción</span></button>
   <button class="nav-item" onclick="nav('ocasion')"><i class="fas fa-gift"></i> <span>Para una ocasión</span></button>
-  <button class="nav-item" onclick="nav('voiceseed')"><i class="fas fa-dna"></i> <span>Mi voz</span></button>
+  <button class="nav-item" onclick="nav('voiceseed')"><i class="fas fa-dna"></i> <span>Mi voz</span></button></div>
 
   <div class="nav-sec">Producir</div>
   <button class="nav-item" onclick="nav('karaoke')"><i class="fas fa-closed-captioning"></i> <span>Karaoke</span></button>
@@ -417,6 +422,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   <div class="nav-sec">Cuenta</div>
   <button class="nav-item" onclick="nav('settings')"><i class="fas fa-gear"></i> <span>Ajustes</span></button>
 
+  <button class="nav-item pipo" onclick="nav('clientes')"><i class="fas fa-user"></i> <span>Clientes</span></button>
   <button class="nav-item theme-btn" id="cloudBtn" style="display:none"></button>
   <button class="nav-item theme-btn" onclick="toggleTheme()"><i class="fas fa-circle-half-stroke"></i> <span id="themeLbl">Fondo oscuro</span></button>
 
@@ -425,7 +431,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
     <div style="padding:8px 14px;font-size:12px;color:var(--txt3)">Sin canciones aún</div>
   </div>
 
-  <div class="credits">
+  <div class="credits pipo">
     <div class="credits-lbl">Créditos de Suno</div>
     <div class="credits-bar"><div class="credits-fill" id="creditsFill" style="width:0"></div></div>
     <div class="credits-n" id="creditsN">Sin conectar</div>
@@ -444,7 +450,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
     <button onclick="nav('master')"><span class="hi"><i class="fas fa-compact-disc"></i></span><b>Masterizar</b><small>Volumen y brillo de estudio</small></button>
     <button onclick="nav('voiceseed')"><span class="hi"><i class="fas fa-microphone"></i></span><b>Cantar con mi voz</b><small>Tu voz clonada en tus canciones</small></button>
   </div>
-  <button class="home-oca" onclick="nav('ocasion')"><i class="fas fa-gift"></i><span><b>Una canción para regalar</b><small>Cumpleaños, Día de las Madres, bodas o serenatas, con su nombre y su historia</small></span></button>
+  <button class="home-oca pipo" onclick="nav('ocasion')"><i class="fas fa-gift"></i><span><b>Una canción para regalar</b><small>Cumpleaños, Día de las Madres, bodas o serenatas, con su nombre y su historia</small></span></button>
   <section class="home-part" id="homeKar" hidden>
     <div class="sec-hdr"><h2 class="sec-title">Tus karaokes</h2><span style="display:flex;gap:8px"><button class="btn" onclick="nav('cantar')"><i class="fas fa-microphone-lines"></i> Cantar</button><button class="btn" onclick="nav('karaoke')">Ver todos</button></span></div>
     <div class="hk-list" id="homeKarList"></div>
@@ -1150,8 +1156,10 @@ Ejemplo: balada norteña con acordeón y bajo sexto, a 90 BPM, sobre un reencuen
   </div>
   <div class="set">
 
-    <div class="card" id="cloudCard"></div>
+    <div id="clienteCard"></div>
+    <div class="card pipo" id="cloudCard"></div>
 
+    <div class="pipo">
     <h2 style="margin-top:0">Servicios conectados</h2>
     <p>Cada servicio usa tu propia cuenta. Las claves se guardan en este navegador.</p>
 
@@ -1203,13 +1211,14 @@ Ejemplo: balada norteña con acordeón y bajo sexto, a 90 BPM, sobre un reencuen
     </div>
 
     <button class="btn-pri btn-full set-save" onclick="saveAPIKeys()">Guardar las claves</button>
+    </div>
 
     <h2>Aplicación</h2>
     <div class="card">
       <div class="tog"><div class="tog-lbl">Fondo</div>
         <div class="seg" id="themeSeg"><button data-v="light" onclick="setTheme('light')">Claro</button><button data-v="dark" onclick="setTheme('dark')">Oscuro</button></div></div>
-      <div class="tog" id="tog-pwa"><div class="tog-lbl">Instalar Piporadio en este dispositivo</div><button class="btn" onclick="installPWA()">Instalar</button></div>
-      <details><summary>Conexión avanzada</summary>
+      <div class="tog pipo" id="tog-pwa"><div class="tog-lbl">Instalar Piporadio en este dispositivo</div><button class="btn" onclick="installPWA()">Instalar</button></div>
+      <details class="pipo"><summary>Conexión avanzada</summary>
         <div class="ig"><label class="lbl" for="proxyUrl">Intermediario propio para Suno (déjalo vacío si no tienes uno)</label>
           <div class="set-key"><input class="inp" id="proxyUrl" placeholder="https://..." oninput="saveProxyUrl(this.value)"><button class="btn" onclick="testProxy()">Probar</button></div></div></details>
     </div>
@@ -1253,7 +1262,7 @@ Ejemplo: balada norteña con acordeón y bajo sexto, a 90 BPM, sobre un reencuen
   </div>
 </div>
 
-<nav class="tabbar" aria-label="Secciones"><button data-p="home"><i class="fas fa-house"></i>Inicio</button><button data-p="generate"><i class="fas fa-wand-magic-sparkles"></i>Crear</button><button data-p="karaoke"><i class="fas fa-closed-captioning"></i>Karaoke</button><button data-p="library"><i class="fas fa-music"></i>Librería</button><button id="tabMore" aria-haspopup="menu"><i class="fas fa-ellipsis"></i>Más</button></nav>
+<nav class="tabbar" aria-label="Secciones"><button data-p="home"><i class="fas fa-house"></i>Inicio</button><button class="pipo" data-p="generate"><i class="fas fa-wand-magic-sparkles"></i>Crear</button><button data-p="karaoke"><i class="fas fa-closed-captioning"></i>Karaoke</button><button data-p="library"><i class="fas fa-music"></i>Librería</button><button id="tabMore" aria-haspopup="menu"><i class="fas fa-ellipsis"></i>Más</button></nav>
 
 <!-- ── EXPORT MODAL ── -->
 <div class="modal-bg" id="exportModal">
@@ -1302,7 +1311,7 @@ Ejemplo: balada norteña con acordeón y bajo sexto, a 90 BPM, sobre un reencuen
     <!-- Download name -->
     <div style="margin-bottom:14px">
       <div style="font-size:12px;font-weight:600;color:var(--txt3);margin-bottom:5px">Nombre del proyecto</div>
-      <input class="inp" id="exportProjectName" placeholder="Mi canción PipoRadio..." style="font-size:13.5px">
+      <input class="inp" id="exportProjectName" placeholder="Mi canción" style="font-size:13.5px">
     </div>
 
     <div class="export-progress" id="exportProg">
@@ -1342,6 +1351,8 @@ Ejemplo: balada norteña con acordeón y bajo sexto, a 90 BPM, sobre un reencuen
 <script src="inicio.js"></script>
 <script src="cantar.js"></script>
 <script src="ocasion.js"></script>
+<script src="clientes.js"></script>
+<script src="cliente.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════
@@ -2591,7 +2602,7 @@ async function doExport(){
   const fill=document.getElementById('epFill');
   const msg=document.getElementById('exportMsg');
   const sub=document.getElementById('exportSubMsg');
-  const projectName=(document.getElementById('exportProjectName')?.value||song.name||'piporadio').replace(/[^a-z0-9_\-]/gi,'_');
+  const projectName=(document.getElementById('exportProjectName')?.value||song.name||'cancion').replace(/[^a-z0-9_\-]/gi,'_');
 
   const setP=(pct,txt,stxt='')=>{ fill.style.width=pct+'%'; msg.innerHTML=txt; sub.textContent=stxt; };
 
@@ -2672,7 +2683,7 @@ async function exportAllStems(song, projectName, setP){
     }
     // README
     try{
-      const info=`PipoRadio Studio — Proyecto: ${projectName}\n${'─'.repeat(50)}\nArchivos incluidos:\n${blobs.map(b=>'  • '+b.filename).join('\n')}\n\nCanción: ${song.name}\nGénero: ${song.genre} · BPM: ${song.bpm} · Tonalidad: ${song.key}\nGenerado: ${new Date().toLocaleString('es-MX')}\n\nPipoRadio AI Music Studio — piporadio.app\n`;
+      const info=`${APP_NAME} — Proyecto: ${projectName}\n${'─'.repeat(50)}\nArchivos incluidos:\n${blobs.map(b=>'  • '+b.filename).join('\n')}\n\nCanción: ${song.name}\nGénero: ${song.genre} · BPM: ${song.bpm} · Tonalidad: ${song.key}\nGenerado: ${new Date().toLocaleString('es-MX')}\n\nPipoRadio AI Music Studio — piporadio.app\n`;
       const rfh=await dirHandle.getFileHandle(`${projectName}_INFO.txt`,{create:true});
       const rw=await rfh.createWritable(); await rw.write(info); await rw.close();
     } catch(e){}
@@ -3063,6 +3074,7 @@ function refreshSidebarLib(){
 // NAV
 // ════════════════════════════════════════════
 function nav(p){
+  if(CLIENT && !CLIENT_PAGES.includes(p)) p='home';
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
   const pg=document.getElementById('page-'+p);

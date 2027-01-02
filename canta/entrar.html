@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Entrar a Canta Tu Canción</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffb81c">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/canta/favicon.ico" sizes="any"><link rel="icon" href="/canta/icono.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/canta/icono-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;align-content:center;gap:26px;padding:28px 18px;background:#ffb81c;color:#161a22;font:17px/1.5 Figtree,system-ui,sans-serif}
+.logo img{display:block;width:min(74vw,290px);height:auto}
+main{width:100%;max-width:420px;background:#fff;border-radius:20px;padding:32px 28px}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin-bottom:8px}
+p{color:#4a5160}label{display:block;font-weight:600;margin:20px 0 6px}
+input{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #8a92a0;border-radius:12px;padding:12px 14px;min-height:50px}
+#codigo{font-size:24px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+button{width:100%;font:600 17px/1.2 Figtree,system-ui,sans-serif;min-height:52px;margin-top:16px;border:0;border-radius:12px;background:#161a22;color:#fff;cursor:pointer}
+button[disabled]{opacity:.6;cursor:default}button.plain{background:none;color:#161a22;text-decoration:underline;min-height:44px;margin-top:4px}
+:focus-visible{outline:3px solid #1d4fc4;outline-offset:3px}
+#msg{margin-top:16px;font-weight:500;color:#b42020}#msg:empty{display:none}
+.foot{font-size:15px;margin-top:22px;padding-top:18px;border-top:1px solid #e3e6eb}a{color:inherit}b{color:#161a22;overflow-wrap:anywhere}
+</style></head><body>
+<a class="logo" href="/"><img src="/canta/logo.svg" alt="¡Canta Tu Canción!, ir al inicio"></a>
+<main>
+<form id="f1"><h1>Entrar</h1><p>Escribe el correo con el que te dimos acceso y te mandamos un código.</p>
+<label for="correo">Tu correo</label><input id="correo" type="email" autocomplete="email" inputmode="email" maxlength="120" required>
+<button>Mandarme el código</button></form>
+<form id="f2" hidden><h1>Revisa tu correo</h1><p>Si <b id="para"></b> tiene acceso, en un minuto te llega un código. Mira también en correo no deseado.</p>
+<label for="codigo">Código</label><input id="codigo" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-2345" required>
+<button>Entrar</button><button type="button" class="plain" id="otro">Usar otro correo o pedir otro código</button></form>
+<form id="f3" hidden><h1>Te damos la bienvenida</h1><p>Vas a entrar como <b id="quien"></b>.</p><button>Entrar a las herramientas</button></form>
+<p id="msg" role="alert"></p>
+<p class="foot">¿Aún no tienes acceso? Estamos invitando a las primeras personas. Escríbenos a <a href="mailto:cantatucancion.app@gmail.com">cantatucancion.app@gmail.com</a>.<br>Tu correo solo se usa para darte acceso.</p>
+</main>
+<script>{
+const $=i=>document.getElementById(i),msg=t=>$('msg').textContent=t||'',show=n=>{for(const i of['f1','f2','f3'])$(i).hidden=i!==n;$(n).querySelector('input,button').focus()};
+const call=async(op,data)=>{let r;try{r=await fetch('/api/cuenta',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,...data})})}catch{throw Error('No hay conexión. Revisa tu internet.')}
+const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'No se pudo entrar. Prueba en un momento.');return d};
+const on=(f,fn)=>$(f).addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('button'),t=b.textContent;msg();b.disabled=true;b.textContent='Un momento…';try{await fn()}catch(x){msg(x.message)}b.disabled=false;b.textContent=t});
+const dentro=()=>location.replace('/herramientas');let correo='';
+on('f1',async()=>{correo=$('correo').value.trim();await call('pedir',{correo});$('para').textContent=correo;show('f2')});
+on('f2',async()=>{await call('entrar',{correo,codigo:$('codigo').value});dentro()});
+$('otro').onclick=()=>{msg();$('codigo').value='';show('f1')};
+// El enlace va después de «#»: así no queda en los registros de ningún servidor. Se entra al pulsar,
+// porque algunos correos abren los enlaces por su cuenta para revisarlos.
+const leer=()=>{const h=location.hash;if(h==='#error')return msg('No pudimos revisar tu acceso. Prueba en un momento.');
+const enlace=/^#e=([\w-]+)\.\d+\.[0-9a-f]+$/.exec(h);if(!enlace)return;let quien='';
+try{quien=new TextDecoder().decode(Uint8Array.from(atob(enlace[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))}catch{return}
+history.replaceState(null,'','/entrar');token=h.slice(3);$('quien').textContent=quien;$('correo').value=quien;show('f3');return true};
+let token='';on('f3',async()=>{try{await call('entrar',{enlace:token})}catch(e){show('f1');throw e}dentro()});
+addEventListener('hashchange',leer);
+if(!leer()&&!location.hash)fetch('/api/cuenta').then(r=>r.ok&&dentro()).catch(()=>{});
+}</script></body></html>

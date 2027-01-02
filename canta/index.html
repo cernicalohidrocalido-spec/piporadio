@@ -32,7 +32,8 @@ button,.btn{font:600 16px/1.2 Figtree,system-ui,sans-serif;min-height:44px;borde
 :focus-visible{outline:3px solid #1d4fc4;outline-offset:3px}
 header{background:var(--amber)}
 header .logo{display:flex;align-items:center;gap:12px;font-weight:700;font-size:30px;letter-spacing:-.02em;margin-bottom:clamp(26px,4vw,44px)}
-header .logo img{width:min(100%,330px);height:auto}
+header .logo img{width:min(64vw,330px);height:auto}.in{margin-left:auto;font:600 17px/1 Figtree,system-ui,sans-serif;letter-spacing:0;color:var(--ink);text-decoration:none;border:2px solid var(--ink);border-radius:12px;min-height:44px;padding:0 18px;display:inline-flex;align-items:center}.in:hover{background:var(--ink);color:#fff}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 28px;margin-top:34px}.tools figure:first-child{grid-column:1/-1}.tools img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}.lead{color:var(--soft);font-size:19px;margin-top:14px!important}@media(max-width:700px){.tools{grid-template-columns:minmax(0,1fr)}}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,4vw,56px);align-items:center}
 .hero p{margin:18px 0 24px;font-size:19px}.hero .btn{background:var(--ink);color:#fff}
 .stagebox{height:clamp(300px,37vw,430px);display:grid;grid-template-rows:minmax(0,100%);place-items:center}
@@ -72,7 +73,7 @@ figure{margin:0}figcaption{color:var(--soft);margin-top:12px;font-size:16px}figc
 .tr span{display:flex;justify-content:space-between;gap:12px;font-weight:600}.tr em{font-style:normal;color:var(--amber)}
 .tr svg{display:block;width:100%;height:44px;margin-top:8px;fill:var(--amber)}.tr.off{opacity:.62}.tr.off svg{fill:#8d84b5}.tr.off em{color:#fff}
 .steps{background:#fff3d6}.soon{margin-top:38px;background:#fff;border-radius:14px;padding:20px 24px;max-width:1180px}
-.mail{background:var(--amber)}.mail p{font-size:19px;margin-block:14px 22px}.mail .btn{background:var(--ink);color:#fff}.mail .dir{font-weight:600;margin:16px auto 0;overflow-wrap:anywhere;user-select:all}
+.mail{background:var(--amber)}.mail p{font-size:19px;margin-block:14px 22px}.mail .btn{background:var(--ink);color:#fff}.mail .alt{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);margin-left:8px}@media(max-width:480px){.mail .alt{margin:10px 0 0}}.mail .dir{font-weight:600;margin:16px auto 0;overflow-wrap:anywhere;user-select:all}
 details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border-bottom:1px solid var(--line)}
 summary{font-weight:600;font-size:18px;padding:14px 0;cursor:pointer}details p{padding-bottom:18px;color:var(--soft)}
 .faq h2{margin-bottom:26px}
@@ -86,7 +87,7 @@ footer{background:var(--ink);color:#d5d9e0;font-size:15px;padding-block:30px!imp
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
 <header class="band">
-<div class="logo"><img src="/canta/logo.svg" alt="¡Canta Tu Canción!"></div>
+<div class="logo"><img src="/canta/logo.svg" alt="¡Canta Tu Canción!"><a class="in" href="https://www.cantatucancion.com/entrar">Entrar</a></div>
 <div class="hero"><div>
 <h1>Convierte tus canciones hechas con IA en tu canal de karaoke</h1>
 <p>Conserva las segundas voces de tu canción, si vienen en tus pistas. De cada canción salen los videos, la miniatura con tu logo y los textos para YouTube.</p>
@@ -109,6 +110,13 @@ footer{background:var(--ink);color:#d5d9e0;font-size:15px;padding-block:30px!imp
 <video class="play v off" controls playsinline preload="none" poster="/canta/muestra-vertical.jpg" src="/canta/muestra-original-vertical.mp4" aria-label="Tragos de recuerdo, canción original, vertical"></video>
 <video class="play v off" controls playsinline preload="none" poster="/canta/muestra-vertical.jpg" src="/canta/muestra-karaoke-vertical.mp4" aria-label="Tragos de recuerdo, karaoke con segundas voces, vertical"></video>
 </div></div></section>
+
+<section class="band" id="herramientas" style="padding-top:0"><h2>Así se ve por dentro</h2><p class="lead">Trabajas en tu navegador, sin instalar nada. Estas son las pantallas de verdad.</p>
+<div class="tools">
+<figure><img src="/canta/pantalla-letra.jpg" width="1600" height="1000" loading="lazy" alt="Pantalla de la letra: a la izquierda los renglones con su tiempo, a la derecha el video"><figcaption><strong>La letra se acomoda a la música</strong>Ves el video mientras corriges cada renglón.</figcaption></figure>
+<figure><img src="/canta/pantalla-aspecto.jpg" width="1600" height="1000" loading="lazy" alt="Pantalla del aspecto: título, artista, fondos y colores"><figcaption><strong>Tu estilo</strong>Fondos, letras, colores, dueto y el logo de tu canal.</figcaption></figure>
+<figure><img src="/canta/pantalla-varias.jpg" width="1600" height="1000" loading="lazy" alt="Pantalla de varias canciones: la lista y lo que lleva cada paquete"><figcaption><strong>Varias canciones a la vez</strong>Eliges qué lleva el paquete y lo recibes de cada una.</figcaption></figure>
+</div></section>
 
 <section class="band night"><h2>Conserva las segundas voces</h2>
 <div class="f"><div><p class="big">Trabajamos con las pistas separadas de tu canción: se apaga la voz principal y siguen sonando la música y los coros.</p><p class="small">El resultado depende de tus pistas: si traen ruidos o restos de voz, pueden oírse en el karaoke. Las segundas voces se conservan cuando vienen en su propia pista.</p></div>
@@ -134,8 +142,8 @@ footer{background:var(--ink);color:#d5d9e0;font-size:15px;padding-block:30px!imp
 <li><h3>Publica</h3><p>Descargas los videos, la miniatura y los textos, y los subes a tu canal.</p></li></ol>
 <p class="soon"><strong>¿Tienes varias canciones?</strong> Súbelas juntas y recibe el paquete de cada una.</p></section>
 
-<section class="band mail" id="contacto"><h2>Abrimos pronto</h2><p>¿Quieres ser de los primeros en probarlo? Escríbenos y cuéntanos cuántas canciones tienes.</p>
-<a class="btn" href="mailto:cantatucancion.app@gmail.com?subject=Me%20interesa%20Canta%20Tu%20Canci%C3%B3n">Escribir un correo</a>
+<section class="band mail" id="contacto"><h2>Pide tu acceso</h2><p>Estamos invitando a las primeras personas. Escríbenos desde el correo con el que quieres entrar y cuéntanos cuántas canciones tienes.</p>
+<a class="btn" href="mailto:cantatucancion.app@gmail.com?subject=Me%20interesa%20Canta%20Tu%20Canci%C3%B3n">Escribir un correo</a> <a class="btn alt" href="https://www.cantatucancion.com/entrar">Ya tengo acceso</a>
 <p class="dir">cantatucancion.app@gmail.com</p></section>
 
 

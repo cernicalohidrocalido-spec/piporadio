@@ -1018,19 +1018,21 @@ async function karVoiceFile(k) {
 }
 // Pide a ElevenLabs el tiempo de cada palabra y devuelve los renglones.
 async function karAlignSong(k, texts, say, signal) {
-  const file = await karVoiceFile(k); signal.throwIfAborted(); say('ElevenLabs está buscando cada palabra');
+  const file = await karVoiceFile(k); signal.throwIfAborted(); say(CLIENT ? 'Buscando cada palabra' : 'ElevenLabs está buscando cada palabra');
   const form = new FormData(); form.append('file', file, file.name); form.append('text', texts.join('\n'));
   let res;
-  try { res = await (await elevenCall('/v1/forced-alignment', form, { timeout: 300e3, signal })).json(); }
+  try { res = CLIENT ? await clientSync(form, signal) : await (await elevenCall('/v1/forced-alignment', form, { timeout: 300e3, signal })).json(); }
   catch (e) {
     if (/permission/.test(e.all || '')) throw new Error('A tu clave de ElevenLabs le falta el permiso «Alineación forzada». Actívalo en elevenlabs.io, en Claves API, o usa «Marcar a mano», que es gratis');
     throw e;
   }
   return karKeepVoices(k.set.lines, karTidy(karAlign(texts, res), k.cor?.rec.zip ? null : k.env)); // con segundas voces aparte, la voz sola no dice dónde se canta todo
 }
+// Felipe usa su propia clave; los clientes, la del servidor si está puesta (cliente.js).
+const canSync = () => CLIENT ? clientCanSync() : !!getAPIKey('eleven');
 function karAuto() {
   const texts = karTexts(), k = kar; if (!texts.length) return;
-  if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs, o marca la letra a mano', 7000); return; }
+  if (!canSync()) { toast('🔑 Guarda primero tu clave de ElevenLabs, o marca la letra a mano', 7000); return; }
   return karWork('Preparando el audio', async (say, signal) => {
     karSetLines(await karAlignSong(k, texts, say, signal));
     const odd = k.set.lines.filter(karOdd).length;
@@ -1222,7 +1224,7 @@ async function karFormat(M, buffer, { W, H }, { q, rate }) {
   const ok = async (vc, ac, rate) => typeof VideoEncoder !== 'undefined' && await M.canEncodeVideo(vc, v) && await M.canEncodeAudio(ac, { ...a, bitrate: rate });
   if (await ok('avc', 'aac', 192e3)) return { ext: 'mp4', video: 'avc', audio: 'aac', rate: 192e3, ...karNew(() => new M.Mp4OutputFormat({ fastStart: q > 1 ? false : 'in-memory' })) };
   for (const vc of ['vp9', 'vp8']) if (await ok(vc, 'opus', 160e3)) return { ext: 'webm', video: vc, audio: 'opus', rate: 160e3, ...karNew(() => new M.WebMOutputFormat()) };
-  throw new Error('Este navegador no puede crear videos. Abre Piporadio en Chrome o Edge, en una computadora');
+  throw new Error('Este navegador no puede crear videos. Abre ' + APP_NAME + ' en Chrome o Edge, en una computadora');
 }
 // buffers: uno o varios audios para la misma imagen. Se dibuja y se comprime una sola vez, y sale un video por audio.
 // say(texto, parte hecha de 0 a 1)

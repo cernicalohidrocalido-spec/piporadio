@@ -1,0 +1,20 @@
+/* Lo que los clientes de Canta Tu Canción no ven (html[data-cliente]) y la pantalla «Clientes» de Felipe */
+[data-cliente] .pipo,[data-cliente] #karSplit,[data-cliente] #karChoirMvsep,[data-cliente] #loteSplit,[data-cliente] #cantFind,[data-cliente] #cantTabs [data-v=yt],
+[data-cliente]:not([data-sync]) #karAuto,[data-cliente]:not([data-sync]) #lotePrep{display:none!important}
+[data-cliente] .tabbar{grid-template-columns:repeat(4,1fr)}
+[data-cliente] .sidebar .logo{gap:8px;padding-inline:12px 8px}
+.logo-mark img{width:100%;height:100%;display:block}
+[data-cliente] .logo-name{font-size:16px;letter-spacing:-.03em;white-space:nowrap}
+
+.cli-row{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--border)}
+.cli-row:first-child{border-top:0}
+.cli-row>div{flex:1;min-width:0}
+.cli-row b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.cli-row small{font-size:13px;color:var(--txt2)}
+.cli-how{list-style:none;display:grid;gap:12px;font-size:14px;line-height:1.55;color:var(--txt2)}
+.cli-how:empty{display:none}
+.cli-how li{display:flex;gap:10px}
+.cli-how svg,.cli-how i{width:17px;height:17px;flex-shrink:0;margin-top:3px;color:var(--txt3)}
+.cli-how .ok svg{color:var(--nd)}
+.cli-how code{font-family:var(--fm);font-size:13px;overflow-wrap:anywhere}
+.cli-how a{color:var(--gold)}
