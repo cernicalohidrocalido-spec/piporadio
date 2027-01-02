@@ -68,7 +68,9 @@ const cloudHas = (id, part) => !!cloudSt.get(id)?.need?.includes(part);
 // Va también el nombre de su espacio, que solo vive en este navegador.
 function cloudRecord(song) {
   const { buffer, stemBuffers, ...rec } = songRecord(song), ws = workspaces().find(w => w.id === song.ws);
-  return JSON.parse(JSON.stringify({ ...rec, wsName: ws ? ws.name : rec.wsName }));
+  const out = JSON.parse(JSON.stringify({ ...rec, wsName: ws ? ws.name : rec.wsName }));
+  delete out.karaoke?.mvsep; // trabajo a medias de esta computadora
+  return out;
 }
 
 // karaoke.js avisa de que guardó o quitó una parte («id/pistas»).
@@ -293,7 +295,7 @@ async function cloudTake(id, item) {
   }
   const parts = CLOUD_PARTS.filter(p => item.files[p]);
   if (!song) {
-    song = { ...item.meta, buffer: null, stemBuffers: null };
+    song = { ...structuredClone(item.meta), buffer: null, stemBuffers: null };
     await cloudKeep(id, { rev: item.rev, base: item.meta, files: item.files, need: parts, dirty: {} });
     cloudList(song); await cloudWrite(song); return;
   }
@@ -316,7 +318,8 @@ async function cloudTake(id, item) {
     if (!here) need.push(p);
   }
   for (const k of Object.keys(mine)) if (!(k in meta)) delete song[k];
-  Object.assign(song, meta);
+  const job = song.karaoke?.mvsep;
+  Object.assign(song, structuredClone(meta)); if (job && song.karaoke) song.karaoke.mvsep = job;
   await cloudKeep(id, { rev: item.rev, base: item.meta, files: item.files, need, dirty });
   cloudList(song); await cloudWrite(song);
   if (kar?.song === song) { // abierta en Karaoke: se muestra la versión nueva
