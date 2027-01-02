@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ctx = vm.createContext({ crypto: globalThis.crypto, TextDecoder, TextEncoder, Blob, Response, DecompressionStream, document: { addEventListener() {} }, console, indexedDB: undefined });
-for (const f of ['voice.js', 'choir-edit.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
+for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 // Respuesta de ElevenLabs con una palabra cada medio segundo
 const reply = (text, at = w => w * 0.5) => {
@@ -150,4 +150,25 @@ test('de la voz principal solo queda lo que se deja', () => {
   assert.deepEqual([1, 2.5, 3.5, 5, 8].map(t => d[t * sr]), [0, 1, 0, 1, 0]);
   for (let i = 0; i < d.length; i++) assert.ok(Math.abs(d[i] + g[i] - 1) < 1e-5); // la guía y lo que se queda suman la voz
   assert.deepEqual(plain(ctx.cutClean([[1, 2, 1], [3, 4, 0]], 0)), [[1, 2, 1]]);
+});
+
+test('tono: textos, tonalidad y límites al abrir una copia', () => {
+  const run = (code) => vm.runInContext(code, ctx);
+  assert.deepEqual(plain(run('[0, 1, -2, 3, -4, 5].map(toneText)')), ['Original', '½ tono más alto', '1 tono más bajo', '1½ tonos más alto', '2 tonos más bajo', '2½ tonos más alto']);
+  assert.deepEqual(plain(run("[toneKey('Am', 2), toneKey('C maj', -1), toneKey('Bb', 1), toneKey('—', 3), toneKey(undefined, 1) ?? null, toneKey('Eb', 0)]")), ['Bm', 'B maj', 'B', '—', null, 'Eb']);
+  assert.deepEqual([3, -2.4, 40, '3', undefined].map(tone => ctx.karCleanSet({ tone }).tone), [3, -2, 6, 0, 0]);
+});
+
+test('tono: todas las pistas cambian juntas y sin tono suenan los originales', () => {
+  ctx.inst = { id: 'inst' }; ctx.voz = { id: 'voz' }; ctx.cor = { id: 'cor' };
+  ctx.k = { inst: ctx.inst, voc: ctx.voz, cor: { raw: ctx.cor, rec: { shift: 0 }, buf: ctx.cor }, set: { guide: 0.3, choir: true, choirVol: 1 } };
+  const run = (code) => vm.runInContext(code, ctx), ids = () => plain(run('karTracks(k).map(([b, v, id]) => id + ":" + b.id)'));
+  const normal = ['inst:inst', 'cor:cor', 'voc:voz'];
+  assert.deepEqual(ids(), normal); assert.equal(run('karToneTodo(k).length'), 0);
+  run('k.set.tone = 2'); assert.equal(run('karToneTodo(k).length'), 3);
+  run("for (const b of [inst, voz, cor]) TONE.done.set(b, { tone: 2, buf: { id: b.id + '+2' } })");
+  assert.equal(run('karToneTodo(k).length'), 0); assert.deepEqual(ids(), ['inst:inst+2', 'cor:cor+2', 'voc:voz+2']);
+  run('k.tap = {}'); assert.deepEqual(ids(), normal); // marcar a mano usa los originales
+  run('k.tap = null; k.set.tone = -1'); assert.equal(run('karToneTodo(k).length'), 3); // otro tono: hay que volver a hacerlas
+  run('k.set.tone = 0'); assert.deepEqual(ids(), normal);
 });
