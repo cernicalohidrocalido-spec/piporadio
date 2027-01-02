@@ -145,7 +145,8 @@ function karOffset(song, track, sr) {
 function karTails(names) {
   const low = names.map(n => n.split('/').pop().replace(/\.[^.]+$/, ''));
   let p = 0; while (low.length > 1 && low.every(n => p < n.length && n[p] === low[0][p])) p++;
-  while (p && /[\p{L}\p{N}]/u.test(low[0][p - 1])) p--; // sin partir palabras: «Vocals» y «Voz»
+  const word = c => c !== undefined && /[\p{L}\p{N}]/u.test(c);
+  while (p && word(low[0][p - 1]) && low.some(n => word(n[p]))) p--; // sin partir palabras: «Vocals» y «Voz»
   return low.map(n => n.slice(p));
 }
 function karVoices(names) {
@@ -154,6 +155,13 @@ function karVoices(names) {
 }
 // Cuáles son segundas voces («Backing Vocals» en Suno). Van con la música, no con la voz que se quita.
 function karChoirs(names) { return karTails(names).map(n => /coros?(?![a-z])|segundas?[\s_-]*vo[cz]|back(ing|up)[\s_-]*voc|harmony[\s_-]*voc|armon[ií]as?[\s_-]*vo[cz]|choir/i.test(n)); }
+// Qué instrumento es y qué versión: Suno guarda una versión nueva cada vez que se vuelven a sacar las pistas.
+function karPart(tail) {
+  const t = tail.toLowerCase().replace(/^[\s\d_.()-]+/, '').replace(/[\s_)]+$/, ''), m = /^(.*?)[\s_()-]*(?:v|ver|versi[oó]n|take)?[\s_.]*(\d+)$/.exec(t);
+  return m && m[1] ? { part: m[1].replace(/[\s_()-]+$/, ''), v: +m[2] } : { part: t, v: 1 };
+}
+// La canción entera entre sus pistas: se llama igual que la canción, sin nada más, o lo dice.
+const karWhole = tail => !/[\p{L}]/u.test(tail) || /^[\s\d_.()-]*(full|whole|complete)[\s_-]*(song|mix|track)|canci[oó]n[\s_-]*completa/i.test(tail);
 // Un renglón dudoso: se canta demasiado deprisa o demasiado despacio para ser cierto.
 function karOdd(l) { const n = l.w.reduce((s, w) => s + w[0].length, 0), sec = l.b - l.a; return sec < n * 0.025 || sec > 3 + n * 0.7; }
 
@@ -511,6 +519,7 @@ async function karImport(files) {
     if (!songs.length) throw new Error('El ZIP no trae audios que el navegador pueda leer. Trae: ' + (inside.map(x => x.name).slice(0, 4).join(', ') || 'nada'));
     list.push(...songs.map(x => ({ name: x.name, blob: new Blob([x.data], { type: KAR_TYPES[karExt(x.name)] }) })));
   }
+  if (list.length > 2) list = await karOnce(list);
   const ch = list.length > 1 ? karChoirs(list.map(x => x.name)) : [], choirs = list.filter((_, i) => ch[i]);
   if (choirs.length) {
     const rest = list.filter((_, i) => !ch[i]), names = karTails(rest.map(x => x.name));
@@ -520,9 +529,27 @@ async function karImport(files) {
   }
   return karSort(list);
 }
-async function karJoin(list) {
-  return list.length === 1 ? list[0].blob : bufferToWAV(await karMix(await Promise.all(list.map(async x => [await decode(x.blob), 1]))));
+// Con muchas pistas: fuera la canción entera y las versiones repetidas, que sonarían dos veces.
+async function karOnce(list) {
+  const tails = karTails(list.map(x => x.name)), whole = tails.map(karWhole), kinds = new Map();
+  if (whole.filter(Boolean).length === 1) { list = list.filter((_, i) => !whole[i]); tails.splice(whole.indexOf(true), 1); }
+  list.forEach((x, i) => { const { part, v } = karPart(tails[i]); if (!kinds.has(part)) kinds.set(part, []); kinds.get(part).push({ x, v }); });
+  const out = new Set(list);
+  for (const same of kinds.values()) {
+    if (same.length < 2) continue;
+    same.sort((a, b) => b.v - a.v); // se queda la más nueva, pero «Guitar 1» y «Guitar 2» pueden ser dos guitarras
+    const top = await decode(same[0].x.blob), mono = toMono(top);
+    for (const { x } of same.slice(1)) { const { lag, r } = karOffset(mono, toMono(await decode(x.blob)), top.sampleRate); if (r > 0.5 && Math.abs(lag) < 0.1) out.delete(x); }
+  }
+  return list.filter(x => out.has(x));
 }
+// Suma de una en una: doce pistas de una canción abiertas a la vez ocupan más de 1 GB.
+async function karSum(list) {
+  let sum = null;
+  for (const x of list) { const b = await decode(x.blob); sum = sum ? await karMix([[sum, 1], [b, 1]]) : b; }
+  return sum;
+}
+async function karJoin(list) { return list.length === 1 ? list[0].blob : bufferToWAV(await karSum(list)); }
 async function karSort(list) {
   const named = (kind, x) => ({ name: kind + '.' + (karExt(x.name) || 'mp3'), blob: x.blob });
   if (list.length === 1) {
@@ -531,16 +558,16 @@ async function karSort(list) {
       && !confirm('«' + list[0].name.split('/').pop() + '» parece ser la voz sola. ¿Seguro que es la pista sin voz?')) throw new Error('Elige la pista sin voz, o las dos a la vez');
     return [named('instrumental', list[0])];
   }
-  const bufs = await Promise.all(list.map(x => decode(x.blob))).catch(() => { throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); });
+  const bad = () => { throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); };
   let is = karVoices(list.map(x => x.name));
   if (!is) {
     if (list.length > 2) throw new Error('No sé cuál de los ' + list.length + ' audios es la voz. Ponle «vocals» o «voz» en el nombre');
     // La voz calla en las partes sin canto; la música casi nunca.
-    const quiet = bufs.map(karQuiet);
+    const quiet = (await Promise.all(list.map(x => decode(x.blob))).catch(bad)).map(karQuiet);
     is = [quiet[0] > quiet[1], quiet[0] <= quiet[1]];
   }
   if (list.length === 2) return [named('instrumental', list[is[0] ? 1 : 0]), named('voz', list[is[0] ? 0 : 1])];
-  const join = async v => ({ blob: await bufferToWAV(await karMix(bufs.filter((_, i) => is[i] === v).map(b => [b, 1]))) }); // muchas pistas: se juntan en dos
+  const join = async v => ({ blob: await karJoin(list.filter((_, i) => is[i] === v)).catch(bad) }); // muchas pistas: se juntan en dos
   return [{ name: 'instrumental.wav', ...await join(false) }, { name: 'voz.wav', ...await join(true) }];
 }
 // Título de la canción: el nombre del ZIP, o lo que tienen en común los dos audios.
@@ -1083,7 +1110,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="ed-tools"><label class="st-up" id="karTrackBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karTrackTxt"></span><input type="file" id="karTrack" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label><button class="btn" id="karSplit"><i class="fas fa-microphone-slash"></i> No la tengo: quitar la voz</button></div>
         <div class="opt-note" id="karLong" hidden></div>
         <div class="opt-note" id="karSwapBox">¿Se oye la voz en lugar de la música? <button class="st-chip sm" id="karSwap">Intercambiar</button></div>
-        <div class="opt-note" id="karVoiceNote">Sube el ZIP de Get Stems de Suno tal como se descarga, o solo la pista sin voz. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div>
+        <div class="opt-note" id="karVoiceNote">Sube el ZIP de pistas de Suno tal como se descarga, también el de Auto split con todos los instrumentos, o solo la pista sin voz. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div>
         <div id="karChoirBox" class="kar-choir"><div class="kar-h"><b>Segundas voces (coros)</b><span id="karChoirState"></span></div>
           <div id="karChoirOn"><label class="vc-check"><input type="checkbox" id="karChoir"> <span>Que suenen en el karaoke</span></label>
             <div class="opt"><label class="opt-l" for="karChoirVol">Volumen</label><input type="range" class="tick" id="karChoirVol" min="0" max="150" step="5"><output class="opt-v" id="karChoirV"></output></div>
@@ -1091,7 +1118,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <label class="btn btn-pri st-up" id="karChoirUpBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karChoirTxt"></span><input type="file" id="karChoirUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
           <button class="btn" id="karChoirMvsep"><i class="fas fa-people-group"></i> <span id="karChoirMvsepTxt"></span></button>
           <button class="btn" id="karChoirFind"><i class="fas fa-wand-magic-sparkles"></i> <span id="karChoirFindTxt"></span></button>
-          <div class="opt-note" id="karChoirNote">Sube el audio que trae solo los coros, como el «Back vocals» de MVSEP o el «Backing Vocals» de Suno. Si no lo tienes, sácalo de la canción: con MVSEP sale mejor, con una cuenta gratis y su clave en Ajustes.</div>
+          <div class="opt-note" id="karChoirNote">Lo mejor es el «Backing Vocals» de Auto split, en Suno: súbelo aquí, o sube arriba el ZIP con todas las pistas y se acomodan solas. Si Suno no te lo da, puedes sacarlas de la canción con MVSEP, aunque a veces se cuela música o voz.</div>
           <div class="opt-note">MVSEP recibe la canción completa. Según sus normas la borra en unos 2 días y los resultados en unos 4.</div></div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
