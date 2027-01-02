@@ -217,7 +217,7 @@ button,input,select,textarea{font-family:inherit}
 .channels{display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
 .channels::-webkit-scrollbar{display:none}
 
-.ch{min-width:120px;max-width:140px;flex:1;border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;transition:background .2s}
+.ch{min-width:120px;flex:1;border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;transition:background .2s}
 .ch:last-child{border-right:none}
 .ch.muted{opacity:.38}
 .ch.soloed{background:rgba(245,158,11,.04)}
@@ -724,7 +724,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   <div class="st-tabs">
     <button class="tab on" onclick="switchTab('t','compose')">Componer</button>
     <button class="tab" onclick="switchTab('t','instrumental')">Instrumental</button>
-    <button class="tab" onclick="switchTab('t','custom')">Custom</button>
+    <button class="tab" onclick="switchTab('t','custom')">A medida</button>
   </div>
   <div class="st-bar">
     <div class="seg" id="stMode"><button data-v="simple" onclick="setCreateMode('simple')">Simple</button><button data-v="advanced" class="on" onclick="setCreateMode('advanced')">Avanzado</button></div>
@@ -806,7 +806,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
         <div class="card-title"><i class="fas fa-pen-nib"></i> Descripción de la canción
           <button class="st-ic" id="stImprove" style="margin-left:auto" onclick="improvePrompt()" title="Mejorar con IA" aria-label="Mejorar la descripción con IA"><i class="fas fa-wand-magic-sparkles"></i></button>
         </div>
-        <textarea class="inp textarea" id="songPrompt" placeholder="Describe tu canción con el mayor detalle posible: género, instrumentos, mood, tempo, historia...
+        <textarea class="inp textarea" id="songPrompt" placeholder="Describe tu canción con el mayor detalle posible: género, instrumentos, ambiente, tempo, historia...
 
 Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groovy y batería dinámica. Voz masculina emotiva. Letra sobre el reencuentro después de años de distancia. Tempo moderado, 95 BPM, en Do menor.'"></textarea>
         <div class="tags" id="promptTags">
@@ -961,8 +961,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
         <!-- Pitch Shifter Dynamic -->
         <div class="pitch-shifter" id="pitchShifterPanel" style="display:none;margin-top:10px">
           <div class="ps-title">
-            Pitch Shifter Dinámico
-            <span style="font-size:11px;color:var(--txt3)">Preservación de formantes</span>
+            Cambiar el tono
+            <span style="font-size:11px;color:var(--txt3)">Sonido natural</span>
           </div>
           <div class="ps-value" id="psValue">0 st</div>
           <input type="range" class="ps-slider" id="pitchSlider" min="-12" max="12" value="0" step="0.5" oninput="updatePitchShifter(this.value)">
@@ -971,7 +971,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
           </div>
           <label class="ps-formant-tog">
             <input type="checkbox" id="formantPreserve" checked onchange="updateFormantPreserve(this.checked)">
-            Preservar formantes (sonido natural)
+            Mantener el sonido natural
           </label>
           <div style="display:flex;gap:7px;margin-top:10px;flex-wrap:wrap">
             <button class="btn" style="font-size:12.5px" onclick="setPitch(-5)">-5st Alto→Tenor</button>
@@ -1238,7 +1238,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 
   <div id="t-custom" class="tabp">
     <div class="card">
-      <div class="card-title"><i class="fas fa-code"></i> Modo Custom</div>
+      <div class="card-title"><i class="fas fa-code"></i> A medida</div>
       <div class="ig"><div class="lbl">Estilo vocal</div><input class="inp" id="cusVocal" placeholder="ej: tenor dramático, soprano ligero, rapper urbano..."></div>
       <div class="ig"><div class="lbl">Estilo musical (tags de texto libre)</div><input class="inp" id="cusTags" placeholder="pop melódico, guitarra acústica, cuarteto de cuerdas, 80s synth..."></div>
       <div class="ig"><div class="lbl">Inspiración / Referencia de artista</div><input class="inp" id="cusRef" placeholder="ej: en el estilo de Radiohead, influencias de Caetano Veloso..."></div>
@@ -1302,11 +1302,11 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <!-- Mixer board -->
   <div class="mixer-board">
     <div class="mixer-header">
-      <div class="mixer-title"><i class="fas fa-sliders"></i> Consola de Mezcla — 4 Canales</div>
+      <div class="mixer-title"><i class="fas fa-sliders"></i> Volumen de cada parte</div>
       <div style="display:flex;gap:8px;align-items:center">
-        <span style="font-family:var(--fm);font-size:12px;color:var(--txt3)" id="masterLevel">Master: 0.0 dB</span>
+        <span style="font-family:var(--fm);font-size:12px;color:var(--txt3)" id="masterLevel">Nivel: 0.0 dB</span>
         <div style="width:50px;height:8px;background:var(--border);border-radius:99px;overflow:hidden"><div id="masterVU" style="height:100%;background:var(--grad);width:0%;transition:width .05s;border-radius:99px"></div></div>
-        <button class="btn" onclick="resetMixer()"><i class="fas fa-rotate-left"></i> Reset</button>
+        <button class="btn" onclick="resetMixer()"><i class="fas fa-rotate-left"></i> Restablecer</button>
       </div>
     </div>
     <div class="channels" id="mixerChannels">
@@ -1315,33 +1315,33 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 
     <!-- Master Bus -->
     <div class="master-bus">
-      <div class="master-title"><i class="fas fa-tower-broadcast"></i> Master Bus — Cadena de Masterización</div>
+      <div class="master-title"><i class="fas fa-tower-broadcast"></i> Ajustes de toda la canción</div>
       <div class="master-chain">
         <div class="master-fx">
-          <div class="mfx-title">Soft Clip <div class="sw on" id="sw-clip" onclick="toggleFX('clip')"></div></div>
-          <div class="mfx-knob"><label>Drive</label><input type="range" min="0" max="100" value="30" oninput="updateFX('clip','drive',this.value)"><span class="mfx-val" id="fxv-clip-drive">30</span></div>
-          <div class="mfx-knob"><label>Knee</label><input type="range" min="0" max="100" value="50" oninput="updateFX('clip','knee',this.value)"><span class="mfx-val" id="fxv-clip-knee">50</span></div>
+          <div class="mfx-title">Saturación <div class="sw on" id="sw-clip" onclick="toggleFX('clip')"></div></div>
+          <div class="mfx-knob"><label>Fuerza</label><input type="range" min="0" max="100" value="30" oninput="updateFX('clip','drive',this.value)"><span class="mfx-val" id="fxv-clip-drive">30</span></div>
+          <div class="mfx-knob"><label>Suavidad</label><input type="range" min="0" max="100" value="50" oninput="updateFX('clip','knee',this.value)"><span class="mfx-val" id="fxv-clip-knee">50</span></div>
         </div>
         <div class="master-fx">
           <div class="mfx-title">Compresor <div class="sw on" id="sw-comp" onclick="toggleFX('comp')"></div></div>
-          <div class="mfx-knob"><label>Threshold</label><input type="range" min="-40" max="0" value="-18" oninput="updateFX('comp','thr',this.value)"><span class="mfx-val" id="fxv-comp-thr">-18</span></div>
-          <div class="mfx-knob"><label>Ratio</label><input type="range" min="1" max="20" value="4" oninput="updateFX('comp','ratio',this.value)"><span class="mfx-val" id="fxv-comp-ratio">4</span></div>
+          <div class="mfx-knob"><label>Umbral</label><input type="range" min="-40" max="0" value="-18" oninput="updateFX('comp','thr',this.value)"><span class="mfx-val" id="fxv-comp-thr">-18</span></div>
+          <div class="mfx-knob"><label>Proporción</label><input type="range" min="1" max="20" value="4" oninput="updateFX('comp','ratio',this.value)"><span class="mfx-val" id="fxv-comp-ratio">4</span></div>
         </div>
         <div class="master-fx">
           <div class="mfx-title">Limitador <div class="sw on" id="sw-lim" onclick="toggleFX('lim')"></div></div>
-          <div class="mfx-knob"><label>Ceiling</label><input type="range" min="-6" max="0" value="-0.5" step="0.1" oninput="updateFX('lim','ceil',this.value)"><span class="mfx-val" id="fxv-lim-ceil">-0.5</span></div>
-          <div class="mfx-knob"><label>Release</label><input type="range" min="10" max="500" value="100" oninput="updateFX('lim','rel',this.value)"><span class="mfx-val" id="fxv-lim-rel">100</span></div>
+          <div class="mfx-knob"><label>Tope</label><input type="range" min="-6" max="0" value="-0.5" step="0.1" oninput="updateFX('lim','ceil',this.value)"><span class="mfx-val" id="fxv-lim-ceil">-0.5</span></div>
+          <div class="mfx-knob"><label>Soltar</label><input type="range" min="10" max="500" value="100" oninput="updateFX('lim','rel',this.value)"><span class="mfx-val" id="fxv-lim-rel">100</span></div>
         </div>
         <div class="master-fx">
-          <div class="mfx-title">Stereo Width <div class="sw on" id="sw-st" onclick="toggleFX('st')"></div></div>
-          <div class="mfx-knob"><label>Width</label><input type="range" min="0" max="200" value="110" oninput="updateFX('st','width',this.value)"><span class="mfx-val" id="fxv-st-width">110%</span></div>
-          <div class="mfx-knob"><label>Bass mono</label><input type="range" min="0" max="200" value="80" oninput="updateFX('st','bass',this.value)"><span class="mfx-val" id="fxv-st-bass">80Hz</span></div>
+          <div class="mfx-title">Estéreo <div class="sw on" id="sw-st" onclick="toggleFX('st')"></div></div>
+          <div class="mfx-knob"><label>Ancho</label><input type="range" min="0" max="200" value="110" oninput="updateFX('st','width',this.value)"><span class="mfx-val" id="fxv-st-width">110%</span></div>
+          <div class="mfx-knob"><label>Centrar</label><input type="range" min="0" max="200" value="80" oninput="updateFX('st','bass',this.value)"><span class="mfx-val" id="fxv-st-bass">80Hz</span></div>
         </div>
         <div class="master-fx">
-          <div class="mfx-title">EQ Master <div class="sw on" id="sw-eq" onclick="toggleFX('eq')"></div></div>
-          <div class="mfx-knob"><label>Low</label><input type="range" min="-8" max="8" value="0" step=".5" oninput="updateFX('eq','low',this.value)"><span class="mfx-val" id="fxv-eq-low">0dB</span></div>
-          <div class="mfx-knob"><label>Mid</label><input type="range" min="-8" max="8" value="0" step=".5" oninput="updateFX('eq','mid',this.value)"><span class="mfx-val" id="fxv-eq-mid">0dB</span></div>
-          <div class="mfx-knob"><label>High</label><input type="range" min="-8" max="8" value="2" step=".5" oninput="updateFX('eq','high',this.value)"><span class="mfx-val" id="fxv-eq-high">+2dB</span></div>
+          <div class="mfx-title">Ecualizador <div class="sw on" id="sw-eq" onclick="toggleFX('eq')"></div></div>
+          <div class="mfx-knob"><label>Graves</label><input type="range" min="-8" max="8" value="0" step=".5" oninput="updateFX('eq','low',this.value)"><span class="mfx-val" id="fxv-eq-low">0dB</span></div>
+          <div class="mfx-knob"><label>Medios</label><input type="range" min="-8" max="8" value="0" step=".5" oninput="updateFX('eq','mid',this.value)"><span class="mfx-val" id="fxv-eq-mid">0dB</span></div>
+          <div class="mfx-knob"><label>Agudos</label><input type="range" min="-8" max="8" value="2" step=".5" oninput="updateFX('eq','high',this.value)"><span class="mfx-val" id="fxv-eq-high">+2dB</span></div>
         </div>
       </div>
 
@@ -1349,15 +1349,15 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       <div class="vis-row" style="margin-top:14px">
         <div class="vis-box">
           <div class="vis-label">
-            <span>Osciloscopio — Master Bus</span>
+            <span>Onda</span>
             <span id="oscPeakLbl" style="color:var(--nd);font-size:11px">0.00 dBFS</span>
           </div>
           <canvas class="vis-canvas" id="oscCanvas"></canvas>
         </div>
         <div class="vis-box">
           <div class="vis-label">
-            <span>Analizador de Espectro</span>
-            <span id="specPeakLbl" style="color:var(--gold);font-size:11px">— kHz peak</span>
+            <span>Frecuencias</span>
+            <span id="specPeakLbl" style="color:var(--gold);font-size:11px">— kHz</span>
           </div>
           <canvas class="vis-canvas" id="specCanvas"></canvas>
           <div class="vis-freq-labels">
@@ -1371,44 +1371,44 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <!-- Auto-Mix Engine -->
   <div style="margin-top:14px">
     <button class="automix-btn" onclick="runAutoMix()">
-      <i class="fas fa-wand-magic-sparkles"></i> Auto-Mix Profesional — Optimizar mezcla automáticamente
+      <i class="fas fa-wand-magic-sparkles"></i> Mezclar automáticamente
     </button>
     <div class="automix-log" id="automixLog"></div>
   </div>
 
   <!-- Vocal Chain -->
   <div class="vchain">
-    <div class="vchain-title"><i class="fas fa-microphone-lines"></i> Vocal Chain — Procesamiento Profesional de Voz</div>
+    <div class="vchain-title"><i class="fas fa-microphone-lines"></i> Efectos de la voz</div>
     <div class="vchain-grid">
       <div class="vfx">
-        <div class="vfx-name">De-Esser <div class="sw on" id="sw-dess" onclick="toggleFX('dess')"></div></div>
+        <div class="vfx-name">Quitar silbidos (eses) <div class="sw on" id="sw-dess" onclick="toggleFX('dess')"></div></div>
         <div class="vfx-sl"><label>Frecuencia <span id="vfxv-dess-freq">6.5kHz</span></label><input type="range" min="4000" max="10000" value="6500" step="100" oninput="updateVFX('dess','freq',this.value)"></div>
         <div class="vfx-sl"><label>Reducción <span id="vfxv-dess-red">-8dB</span></label><input type="range" min="-20" max="0" value="-8" oninput="updateVFX('dess','red',this.value)"></div>
       </div>
       <div class="vfx">
-        <div class="vfx-name">Auto-Tune <div class="sw on" id="sw-at" onclick="toggleFX('at')"></div></div>
+        <div class="vfx-name">Afinación <div class="sw on" id="sw-at" onclick="toggleFX('at')"></div></div>
         <div class="vfx-sl"><label>Corrección <span id="vfxv-at-amt">45%</span></label><input type="range" min="0" max="100" value="45" oninput="updateVFX('at','amt',this.value)"></div>
         <div class="vfx-sl"><label>Velocidad <span id="vfxv-at-spd">Medio</span></label><input type="range" min="0" max="100" value="50" oninput="updateVFX('at','spd',this.value)"></div>
       </div>
       <div class="vfx">
-        <div class="vfx-name">Reverb Vocal <div class="sw on" id="sw-rvoc" onclick="toggleFX('rvoc')"></div></div>
+        <div class="vfx-name">Eco de sala <div class="sw on" id="sw-rvoc" onclick="toggleFX('rvoc')"></div></div>
         <div class="vfx-sl"><label>Sala <span id="vfxv-rvoc-room">Studio</span></label><input type="range" min="0" max="3" value="1" step="1" oninput="updateVFX('rvoc','room',this.value)"></div>
-        <div class="vfx-sl"><label>Mix <span id="vfxv-rvoc-mix">22%</span></label><input type="range" min="0" max="100" value="22" oninput="updateVFX('rvoc','mix',this.value)"></div>
+        <div class="vfx-sl"><label>Cantidad <span id="vfxv-rvoc-mix">22%</span></label><input type="range" min="0" max="100" value="22" oninput="updateVFX('rvoc','mix',this.value)"></div>
       </div>
       <div class="vfx">
-        <div class="vfx-name">Compresor Voz <div class="sw on" id="sw-vcomp" onclick="toggleFX('vcomp')"></div></div>
-        <div class="vfx-sl"><label>Threshold <span id="vfxv-vcomp-thr">-20dB</span></label><input type="range" min="-40" max="0" value="-20" oninput="updateVFX('vcomp','thr',this.value)"></div>
-        <div class="vfx-sl"><label>Ratio <span id="vfxv-vcomp-ratio">4:1</span></label><input type="range" min="1" max="20" value="4" oninput="updateVFX('vcomp','ratio',this.value)"></div>
+        <div class="vfx-name">Compresor de la voz <div class="sw on" id="sw-vcomp" onclick="toggleFX('vcomp')"></div></div>
+        <div class="vfx-sl"><label>Umbral <span id="vfxv-vcomp-thr">-20dB</span></label><input type="range" min="-40" max="0" value="-20" oninput="updateVFX('vcomp','thr',this.value)"></div>
+        <div class="vfx-sl"><label>Proporción <span id="vfxv-vcomp-ratio">4:1</span></label><input type="range" min="1" max="20" value="4" oninput="updateVFX('vcomp','ratio',this.value)"></div>
       </div>
       <div class="vfx">
-        <div class="vfx-name">Pitch Shifter <div class="sw on" id="sw-ps" onclick="toggleFX('ps')"></div></div>
+        <div class="vfx-name">Cambio de tono <div class="sw on" id="sw-ps" onclick="toggleFX('ps')"></div></div>
         <div class="vfx-sl"><label>Semitonos <span id="vfxv-ps-semi">0 st</span></label><input type="range" min="-12" max="12" value="0" step="1" oninput="updateVFX('ps','semi',this.value)"></div>
-        <div class="vfx-sl"><label>Detune <span id="vfxv-ps-det">0 ct</span></label><input type="range" min="-50" max="50" value="0" oninput="updateVFX('ps','det',this.value)"></div>
+        <div class="vfx-sl"><label>Ajuste fino <span id="vfxv-ps-det">0 ct</span></label><input type="range" min="-50" max="50" value="0" oninput="updateVFX('ps','det',this.value)"></div>
       </div>
       <div class="vfx">
-        <div class="vfx-name">Delay <div class="sw" id="sw-del" onclick="toggleFX('del')"></div></div>
+        <div class="vfx-name">Repetición (delay) <div class="sw" id="sw-del" onclick="toggleFX('del')"></div></div>
         <div class="vfx-sl"><label>Tiempo <span id="vfxv-del-time">250ms</span></label><input type="range" min="50" max="1000" value="250" oninput="updateVFX('del','time',this.value)"></div>
-        <div class="vfx-sl"><label>Feedback <span id="vfxv-del-fb">35%</span></label><input type="range" min="0" max="90" value="35" oninput="updateVFX('del','fb',this.value)"></div>
+        <div class="vfx-sl"><label>Repeticiones <span id="vfxv-del-fb">35%</span></label><input type="range" min="0" max="90" value="35" oninput="updateVFX('del','fb',this.value)"></div>
       </div>
     </div>
   </div>
@@ -1416,9 +1416,9 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   <!-- Timeline / Waveforms -->
   <div class="timeline-panel">
     <div class="timeline-hdr">
-      <div class="timeline-title"><i class="fas fa-timeline"></i> Timeline de Stems</div>
+      <div class="timeline-title"><i class="fas fa-timeline"></i> Pistas de la canción</div>
       <div style="display:flex;gap:7px;flex-wrap:wrap">
-        <button class="btn" id="tlPlayBtn" onclick="tlTogglePlay()"><i class="fas fa-play"></i> Play</button>
+        <button class="btn" id="tlPlayBtn" onclick="tlTogglePlay()"><i class="fas fa-play"></i> Reproducir</button>
         <button class="btn" onclick="tlStop()"><i class="fas fa-stop"></i></button>
         <button class="btn" onclick="tlRewind()"><i class="fas fa-backward-fast"></i></button>
       </div>
@@ -1432,7 +1432,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <div class="page" id="page-voiceseed">
   <div class="sec-hdr">
     <div><h1 class="sec-title">Mi voz</h1><div class="sec-sub">Clona tu voz para cantar tus canciones</div></div>
-    <button class="btn btn-green" onclick="nav('generate')"><i class="fas fa-arrow-right"></i> Usar en generador</button>
+    <button class="btn btn-green" onclick="nav('generate')"><i class="fas fa-arrow-right"></i> Usar al crear</button>
   </div>
 
   <div class="vs-layout">
@@ -1456,7 +1456,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
       </div>
       <!-- Recording -->
       <div class="card-gold" style="margin-bottom:14px">
-        <div class="card-title"><i class="fas fa-microphone" style="color:var(--gold)"></i> Captura de Voz — Alta Fidelidad 48kHz</div>
+        <div class="card-title"><i class="fas fa-microphone" style="color:var(--gold)"></i> Graba tu voz</div>
         <div class="recbox">
           <div class="recctrl">
             <button class="recbtn" id="vsRecBtn" onclick="toggleVSRec()"><i class="fas fa-microphone" id="vsRecIcon"></i></button>
@@ -1481,7 +1481,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 
       <!-- Vocal Mapping results -->
       <div class="vseed-panel" id="vsMapping" style="display:none">
-        <div class="vseed-title"><i class="fas fa-chart-simple"></i> Vocal Mapping Completo</div>
+        <div class="vseed-title"><i class="fas fa-chart-simple"></i> Análisis de tu voz</div>
         <div class="vseed-grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
           <div class="vseed-card"><div class="vseed-val" id="vsRangeVal">—</div><div class="vseed-lbl">Rango</div></div>
           <div class="vseed-card"><div class="vseed-val" id="vsVibratoVal">—</div><div class="vseed-lbl">Vibrato</div></div>
@@ -1499,24 +1499,24 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
     <!-- Right: Pitch Shifter full -->
     <div>
       <div class="card-gold" style="margin-bottom:14px">
-        <div class="card-title"><i class="fas fa-arrows-up-down" style="color:var(--gold)"></i> Pitch Shifter Dinámico</div>
+        <div class="card-title"><i class="fas fa-arrows-up-down" style="color:var(--gold)"></i> Cambiar el tono de la muestra</div>
         <div class="pitch-shifter" style="border:none;padding:0">
           <div class="ps-value" id="vsPsValue">0 st</div>
           <input type="range" class="ps-slider" id="vsPitchSlider" min="-12" max="12" value="0" step="0.5" oninput="updateVSPitch(this.value)">
           <div class="ps-marks"><span>-12</span><span>-8</span><span>-4</span><span>0</span><span>+4</span><span>+8</span><span>+12</span></div>
           <label class="ps-formant-tog">
             <input type="checkbox" id="vsFormant" checked>
-            Preservar formantes (sonido natural)
+            Mantener el sonido natural
           </label>
           <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:10px">
-            <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(-7)">-7st Baritono</button>
+            <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(-7)">-7st Barítono</button>
             <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(-4)">-4st Tenor</button>
             <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(0)">Original</button>
             <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(4)">+4st Mezzosop.</button>
             <button class="btn" style="font-size:12px;flex:1" onclick="setVSPitch(7)">+7st Soprano</button>
           </div>
           <button class="dna-apply-btn" style="margin-top:12px" onclick="applyVSPitchShift()">
-            <i class="fas fa-check"></i> Aplicar Pitch Shift a la muestra
+            <i class="fas fa-check"></i> Aplicar a la muestra
           </button>
         </div>
       </div>
@@ -2033,6 +2033,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="karaoke-tono.js"></script>
 <script src="karaoke-publicar.js"></script>
 <script src="karaoke-lote.js"></script>
+<script src="karaoke-pasos.js"></script>
 <script src="karaoke.js"></script>
 <script src="inicio.js"></script>
 <script src="cantar.js"></script>
@@ -2085,7 +2086,7 @@ const S = {
     {id:'voice',  name:'Voz Grabada',  color:'#ec4899', vol:85, pan:0, muted:false, soloed:false},
     {id:'vocal',  name:'Voz IA',       color:'#7c3aed', vol:80, pan:0, muted:false, soloed:false},
     {id:'inst',   name:'Instrumentos', color:'#2563eb', vol:75, pan:0, muted:false, soloed:false},
-    {id:'accomp', name:'Acomp.',       color:'#10b981', vol:70, pan:0, muted:false, soloed:false},
+    {id:'accomp', name:'Acompañamiento',  color:'#10b981', vol:70, pan:0, muted:false, soloed:false},
   ],
   stemBuffers: {},
 };
@@ -3618,7 +3619,7 @@ function initTimeline(){
         <div class="tl-track-color" style="background:${st.color}"></div>
         <span style="flex:1">${st.name}</span>
         <button class="btn" style="padding:3px 8px;font-size:9.5px" onclick="downloadStem('${st.id}')">
-          <i class="fas fa-download"></i> Stem
+          <i class="fas fa-download"></i> Descargar
         </button>
       </div>
       <div class="tl-canvas-wrap" id="tlwrap-${st.id}">
@@ -3663,12 +3664,12 @@ function drawTLWaveform(canvas, buf, color){
       ctx.moveTo(i,H/2-h); ctx.lineTo(i,H/2+h);
     }
     ctx.stroke(); ctx.globalAlpha=1;
-    ctx.fillStyle=isDark()?'#b6bcc8':'#4a5160'; ctx.font='500 12px Figtree, sans-serif'; ctx.fillText('Genera una canción para ver este stem',8,H/2+3);
+    ctx.fillStyle=isDark()?'#b6bcc8':'#4a5160'; ctx.font='500 12px Figtree, sans-serif'; ctx.fillText('Crea una canción para ver esta pista',8,H/2+3);
   }
 }
 
-function tlTogglePlay(){ S.tlPlaying=!S.tlPlaying; document.getElementById('tlPlayBtn').innerHTML=S.tlPlaying?'<i class="fas fa-pause"></i> Pausa':'<i class="fas fa-play"></i> Play'; if(S.tlPlaying) togglePlay(); else togglePlay(); }
-function tlStop(){ S.tlPlaying=false; document.getElementById('tlPlayBtn').innerHTML='<i class="fas fa-play"></i> Play'; }
+function tlTogglePlay(){ S.tlPlaying=!S.tlPlaying; document.getElementById('tlPlayBtn').innerHTML=S.tlPlaying?'<i class="fas fa-pause"></i> Pausa':'<i class="fas fa-play"></i> Reproducir'; if(S.tlPlaying) togglePlay(); else togglePlay(); }
+function tlStop(){ S.tlPlaying=false; document.getElementById('tlPlayBtn').innerHTML='<i class="fas fa-play"></i> Reproducir'; }
 function tlRewind(){ S.offset=0; if(S.playing) togglePlay(); }
 
 
@@ -4685,7 +4686,7 @@ async function doPitchShift(bufKey){
   const buf = bufKey==='vsRecBuffer' ? vsRecBuffer : S.recBuffer;
   if(!buf){ toast('⚠️ No hay audio grabado'); return; }
   const preserve = document.getElementById(bufKey==='vsRecBuffer'?'vsFormant':'formantPreserve')?.checked;
-  toast(`🎚️ Aplicando Pitch Shift: ${vsPitchSemitones>0?'+':''}${vsPitchSemitones}st${preserve?' (formantes preservadas)':''}...`);
+  toast(`🎚️ Cambiando el tono: ${vsPitchSemitones>0?'+':''}${vsPitchSemitones}st${preserve?', con sonido natural':''}...`);
   await sleep(300);
   // True pitch shift via playback rate + formant compensation in OfflineAudioContext
   const rate = Math.pow(2, vsPitchSemitones/12);
@@ -4829,7 +4830,7 @@ function startVisualizers(){
       ctx2d.strokeStyle='rgba(184,112,0,.7)'; ctx2d.lineWidth=1;
       ctx2d.beginPath(); ctx2d.moveTo(pkX-3,0); ctx2d.lineTo(pkX-3,H); ctx2d.stroke();
       const lbl=document.getElementById('specPeakLbl');
-      if(lbl) lbl.textContent = peakHz>1000?(peakHz/1000).toFixed(1)+'kHz peak':Math.round(peakHz)+'Hz peak';
+      if(lbl) lbl.textContent = peakHz>1000?(peakHz/1000).toFixed(1)+'kHz':Math.round(peakHz)+'Hz';
     } else {
       // Fake spectrum bars
       const bars=64;
@@ -5576,7 +5577,7 @@ async function runAutoMix() {
   // Final step
   const finalEl = document.createElement('div');
   finalEl.className = 'automix-step done';
-  finalEl.innerHTML = `<i class="fas fa-star"></i> ✅ Auto-Mix completado — mezcla optimizada para ${S_DNA.feel || 'producción general'}`;
+  finalEl.innerHTML = `<i class="fas fa-star"></i> Listo: mezcla optimizada para ${S_DNA.feel || 'producción general'}`;
   log.appendChild(finalEl);
   log.scrollTop = log.scrollHeight;
 
@@ -5586,7 +5587,7 @@ async function runAutoMix() {
   const limEl = document.getElementById('fxv-lim-ceil');
   if (limEl) limEl.textContent = '-0.3';
 
-  toast('🎛️ Auto-Mix aplicado — mezcla profesional lista');
+  toast('🎛️ Mezcla automática lista');
 }
 
 function setPanKnob(id, val) {
