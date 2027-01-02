@@ -1,0 +1,7 @@
+# El servidor de Python es opcional y solo se usa en una computadora propia.
+# Si Vercel ve requirements.txt puede instalar PyTorch y Demucs (unos 5 GB)
+# en cada versión publicada, y el plan gratuito solo incluye 10 GB en total.
+/main.py
+/requirements.txt
+/test
+/tests

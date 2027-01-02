@@ -120,6 +120,7 @@ Configúralas en **Ajustes** dentro de la app:
 - `inicio.js`, `inicio.css`: Inicio, Librería, menú del celular, avisos y preguntas
 - `editor.js`, `mastering-engine.js`: edición y masterización
 - `api/`, `middleware.js`: intermediario y entrada con contraseña en Vercel
+- `main.py`, `requirements.txt`: servidor de Python opcional para una computadora propia; `.vercelignore` evita que Vercel lo instale
 - `lib/`: bibliotecas, iconos y letras con sus licencias
 - `test/`, `tests/`: pruebas (`npm test`)
 
