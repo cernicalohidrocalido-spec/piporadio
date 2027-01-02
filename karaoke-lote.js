@@ -237,7 +237,7 @@ const lote = {
   // Un paquete: videos, miniatura y textos, en una carpeta o en un ZIP.
   async pack(it, song, name, dir, { say, step, signal }) {
     if (kar?.song === song) karFlush();
-    const { pick } = this, k = karBlank(song); say('Abriendo el audio'); await karFill(k); signal.throwIfAborted();
+    const { pick } = this, k = karBlank(song); say('Abriendo el audio'); karUid(k); await pago.allow(k.set); await karFill(k); signal.throwIfAborted();
     if (!k.inst) throw new Error('Falta la pista sin voz');
     if (pick.clean) k.set.clean ||= 1; // solo para este paquete: la canción conserva su ajuste
     if (pick.clip === 'all') k.part = null; // sin valor, el vertical y el cuadrado llevan el coro

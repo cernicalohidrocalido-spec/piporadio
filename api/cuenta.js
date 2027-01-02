@@ -2,6 +2,7 @@ const { send, readJson } = require('./_blob.js');
 const { isSameSite } = require('./proxy.js');
 const c = require('./_clientes.js');
 const google = require('./_google.js');
+const cobro = require('./_cobro.js');
 
 // La entrada de los clientes de Canta Tu Canción. Solo entran los correos que Felipe
 // agregó en Piporadio (api/clientes.js) y, si él abre el registro, quien entre con Google.
@@ -77,7 +78,7 @@ module.exports = async function handler(req, res) {
       if (!me) return send(res, 401, { error: 'Entra con tu correo.', google: google.id(), codigos: canMail(), abierto: !!(await c.glance())?.open });
       res.setHeader('set-cookie', c.sessionCookie(me.s, me.mail));
       const { tipo, total, quedan } = c.plan(me.s.people[me.mail]);
-      return send(res, 200, { correo: me.mail, sincronizar: !!process.env.ELEVENLABS_API_KEY, plan: tipo, quedan, total });
+      return send(res, 200, { correo: me.mail, sincronizar: !!process.env.ELEVENLABS_API_KEY, plan: tipo, quedan, total, pago: cobro.summary(me.s, me.s.people[me.mail]) });
     }
     if (!isSameSite(req.headers || {})) return send(res, 403, { error: 'Origin not allowed' });
     if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return send(res, 405, { error: 'Method not allowed' }); }

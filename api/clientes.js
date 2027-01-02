@@ -25,7 +25,7 @@ const OPS = {
   },
   async remove({ mail }) { return c.change('admin', s => {
     const pago = c.person(s, mail)?.pago; // borrarlo aquí no detiene el cobro
-    if (pago?.sub && (pago.vivo || pago.hasta > c.now())) throw c.fail(409, 'Tiene una suscripción vigente. Cancélala primero en el sitio de cobros.');
+    if (pago?.vivo && !['canceled', 'incomplete_expired', 'incomplete'].includes(pago.estado)) throw c.fail(409, 'Tiene una suscripción vigente y se le seguiría cobrando. Cancélala primero en Stripe, en Clientes.');
     if (c.person(s, mail)) { delete s.people[mail]; (s.gone ||= {})[c.trace(mail)] = 1; } return view(s); }); },
   async open({ on }) {
     if (on && !google.id()) throw c.fail(400, 'Primero conecta la entrada con Google.');

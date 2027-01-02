@@ -6,12 +6,13 @@ const CLIENT_PAGES = ['home', 'library', 'cantar', 'karaoke', 'master', 'mixer',
 const cliente = { me: null };
 const clientCanSync = () => !!cliente.me?.sincronizar;
 // «Sincronizar sola»: lo hace api/sincronizar.js con la clave del servidor.
-async function clientSync(form, signal) {
-  let res; try { res = await fetch('/api/sincronizar', { method: 'POST', body: form, signal }); }
+async function clientSync(form, signal, uid) {
+  let res; try { res = await fetch('/api/sincronizar', { method: 'POST', body: form, signal, headers: uid ? { 'x-cancion': uid } : {} }); }
   catch (e) { signal?.throwIfAborted(); throw new Error('Se cortó la conexión. Revisa tu internet'); }
   const d = await res.json().catch(() => null);
   if (res.status === 413) throw new Error('La canción es demasiado larga para sincronizarla sola. Usa «Marcar a mano»');
-  if (!res.ok || !d) throw Object.assign(new Error(d?.error || 'No se pudo sincronizar. Usa «Marcar a mano»'), { stop: res.status === 401 || res.status === 429 });
+  if (d?.pagar) pago.offer();
+  if (!res.ok || !d) throw Object.assign(new Error(d?.error || 'No se pudo sincronizar. Usa «Marcar a mano»'), { stop: [401, 402, 429].includes(res.status) });
   cliente.me.quedan = d.quedan; clientPaint(); return d;
 }
 async function clientLoad() {
@@ -19,12 +20,13 @@ async function clientLoad() {
   if (res.status === 401) { location.replace('/entrar'); return; }
   if (res.ok) { cliente.me = await res.json(); clientPaint(); }
 }
-const clientLeft = ({ plan, quedan, total } = cliente.me) => plan === 'gratis' ? (quedan ? 'Tienes una canción gratis para sincronizar sola.' : 'Ya usaste tu canción gratis.') : `Te quedan ${quedan} de ${total} canciones para sincronizar solas este mes.`;
+const clientLeft = ({ plan, quedan, total } = cliente.me) => plan === 'gratis' ? (quedan ? 'Tienes una canción gratis, con la letra sincronizada sola y todos sus videos.' : 'Ya usaste tu canción gratis. Puedes repetir sus videos cuando quieras.') : `Te quedan ${quedan} de ${total} canciones para sincronizar solas este mes.`;
+const clientHand = () => cliente.me?.plan === 'gratis' ? '' : ' Marcar a mano no tiene límite.';
 function clientPaint() {
   const { me } = cliente; document.documentElement.toggleAttribute('data-sync', clientCanSync());
-  $('clienteCard').innerHTML = `<div class="card"><div class="set-h"><span class="hi"><i class="fas fa-user"></i></span><div><b>${esc(me?.correo || 'Tu cuenta')}</b><small>${clientCanSync() ? clientLeft() + ' Marcar a mano no tiene límite.' : 'Tu acceso está activo.'}</small></div></div></div>
+  $('clienteCard').innerHTML = `<div class="card"><div class="set-h"><span class="hi"><i class="fas fa-user"></i></span><div><b>${esc(me?.correo || 'Tu cuenta')}</b><small>${clientCanSync() ? clientLeft() + clientHand() : 'Tu acceso está activo.'}</small></div></div></div>${pago.html()}
     <div class="card"><div class="set-h" style="margin:0"><span class="hi"><i class="fas fa-floppy-disk"></i></span><div><b>Tus canciones se quedan en este navegador</b><small>No las guardamos nosotros, así que no aparecen en otro dispositivo y se pierden si borras los datos del navegador. ${clientCanSync() ? '«Sincronizar sola» manda la voz y la letra a ElevenLabs para buscar cada palabra. ' : ''} En Karaoke, «Copia» descarga un ZIP que puedes volver a abrir donde quieras.</small></div></div></div>`;
-  for (const e of document.querySelectorAll('.cli-left')) e.textContent = !clientCanSync() && e.closest('#lotePrepBox') ? 'Abre cada canción y usa «Marcar a mano» para acomodar su letra.' : clientCanSync() ? `«Sincronizar sola» acomoda cada palabra a la música. ${clientLeft()} «Marcar a mano» no tiene límite.` : 'Suena la canción y pulsas un botón cuando empieza cada renglón.';
+  for (const e of document.querySelectorAll('.cli-left')) e.textContent = !clientCanSync() && e.closest('#lotePrepBox') ? 'Abre cada canción y usa «Marcar a mano» para acomodar su letra.' : clientCanSync() ? `«Sincronizar sola» acomoda cada palabra a la música. ${clientLeft()}${clientHand()}` : 'Suena la canción y pulsas un botón cuando empieza cada renglón.';
 }
 if (CLIENT) {
   cloud.on = false;

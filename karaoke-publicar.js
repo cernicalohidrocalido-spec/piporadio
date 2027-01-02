@@ -164,6 +164,7 @@ const karBatch = {
     const started = { at: 0 };
     return karWork('Preparando el audio', async (say, signal) => {
       try {
+        karUid(k); await pago.allow(k.set);
         await karBatch.make(k, plan, { say, signal,
           start(form) { k.jobs.forEach(j => { if (j.form === form) j.state = 'now'; }); karBatch.list(); },
           step(form, part, done) {

@@ -4,7 +4,8 @@ const { ready } = require('./_blob.js');
 
 // Los clientes de Canta Tu Canción: quién puede entrar y cuánto ha usado. Todo vive en un
 // solo archivo del almacén privado, aparte de los proyectos de Felipe (indice.json):
-//   { v, secret, open, people: { correo: { at, via, login, sends: {d,n,last}, sync: {m,n}, libre, pago: {hasta} } },
+//   { v, secret, open, people: { correo: { at, via, login, sends: {d,n,last}, sync: {m,n,ids}, libre, gratis, veces, video, pago } },
+//   pago lo escribe api/_cobro.js con lo que dice Stripe.
 //     gone: { sha256: 1 }, signs: {d,n}, free: {m,n}, ops: {m,n} }
 // via «google»: se registró sin invitación. open: registro abierto, lo enciende Felipe en Clientes.
 // La clave que firma las entradas es propia y al azar: los clientes nunca reciben nada
@@ -111,24 +112,51 @@ async function who(req) {
   if (!person(s, t.mail)) s = await find(t.mail); // recién registrado por otro servidor
   return valid(s, 'sesion', t) ? { mail: t.mail, s } : null;
 }
-const songs = p => p.sync?.m === month() ? p.sync.n : 0;
+
+// ── Canciones ──
+// Una canción se cuenta la primera vez que se sincroniza y puede repetirse TRIES veces sin gastar
+// otra. El navegador manda su identificador; aquí se guarda una huella corta.
+const TRIES = 4;
+const songKey = id => createHash('sha256').update(typeof id === 'string' && /^[\w-]{8,64}$/.test(id) ? id : randomBytes(16)).digest('base64url').slice(0, 12);
+// Lo pagado en el modo de prueba de Stripe deja de valer en cuanto se cobra de verdad.
+const liveMode = () => /^(sk|rk)_live_/.test((process.env.STRIPE_SECRET_KEY || '').trim());
+const paid = p => p.pago?.hasta > now() && (p.pago.vivo !== false || !liveMode());
+// El mes de quien paga empieza el día de su cobro; el de los invitados, el día 1.
+const period = p => paid(p) && p.pago.desde ? 'p' + p.pago.desde : month();
+const songs = p => p.sync?.m === period(p) ? p.sync.n : 0;
 
 // ── Plan ──
 // «invitado» lo agregó Felipe; «pago» mientras pago.hasta (segundos) sea futuro; si no, «gratis».
 function plan(p) {
-  const tipo = p.pago?.hasta > now() ? 'pago' : p.via === 'google' ? 'gratis' : 'invitado', total = tipo === 'gratis' ? TRIAL : SONGS;
+  const tipo = paid(p) ? 'pago' : p.via === 'google' ? 'gratis' : 'invitado', total = tipo === 'gratis' ? TRIAL : SONGS;
   return { tipo, total, quedan: Math.max(0, total - (tipo === 'gratis' ? p.libre || 0 : songs(p))) };
 }
+const USED = 'Ya usaste tu canción gratis.', AGAIN = 'Esta canción ya se sincronizó ' + TRIES + ' veces. Puedes corregirla con «Marcar a mano».';
+const needPay = () => Object.assign(fail(402, USED + ' Suscríbete para hacer más.'), { pagar: true });
 // Apunta una canción sincronizada (n = 1) o la devuelve si falló (n = -1, con el tipo que se cobró).
-function spend(s, p, n, tipo = plan(p).tipo) {
-  if (n > 0 && !plan(p).quedan) throw fail(429, tipo === 'gratis' ? 'Ya usaste tu canción gratis. Puedes seguir con «Marcar a mano».' : 'Ya sincronizaste tus ' + SONGS + ' canciones de este mes. Puedes seguir con «Marcar a mano».');
+function spend(s, p, n, tipo = plan(p).tipo, key = songKey()) {
   if (tipo === 'gratis') {
-    const all = s.free?.m === month() ? s.free.n : 0;
+    const all = s.free?.m === month() ? s.free.n : 0, mine = p.gratis === key;
+    if (n > 0 && p.libre && !mine) throw needPay();
+    if (n > 0 && mine && p.veces >= TRIES) throw fail(429, AGAIN);
     if (n > 0 && all >= TRIALS) throw fail(429, 'Este mes ya se acabaron las canciones gratis. Puedes usar «Marcar a mano».');
-    p.libre = Math.max(0, (p.libre || 0) + n); s.free = { m: month(), n: Math.max(0, all + n) };
-  } else p.sync = { m: month(), n: Math.max(0, songs(p) + n) };
+    s.free = { m: month(), n: Math.max(0, all + n) };
+    if (n > 0) Object.assign(p, { libre: 1, gratis: key, veces: (mine && p.veces || 0) + 1 });
+    else if (mine) { p.veces = Math.max(0, p.veces - 1); if (!p.veces && !p.video) { p.libre = 0; delete p.gratis; } }
+    return tipo;
+  }
+  const m = n > 0 ? period(p) : p.sync?.m, ids = p.sync?.m === m && p.sync.ids || {}, had = Object.hasOwn(ids, key) ? ids[key] : 0, count = n > 0 ? songs(p) : p.sync?.n || 0;
+  if (n > 0 && !had && count >= SONGS) throw fail(429, 'Ya sincronizaste tus ' + SONGS + ' canciones de este mes. Puedes seguir con «Marcar a mano».');
+  if (had >= TRIES && n > 0) throw fail(429, AGAIN);
+  if (n < 0 && !had) return tipo; // el mes cambió entre medias
+  ids[key] = had + n; if (!ids[key]) delete ids[key];
+  p.sync = { m, n: count + (n > 0 ? +!had : had === 1 ? -1 : 0), ids };
   return tipo;
 }
+// Crear los videos de una canción: sin suscripción, solo los de la gratis y las ya sincronizadas.
+// Devuelve si ya se podía; si no, mark la deja apuntada como la canción gratis.
+const hasSong = (p, key) => plan(p).tipo !== 'gratis' || p.gratis === key || Object.hasOwn(p.sync?.ids || {}, key);
+function mark(p, key) { if (hasSong(p, key)) return; if (p.libre) throw needPay(); Object.assign(p, { libre: 1, gratis: key, veces: 0, video: 1 }); }
 // A quien Felipe quita no se le deja volver a registrarse; se guarda solo una huella de su correo.
 const trace = mail => createHash('sha256').update(mail).digest('hex');
 // Registro sin invitación. Devuelve false si está cerrado para esa persona.
@@ -141,4 +169,4 @@ function signUp(s, mail) {
   return true;
 }
 
-module.exports = { SONGS, TRIAL, SENDS, MAX_PEOPLE, INVITE, LINK, normMail, isMail, person, fail, load, find, change, ticket, parse, valid, code, isCode, setCookie, sessionCookie, who, songs, plan, spend, trace, signUp, glance, month, day, now, forget() { copy = null; strangers = { d: '', n: 0 }; } };
+module.exports = { SONGS, TRIAL, SENDS, MAX_PEOPLE, INVITE, LINK, normMail, isMail, person, fail, load, find, change, ticket, parse, valid, code, isCode, setCookie, sessionCookie, who, songs, plan, spend, songKey, hasSong, mark, needPay, liveMode, paid, trace, signUp, glance, month, day, now, forget() { copy = null; strangers = { d: '', n: 0 }; } };

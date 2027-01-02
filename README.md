@@ -35,8 +35,9 @@ Los Acosta · Los Temerarios · Liberación · Samuray · Tropicalisimo Apache �
 
 En `cantatucancion.com/herramientas` se abre esta misma app en su versión para clientes: karaoke, varias canciones, masterizar, mezclar y cantar. Solo entran los correos que se agregan en **Piporadio → Clientes**. Cada quien guarda sus canciones en su navegador; nada de ese dominio llega a la nube de Piporadio, al intermediario ni a la lista de clientes.
 
-La lista vive en el almacén privado de Vercel Blob (`clientes.json`). Tres variables opcionales de Vercel, que piden **Redeploy**:
+La lista vive en el almacén privado de Vercel Blob (`clientes.json`). Cuatro variables opcionales de Vercel, que piden **Redeploy**:
 
+- `STRIPE_SECRET_KEY`: enciende los cobros (ver abajo). Con una clave de prueba, `sk_test_`, nada cobra.
 - `GOOGLE_CLIENT_ID`: enciende el botón «Continuar con Google» (`api/_google.js`). No es secreto. Con él aparece en Clientes el interruptor **Registro abierto**, apagado de entrada: deja entrar a cualquiera con Google y sincronizar una canción gratis. Pide Vercel Pro.
 - `GMAIL_APP_PASSWORD`: contraseña de aplicación de cantatucancion.app@gmail.com, para mandar los códigos de entrada. Sin ella se entra con la invitación que se copia en Clientes.
 - `ELEVENLABS_API_KEY`: para que funcione «Sincronizar sola», hasta 20 canciones al mes por persona. Sin ella marcan la letra a mano. La clave nunca llega al navegador.
@@ -157,3 +158,12 @@ MIT — úsalo, modifícalo y distribúyelo libremente.
 ---
 
 *Hecho con ❤️ en Aguascalientes, México 🇲🇽*
+
+## Suscripción de Canta Tu Canción
+
+Con Stripe y su página de pago: la tarjeta nunca pasa por este sitio. Con la clave puesta, **Clientes > Cobros** crea en Stripe los precios, la página para cancelar y los avisos (`api/cobro.js`), y guarda la firma de esos avisos en `clientes.json`.
+
+- `api/pago.js` abre la página de pago o la de cancelar. `api/stripe.js` recibe los avisos firmados. El acceso se calcula siempre de la suscripción leída en Stripe (`api/_cobro.js`).
+- Una canción se cuenta la primera vez que se sincroniza sola; repetirla, hasta 4 veces, no gasta otra. Con suscripción son 20 por mes pagado, y a mano no hay tope. Gratis es una sola, también para crear videos (`api/cancion.js`). Los videos se crean en el navegador, así que ese permiso evita el uso normal, no a quien modifique el código.
+- Si falla un cobro quedan 3 días de acceso. Al cancelar se conserva el mes pagado.
+- Lo pagado en modo de prueba deja de valer al poner la clave real.

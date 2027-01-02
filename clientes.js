@@ -16,7 +16,7 @@ const clientes = {
     try { this.data = await this.call(op, more); ok = true; } catch (e) { if (this.data) toast('⚠️ ' + e.message, 7000); else this.data = { error: e.message }; }
     this.busy = false; this.paint(); return ok;
   },
-  shown() { if (!this.data || this.data.error) this.data = null; this.run('list'); },
+  shown() { if (!this.data || this.data.error) this.data = null; this.run('list'); cobros.load(); },
   paint() {
     const d = this.data, box = $('cliList'); $('cliAdd').disabled = this.busy;
     if (!d) { box.innerHTML = '<p class="opt-note">Revisando la lista…</p>'; return; }

@@ -145,7 +145,7 @@ test('registro abierto: una canción gratis, y a quien se quita no vuelve a entr
   certs(t); await own({ op: 'add', mails: ['ana@gmail.com'] }); assert.equal((await own({ op: 'open', on: true })).open, true);
   const { cookie } = await withGoogle(card()), go = () => call(sync, { cookie, raw: Buffer.from('a'), headers: { 'content-type': 'multipart/form-data; boundary=x' } });
   const me = await call(cuenta, { cookie }); assert.deepEqual([me.plan, me.quedan, me.total], ['gratis', 1, 1]);
-  assert.equal((await go()).status, 200); assert.equal((await go()).status, 429);
+  assert.equal((await go()).status, 200); assert.equal((await go()).status, 402);
   await lib.change('pago', s => { s.people['nueva@gmail.com'].pago = { hasta: lib.now() + 100 }; }); assert.equal((await go()).quedan, 19);
   await own({ op: 'remove', mail: 'nueva@gmail.com' }); assert.equal((await withGoogle(card())).status, 403); assert.ok(!file.data.includes('nueva@'));
   await own({ op: 'add', mails: ['nueva@gmail.com'] }); const back = await withGoogle(card()); assert.equal((await call(cuenta, { cookie: back.cookie })).plan, 'invitado');
