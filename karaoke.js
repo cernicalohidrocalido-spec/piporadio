@@ -743,7 +743,7 @@ async function karSongFrom(files) {
   const buffer = await karMix(await Promise.all([...list.map(x => x.blob), ...(list.coros ? [list.coros] : [])].map(async b => [await decode(b), 1])));
   const song = { id: Date.now(), name: karTitleOf(files.map(f => f.name)), genre: 'Audio', orchStyle: 'pop', bpm: null, key: '—', duration: Math.round(buffer.duration),
     prompt: '', lyrics: '', artSeed: Math.random() * 10000 | 0, ws: $('songWs').value, createdAt: new Date().toISOString(), source: 'upload', buffer,
-    audioBlob: await masterJob('mp3', buffer).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; }) };
+    audioBlob: slowBrowser() ? null : await masterJob('mp3', buffer).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; }) }; // sin MP3 se guarda en WAV
   addSong(song); // antes de guardar nada: aquí se decide su número definitivo
   const rec = list.coros && { blob: list.coros, zip: true, shift: 0 };
   const kept = await karPut(song.id + '/pistas', list.slice()) && (!rec || await karPut(song.id + '/coros', rec));
@@ -1211,7 +1211,9 @@ async function karAudio(k, say, signal, guide) {
   }
   if (k.set.master) {
     say('Masterizando el audio');
-    const r = await masterJob('master', buffer, { genre: 'pop', reference: null, targetLufs: TARGET_LUFS.youtube, autoEq: 0.6, eq: [0, 0, 0, 0], comp: { amount: 0.35, ratio: 2 }, width: 1.05, sat: 0.1, limiter: true, ceiling: -1 });
+    let r = null;
+    try { r = await masterJob('master', buffer, { genre: 'pop', reference: null, targetLufs: TARGET_LUFS.youtube, autoEq: 0.6, eq: [0, 0, 0, 0], comp: { amount: 0.35, ratio: 2 }, width: 1.05, sat: 0.1, limiter: true, ceiling: -1 }, pct => say('Masterizando el audio, ' + Math.round(pct) + '%'), signal); }
+    catch (e) { if (!e?.stalled) throw e; console.error('Masterizar:', e); toast('⚠️ El navegador no pudo masterizar. El audio sale con su volumen original', 9000); k.out = { key: '', buffer }; return buffer; } // mejor sin masterizar que sin karaoke
     const out = getCtx().createBuffer(r.channels.length, r.channels[0].length, buffer.sampleRate);
     r.channels.forEach((c, i) => out.copyToChannel(c, i)); buffer = out;
   }
@@ -1281,7 +1283,7 @@ async function karRender(k, buffers, say, signal) {
 }
 const karFileName = (k, tags) => (k.set.title || k.song.name).replace(/[\\/:*?"<>|]/g, '_') + toneTag(k).replace(/\)$/, tags + karRes.tag() + ')');
 function karMakeVideo() {
-  const k = kar;
+  const k = kar; slowNotice();
   return karWork('Preparando el audio', async (say, signal) => {
     const buffer = karClip.cut(k, await karAudio(k, say, signal)); signal.throwIfAborted();
     const { blobs: [blob], ext } = await karRender(k, [buffer], say, signal);
@@ -1295,11 +1297,11 @@ function karMakeVideo() {
 }
 // La descarga en la computadora y deja una copia en la Librería, una sola vez mientras no cambie el audio.
 function karKeepTrack() {
-  const k = kar;
+  const k = kar; slowNotice();
   return karWork('Preparando la pista', async (say, signal) => {
     const buffer = await karAudio(k, say, signal), { song, out } = k, title = song.name + toneTag(k);
-    signal.throwIfAborted(); say('Creando el MP3');
-    const mp3 = out.mp3 ||= await masterJob('mp3', buffer).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; });
+    signal.throwIfAborted(); say('Creando el archivo');
+    const mp3 = out.mp3 ||= slowBrowser() ? null : await masterJob('mp3', buffer, null, pct => say('Creando el MP3, ' + Math.round(pct) + '%'), signal).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; });
     signal.throwIfAborted();
     const name = title.replace(/[\\/:*?"<>|]/g, '_') + (mp3 ? '.mp3' : '.wav');
     triggerDownload(mp3 || await bufferToWAV(buffer), name);
