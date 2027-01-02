@@ -48,7 +48,7 @@ async function submitSuno(path, body, log) {
   let d = null; try { d = JSON.parse(text); } catch (e) { /* se avisa abajo */ }
   const code = res.ok && d?.code && d.code !== 200 ? +d.code : res.ok ? 200 : res.status;
   if (code === 402) throw new Error('SIN_CREDITOS');
-  if (code === 401) throw new Error('API key inválida — ve a Ajustes & API');
+  if (code === 401) throw new Error('API key inválida — ve a Ajustes');
   if (code !== 200) throw new Error('Error ' + code + ': ' + String(d?.message || d?.error || text).substring(0, 160));
   if (!d) throw new Error('Respuesta inválida: ' + text.substring(0, 80));
   const workId = d.workId || d.work_id || d.id || d.taskId || d.task_id || d.data?.workId || d.data?.task_id || d.data?.id;
@@ -65,7 +65,7 @@ async function waitSuno(workId, log, maxMisses = 10, job = '') {
     try {
       const res = await fetch(sunoUrl(sunoStatusPath(workId, job)),
         { headers: { Authorization: 'Bearer ' + getAPIKey('suno') }, signal: AbortSignal.timeout(30000) });
-      if (res.status === 401) throw Object.assign(new Error('API key inválida — ve a Ajustes & API'), { final: true });
+      if (res.status === 401) throw Object.assign(new Error('API key inválida — ve a Ajustes'), { final: true });
       pd = await res.json().catch(() => null);
       if (!res.ok || (pd?.code && pd.code !== 200)) {
         log('⚠️ Consulta ' + (pd?.code || res.status) + ': ' + (pd?.message || 'sin respuesta'));
@@ -187,8 +187,8 @@ async function recoverSuno(id) {
     log('⚠️ ' + e.message); toast('⚠️ ' + e.message, 9000);
   } finally { setCreateBusy(null); }
 }
-function forgetSuno(id) {
-  if (!confirm('¿Quitar este aviso? La canción ya no se podrá recuperar desde aquí.')) return;
+async function forgetSuno(id) {
+  if (!await ask('¿Quitar este aviso?', { text: 'La canción ya no se podrá recuperar desde aquí.', ok: 'Quitar', danger: true })) return;
   sunoPending.remove(id); renderStudio();
 }
 const pendingHTML = () => sunoPending.list().map(p => `<div class="st-row pend" data-work="${esc(p.id)}"><span class="st-art"><i class="fas fa-clock-rotate-left"></i></span>

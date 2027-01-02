@@ -332,3 +332,32 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-guide .opt{margin:0 0 8px}
 .kar-guide .btn{margin-top:8px}
 .kar-guide .off{opacity:.45;cursor:not-allowed}
+/* ── Aspecto del video ── */
+.kar-more{border-top:1px solid var(--border);padding:12px 0}
+.kar-more summary{cursor:pointer;font-size:14.5px;font-weight:600}
+.kar-more summary small{font-size:13px;font-weight:500;color:var(--txt2);margin-left:6px}
+.kar-more[open] summary{margin-bottom:12px}
+.kar-guide{border-top:1px solid var(--border);padding-top:14px}
+.kar-opt{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:12px 0;font-size:14px}
+.kar-opt>span{min-width:112px}
+.kar-opt .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}
+.kar-opt .seg button{white-space:nowrap}
+.kar-fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kar-fonts button{height:50px;border:1px solid var(--border);border-radius:11px;background:var(--bg3);color:var(--txt);cursor:pointer;white-space:nowrap;overflow:hidden}
+.kar-fonts button:hover{border-color:var(--border2)}
+.kar-fonts .on{border-color:var(--gold);background:var(--accent-soft)}
+.kar-colors{display:flex;gap:8px;align-items:center}
+.kar-colors button,.kar-colors label{width:30px;height:30px;border-radius:50%;border:1px solid var(--border2);background:var(--c);cursor:pointer;position:relative;padding:0}
+.kar-colors .on{outline:2px solid var(--txt);outline-offset:2px}
+.kar-colors label{background:linear-gradient(var(--c),var(--c)),conic-gradient(#ff6b6b,#ffd166,#6be58a,#5ac8fa,#a78bfa,#ff6b6b)}
+.kar-colors input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.kar-colors label:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+#karLogoView{background:#14122b;border-radius:9px;width:120px;height:60px}
+#karDuetBox{margin-top:12px}
+.kar-who{max-width:96px;overflow:hidden;text-overflow:ellipsis;display:block!important;line-height:28px}
+.kar-who::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--v0)}
+.kar-who[data-v="1"]::before{background:var(--v1)}
+.kar-who[data-v="2"]::before{background:linear-gradient(90deg,var(--v0) 50%,var(--v1) 50%)}
+#page-karaoke .kar-go{flex-wrap:wrap}
+#page-karaoke .kar-go .btn-pri{flex-basis:100%;min-height:46px}
+@media(max-width:560px){.kar-row [data-k=del]{order:1;margin-left:auto}.kar-row .kar-text{order:2}.kar-row .kar-who,.kar-row em{order:3}}

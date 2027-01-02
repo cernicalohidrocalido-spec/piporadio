@@ -255,8 +255,8 @@ function setCreateBusy(name) {
   renderStudio();
 }
 
-function clearCreate() {
-  if (!confirm('¿Vaciar el formulario?')) return;
+async function clearCreate() {
+  if (!await ask('¿Vaciar el formulario?', { ok: 'Vaciar' })) return;
   S.cover = null;
   ['songPrompt', 'songLyrics', 'songName', 'optExclude', 'insDesc', 'cusVocal', 'cusTags', 'cusRef'].forEach(id => { $(id).value = ''; });
   $('orchStyle').value = 'auto'; $('bpmInput').value = 120; $('keyInput').selectedIndex = 0; $('insBpm').value = 90; $('insStyle').selectedIndex = 0;
@@ -310,7 +310,7 @@ function voteHTML(s) {
   return b(1, 'fa-thumbs-up', 'Me gusta') + b(-1, 'fa-thumbs-down', 'No me gusta');
 }
 function renderPlayerVotes() {
-  const s = S.songs[S.currentIdx], box = $('ptVotes');
+  const s = S.songs[S.currentIdx], box = $('ptVotes'); syncPlayer();
   box.dataset.id = s ? s.id : '';
   box.innerHTML = s ? voteHTML(s) + '<button class="st-ic sm" data-act="menu" title="Más acciones" aria-label="Más acciones" aria-haspopup="menu"><i class="fas fa-ellipsis-vertical"></i></button>' : '';
 }
@@ -332,9 +332,9 @@ function restoreSong(id) {
   if (cur) S.currentIdx = S.songs.indexOf(cur);
   saveMeta(s); refreshUI(); toast('✅ «' + s.name + '» recuperada');
 }
-function purgeSongs(list) {
+async function purgeSongs(list) {
   const txt = list.length === 1 ? '«' + list[0].name + '»' : 'las ' + list.length + ' canciones de la papelera';
-  if (!list.length || !confirm('¿Eliminar para siempre ' + txt + '? No se puede deshacer.')) return;
+  if (!list.length || !await ask('¿Eliminar para siempre ' + txt + '?', { text: 'No se puede deshacer.', ok: 'Eliminar', danger: true })) return;
   for (const s of list) {
     S.trash.splice(S.trash.indexOf(s), 1);
     if (s.blobUrl) URL.revokeObjectURL(s.blobUrl);
@@ -399,8 +399,8 @@ function reuseSong(s) {
   nav('generate'); studioView('create');
   toast('♻️ Ajustes de «' + s.name + '» cargados');
 }
-function renameSong(s) {
-  const n = prompt('Nuevo nombre', s.name)?.trim(); if (!n) return;
+async function renameSong(s) {
+  const n = await askText('Cambiar nombre', s.name); if (!n) return;
   s.name = n; saveMeta(s); refreshUI();
   if (S.songs[S.currentIdx] === s) $('ptName').textContent = n;
 }
@@ -424,7 +424,7 @@ const SONG_ACTIONS = {
   reuse: ['fa-recycle', 'Reutilizar ajustes', s => reuseSong(s)],
   ref: ['fa-fingerprint', 'Usar como referencia', async s => { const f = await songFile(s); if (f) { nav('generate'); setCreateMode('advanced'); studioView('create'); $('dropZone').closest('details').open = true; analyzeRef(f); } }],
   sing: ['fa-microphone', 'Cantar con mi voz', s => openSing(s)],
-  mix: ['fa-sliders', 'Abrir en Mixer', s => mixSong(s)],
+  mix: ['fa-sliders', 'Mezclar', s => mixSong(s)],
   master: ['fa-gauge-high', 'Masterizar', async s => { const f = await songFile(s); if (f) { nav('master'); masterLoadFile(f); } }],
   karaoke: ['fa-closed-captioning', 'Hacer karaoke', s => openKaraoke(s)],
   rename: ['fa-pen', 'Cambiar nombre', s => renameSong(s)],
@@ -471,14 +471,14 @@ function setWs(id) {
   if (id !== '*') $('songWs').value = id; // lo nuevo se guarda donde se está mirando
   renderStudio();
 }
-function newWs() {
-  const name = prompt('Nombre del espacio')?.trim(); if (!name) return;
+async function newWs() {
+  const name = await askText('Nombre del espacio', '', 'Crear'); if (!name) return;
   const w = { id: 'w' + Date.now(), name: name.slice(0, 40) };
   store.set('pr_ws', [...workspaces(), w]); setWs(w.id);
 }
-function deleteWs() {
+async function deleteWs() {
   const cur = store.get('pr_ws_cur', '*'), w = workspaces().find(x => x.id === cur); if (!w) return;
-  if (!confirm('¿Borrar el espacio «' + w.name + '»? Sus canciones pasan a «Mi espacio».')) return;
+  if (!await ask('¿Borrar el espacio «' + w.name + '»?', { text: 'Sus canciones pasan a «Mi espacio».', ok: 'Borrar', danger: true })) return;
   store.set('pr_ws', workspaces().filter(x => x !== w && x.id !== w.id)); setWs('*');
 }
 function renderWs() {
