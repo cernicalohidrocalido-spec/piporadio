@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ctx = vm.createContext({ crypto: globalThis.crypto, TextDecoder, TextEncoder, Blob, Response, DecompressionStream, document: { addEventListener() {} }, console, indexedDB: undefined });
-for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
+for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke-publicar.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 // Respuesta de ElevenLabs con una palabra cada medio segundo
 const reply = (text, at = w => w * 0.5) => {
@@ -178,4 +178,30 @@ test('tono: todas las pistas cambian juntas y sin tono suenan los originales', (
   run('k.tap = {}'); assert.deepEqual(ids(), normal); // marcar a mano usa los originales
   run('k.tap = null; k.set.tone = -1'); assert.equal(run('karToneTodo(k).length'), 3); // otro tono: hay que volver a hacerlas
   run('k.set.tone = 0'); assert.deepEqual(ids(), normal);
+});
+
+test('tramo: encuentra el coro y corta sin pisar los renglones vecinos', () => {
+  const mk = texts => { const l = texts.map((t, i) => ctx.karSpread(t, 10 + i * 4, 13 + i * 4)); return l; };
+  const song = ['uno de la estrofa', 'dos de la estrofa', 'este es el coro', 'que se repite', 'otra estrofa más', 'Este es el coro,', 'que se repite'];
+  assert.deepEqual(plain(ctx.karChorus(mk(song))), [2, 3]);
+  const tagged = '[Verse]\nuno\ndos\n[Coro x2]\ntres\ncuatro\ncinco\n[Outro]\nseis';
+  assert.deepEqual(plain(ctx.karChorus(mk(['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis']), tagged)), [2, 4]);
+  assert.deepEqual(plain(ctx.karChorus(mk(['solo uno']))), [0, 0]);
+  const long = mk(Array.from({ length: 60 }, (_, i) => 'renglón ' + 'abcdefghij'[i % 10] + i)), [i, j] = ctx.karChorus(long); assert.ok(long[j].b - long[i].a <= 58);
+  const l = mk(song); assert.deepEqual(plain(ctx.karClipTimes(l, [2, 3])), [17, 22.0 - 0.05 + 3].map((x, n) => n ? 25.95 : x));
+  assert.deepEqual(plain(ctx.karClipTimes(l, [0, 6])), [8, 38]);
+});
+test('vertical: reparte cada renglón en partes parejas sin perder palabras', () => {
+  const l = ctx.karSpread('y aunque pase el tiempo te seguiré queriendo igual', 1, 9, 1), r = ctx.karBalance(l, 17);
+  assert.equal(r.map(x => x.w.map(w => w[0]).join(' ')).join(' '), 'y aunque pase el tiempo te seguiré queriendo igual');
+  assert.ok(r.every(x => x.v === 1 && x.w.map(w => w[0]).join(' ').length <= 17)); assert.ok(r.length <= 4);
+  assert.equal(ctx.karBalance(ctx.karSpread('Supercalifragilísticoespialidoso sí', 1, 2), 17).length, 2);
+});
+test('textos para YouTube: dentro de los límites y sin signos que no acepta', () => {
+  const t = plain(ctx.karPostText({ title: 'Mi vida eres tú', artist: 'Pipo Román', genre: 'Banda', lyrics: '[Coro]\nCuraste cada herida\ncon la fuerza de tu amor', tone: -2 }));
+  assert.equal(t.title, 'Mi vida eres tú - Pipo Román (Karaoke con letra, 1 tono más bajo)');
+  assert.match(t.desc, /Curaste cada herida\ncon la fuerza/); assert.ok(!t.desc.includes('[Coro]')); assert.match(t.desc, /#Karaoke #PipoRomán #Banda$/);
+  const big = plain(ctx.karPostText({ title: 'T<b>' + 'x'.repeat(200), artist: 'A'.repeat(80), lyrics: 'canta conmigo esta canción\n'.repeat(400), genre: 'Audio' }));
+  assert.ok(big.title.length <= 100 && big.title.endsWith('(Karaoke con letra)')); assert.ok(big.desc.length <= 5000 && big.desc.endsWith('#' + 'A'.repeat(80))); assert.ok(big.tags.length <= 500); assert.ok(!/[<>]/.test(big.title + big.desc));
+  assert.equal(plain(ctx.karPostText({})).title, 'Karaoke (Karaoke con letra)');
 });
