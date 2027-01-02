@@ -60,6 +60,13 @@ test('la letra aparece antes de cantarse y se esconde en las pausas largas', () 
   assert.equal(ctx.karPose(s, 25), null);
   assert.equal(ctx.karPose(s, 41).pos, 2);
 });
+test('la cuenta atrás no cae sobre el renglón anterior', () => {
+  const s = ctx.karScript([ctx.karSpread('uno', 10, 12), ctx.karSpread('dos', 12.3, 14), ctx.karSpread('tres', 18, 20), ctx.karSpread('cuatro', 20.2, 22)]);
+  assert.equal(ctx.karPose(s, 12.1).top, 0); assert.equal(ctx.karPose(s, 14.3).dots, 0);
+  for (let t = 10; t < 22; t += 0.05) { const p = ctx.karPose(s, t); if (p.dots) assert.deepEqual([p.pos, p.top, p.gone], [2, 2, 1]); }
+  assert.deepEqual([15.1, 16.5, 17.5, 18.1].map(t => ctx.karPose(s, t).dots), [3, 2, 1, 0]);
+  assert.equal(ctx.karPose(s, 20.5).pos, 3);
+});
 test('parte los renglones largos sin perder palabras', () => {
   const text = 'y aunque pase el tiempo y la distancia nos separe yo te seguiré queriendo igual';
   const rows = ctx.karSplit(ctx.karSpread(text, 0, 8));
