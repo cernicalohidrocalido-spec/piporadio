@@ -598,6 +598,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="inicio.css">
 <link rel="stylesheet" href="cantar.css">
+<link rel="stylesheet" href="ocasion.css">
 </head>
 <body>
 
@@ -616,6 +617,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 
   <div class="nav-sec">Crear</div>
   <button class="nav-item" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> <span>Crear canción</span></button>
+  <button class="nav-item" onclick="nav('ocasion')"><i class="fas fa-gift"></i> <span>Para una ocasión</span></button>
   <button class="nav-item" onclick="nav('voiceseed')"><i class="fas fa-dna"></i> <span>Mi voz</span></button>
 
   <div class="nav-sec">Producir</div>
@@ -652,6 +654,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
     <button onclick="nav('master')"><span class="hi"><i class="fas fa-compact-disc"></i></span><b>Masterizar</b><small>Volumen y brillo de estudio</small></button>
     <button onclick="nav('voiceseed')"><span class="hi"><i class="fas fa-microphone"></i></span><b>Cantar con mi voz</b><small>Tu voz clonada en tus canciones</small></button>
   </div>
+  <button class="home-oca" onclick="nav('ocasion')"><i class="fas fa-gift"></i><span><b>Una canción para regalar</b><small>Cumpleaños, Día de las Madres, bodas o serenatas, con su nombre y su historia</small></span></button>
   <section class="home-part" id="homeKar" hidden>
     <div class="sec-hdr"><h2 class="sec-title">Tus karaokes</h2><span style="display:flex;gap:8px"><button class="btn" onclick="nav('cantar')"><i class="fas fa-microphone-lines"></i> Cantar</button><button class="btn" onclick="nav('karaoke')">Ver todos</button></span></div>
     <div class="hk-list" id="homeKarList"></div>
@@ -661,6 +664,53 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
     <div class="grid" id="homeGrid"></div>
   </section>
   <div class="empty" id="homeFirst" hidden><i class="fas fa-music"></i><p>Tus canciones y karaokes aparecerán aquí.</p></div>
+</div>
+
+<!-- OCASIÓN: canciones para regalar (ocasion.js) -->
+<div class="page" id="page-ocasion">
+  <h1 class="sec-title">Una canción para regalar</h1>
+  <div class="oca">
+    <section class="card" aria-label="Datos de la canción">
+      <h2 id="ocaKindsL">¿Para qué ocasión?</h2>
+      <div class="oca-kinds" id="ocaKinds" role="group" aria-labelledby="ocaKindsL" tabindex="-1"></div>
+      <form id="ocaFields" novalidate hidden>
+        <div class="f" id="ocaOther" hidden><label for="ocaOccText">¿Cuál es la ocasión?</label><input class="inp" id="ocaOccText" maxlength="80" placeholder="Ej.: inauguración de su taller"></div>
+        <div class="f"><label for="ocaName" id="ocaNameL">¿Para quién es?</label><input class="inp" id="ocaName" maxlength="60" placeholder="El nombre, como quieres que se cante" autocomplete="off"></div>
+        <div class="two">
+          <div class="f"><label for="ocaRel">¿Quién es?</label><input class="inp" id="ocaRel" maxlength="80" autocomplete="off"></div>
+          <div class="f"><label for="ocaFrom">¿De parte de quién? <small>Opcional</small></label><input class="inp" id="ocaFrom" maxlength="80" placeholder="Ej.: sus hijos" autocomplete="off"></div>
+        </div>
+        <div class="f"><label for="ocaStory">Una anécdota o detalles suyos</label><textarea class="inp textarea" id="ocaStory" maxlength="1500" rows="4"></textarea></div>
+        <div class="two">
+          <div class="f"><label for="ocaGenre">Género</label><select class="inp" id="ocaGenre"></select></div>
+          <div class="f"><div class="l" id="ocaVoiceL">Voz</div><div class="seg" id="ocaVoice" role="group" aria-labelledby="ocaVoiceL"></div></div>
+        </div>
+        <div class="f"><div class="l" id="ocaToneL">Tono</div><div class="seg" id="ocaTone" role="group" aria-labelledby="ocaToneL"></div></div>
+        <button class="btn-pri oca-go" id="ocaGo"></button>
+        <div class="oca-note" id="ocaNoKey" hidden>Sin tu clave de Claude, preparo una descripción y Suno escribe la letra. Para tener la letra antes, <button type="button" class="st-link" id="ocaKey">agrega tu clave</button> o <button type="button" class="st-link" id="ocaAskCopy">copia el encargo</button> y pégalo en un chat de Claude.</div>
+      </form>
+    </section>
+    <section class="card" id="ocaResult" aria-label="Tu canción" aria-live="polite">
+      <div class="oca-warn" id="ocaErr" role="alert" hidden><div id="ocaErrT"></div><button class="btn" id="ocaErrKey"><i class="fas fa-key"></i> Ir a Ajustes</button></div>
+      <div class="oca-none" id="ocaEmpty"><i class="fas fa-music"></i><p>Aquí aparecerá la canción, lista para copiar en Suno.</p></div>
+      <div class="oca-none" id="ocaWait" hidden><i class="fas fa-feather"></i><p>Escribiendo la letra. Puede tardar un minuto.</p></div>
+      <div id="ocaOut" hidden>
+        <div class="oca-ver" id="ocaVer"><button class="st-ic sm" id="ocaPrev" aria-label="Versión anterior"><i class="fas fa-chevron-left"></i></button><span id="ocaVerN"></span><button class="st-ic sm" id="ocaNext" aria-label="Versión siguiente"><i class="fas fa-chevron-right"></i></button></div>
+        <div class="oca-warn" id="ocaMiss" hidden></div>
+        <div id="ocaFull">
+          <div class="f"><div class="l"><label for="ocaTitle">Título</label><button class="btn cp" data-copy="ocaTitle" data-done="Título copiado"><i class="fas fa-copy"></i> Copiar</button></div><input class="inp" id="ocaTitle" maxlength="80"></div>
+          <div class="f"><div class="l"><label for="ocaLyrics">Letra</label><button class="btn cp" data-copy="ocaLyrics" data-done="Letra copiada"><i class="fas fa-copy"></i> Copiar</button></div><textarea class="inp textarea" id="ocaLyrics" maxlength="5000"></textarea></div>
+          <div class="f"><div class="l"><label for="ocaStyle">Estilo</label><button class="btn cp" data-copy="ocaStyle" data-done="Estilo copiado"><i class="fas fa-copy"></i> Copiar</button></div><textarea class="inp textarea" id="ocaStyle" maxlength="1000"></textarea></div>
+        </div>
+        <div id="ocaShort" hidden>
+          <div class="f"><div class="l"><label for="ocaIdea">Descripción para Suno</label><button class="btn cp" data-copy="ocaIdea" data-done="Descripción copiada"><i class="fas fa-copy"></i> Copiar</button></div><textarea class="inp textarea" id="ocaIdea" maxlength="500"></textarea></div>
+          <div class="oca-warn" id="ocaCut" hidden>Recorté la anécdota para que la descripción no pase de 500 caracteres. Revisa que quede lo más importante.</div>
+        </div>
+        <div class="oca-end"><a class="btn" href="https://suno.com/create" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> Abrir Suno</a><button class="btn-pri" id="ocaToCreate"><i class="fas fa-wand-magic-sparkles"></i> Crear aquí</button></div>
+        <div class="oca-note" id="ocaHow"></div>
+      </div>
+    </section>
+  </div>
 </div>
 
 <!-- GENERATE: crear a la izquierda, canciones a la derecha -->
@@ -1984,6 +2034,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="karaoke.js"></script>
 <script src="inicio.js"></script>
 <script src="cantar.js"></script>
+<script src="ocasion.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════

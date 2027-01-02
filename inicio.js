@@ -134,11 +134,12 @@ async function exportAllLibrary() {
 // ════════════════════════════════════════════
 // AL CAMBIAR DE PANTALLA O DE CANCIÓN
 // ════════════════════════════════════════════
-const PAGES = { home: 'Inicio', generate: 'Crear canción', voiceseed: 'Mi voz', mixer: 'Mezclar', master: 'Masterizar', karaoke: 'Karaoke', cantar: 'Cantar', library: 'Librería', settings: 'Ajustes' };
+const PAGES = { home: 'Inicio', generate: 'Crear canción', ocasion: 'Canción para regalar', voiceseed: 'Mi voz', mixer: 'Mezclar', master: 'Masterizar', karaoke: 'Karaoke', cantar: 'Cantar', library: 'Librería', settings: 'Ajustes' };
 function pageShown(p) {
   document.body.dataset.page = p; document.title = (PAGES[p] ? PAGES[p] + ' · ' : '') + 'Piporadio';
   if (p !== 'karaoke' && kar) { if (kar.tap) karTapEnd(); karStop(); }
   cantShown(p === 'cantar');
+  if (p === 'ocasion') ocaSync(); // la clave de Claude pudo cambiar en Ajustes
   document.querySelectorAll('.nav-item[aria-current],.tabbar [aria-current]').forEach(b => b.removeAttribute('aria-current'));
   document.querySelector('.nav-item.active')?.setAttribute('aria-current', 'page');
   (document.querySelector(`.tabbar [data-p="${p}"]`) || $('tabMore')).setAttribute('aria-current', 'page');
@@ -178,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.p) return nav(b.dataset.p);
     e.stopPropagation();
-    popMenu(b, [['fa-microphone-lines', 'Cantar', () => nav('cantar')], ['fa-dna', 'Mi voz', () => nav('voiceseed')], ['fa-sliders', 'Mezclar', () => nav('mixer')], ['fa-compact-disc', 'Masterizar', () => nav('master')], ['fa-gear', 'Ajustes', () => nav('settings')], ['fa-circle-half-stroke', isDark() ? 'Fondo claro' : 'Fondo oscuro', toggleTheme]]);
+    popMenu(b, [['fa-microphone-lines', 'Cantar', () => nav('cantar')], ['fa-gift', 'Para una ocasión', () => nav('ocasion')], ['fa-dna', 'Mi voz', () => nav('voiceseed')], ['fa-sliders', 'Mezclar', () => nav('mixer')], ['fa-compact-disc', 'Masterizar', () => nav('master')], ['fa-gear', 'Ajustes', () => nav('settings')], ['fa-circle-half-stroke', isDark() ? 'Fondo claro' : 'Fondo oscuro', toggleTheme]]);
   });
   markSeg('libKinds', 'all'); pageShown('home'); syncPlayer();
 });
