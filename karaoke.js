@@ -429,8 +429,11 @@ const karReady = new Promise(done => {
     q.onerror = () => done();
   } catch (e) { done(); }
 });
-async function karGet(key) { await karReady; return karDB ? idbRun(karDB, 'cosas', 'readonly', st => st.get(key)).catch(() => null) : null; }
-async function karPut(key, value) {
+// La nube (cloud.js) trae aquí lo que falte y se entera de lo que cambia.
+async function karGet(key) { await cloudFetch(key); return karRead(key); }
+async function karRead(key) { await karReady; return karDB ? idbRun(karDB, 'cosas', 'readonly', st => st.get(key)).catch(() => null) : null; }
+async function karPut(key, value) { const ok = await karStore(key, value); if (ok) cloudDirty(key); return ok; }
+async function karStore(key, value) {
   await karReady;
   try { if (!karDB) throw new Error('sin base de datos'); await idbRun(karDB, 'cosas', 'readwrite', st => value ? st.put(value, key) : st.delete(key)); return true; }
   catch (e) { console.warn('Karaoke sin guardar:', e); return false; }
@@ -536,7 +539,7 @@ async function karHistoryNow() {
   const list = S.songs.filter(s => s.karaoke).sort((a, b) => (b.karaoke.at || 0) - (a.karaoke.at || 0));
   $('karHist').hidden = !list.length; $('karHistN').textContent = list.length;
   const html = list.map(s => {
-    const k = s.karaoke, has = x => keys.has(s.id + '/' + x), open = kar?.song === s;
+    const k = s.karaoke, has = x => keys.has(s.id + '/' + x) || cloudHas(s.id, x), open = kar?.song === s;
     const when = k.at ? dayName({ createdAt: k.at }) + ', ' + new Date(k.at).toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }) : '';
     const parts = [has('pistas') ? 'pista' : '', has('coros') ? 'segundas voces' : '', k.lines?.length ? 'letra sincronizada' : k.lyrics ? 'letra sin sincronizar' : '', k.made ? 'video creado' : ''].filter(Boolean).join(', ');
     return `<div class="kar-hist${open ? ' on' : ''}" data-id="${s.id}"><div><b>${esc(k.title || s.name)}</b><small>${esc([when, parts].filter(Boolean).join(' · '))}</small></div>
@@ -1314,7 +1317,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="kar-how" aria-hidden="true">${karSteps.list.map(([, t, , how], i) => `<div><i>${i + 1}</i><span><b>${t}</b>${how}</span></div>`).join('')}</div>
     <div class="card kar-card" id="karPick"><label class="lbl" for="karSong">O elige una canción de tu Librería</label><select class="inp" id="karSong"></select></div>
     <div class="card kar-card" id="karHist" hidden><div class="kar-h"><b>Mis karaokes</b><span id="karHistN"></span></div><div id="karHistList"></div>
-      <div class="opt-note">Se guardan solos en este navegador. «Copia» descarga un ZIP con todo, para recuperarlo o abrirlo en otra computadora.</div></div></div>
+      <div class="opt-note"><span id="karCloud">Se guardan solos en este navegador.</span> «Copia» descarga un ZIP con todo, para guardarlo donde quieras.</div></div></div>
   <div id="karWork" hidden>
     <div class="kar-top"><button class="st-chip" id="karBack"><i class="fas fa-chevron-left"></i> Mis karaokes</button><b id="karName"></b><span id="karSongState"></span></div>
     ${karSteps.html}

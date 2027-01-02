@@ -1,53 +1,31 @@
-const { handleUpload } = require('@vercel/blob/client');
+const { randomUUID } = require('node:crypto');
 const { del } = require('@vercel/blob');
-const { isSameSite } = require('./proxy.js');
+const { ready, send, readJson, allowed, signPut, signGet } = require('./_blob.js');
 
-// Alojamiento público temporal para hacer covers: Suno necesita bajar la canción
-// desde una dirección pública. El navegador sube el audio directo a Vercel Blob
-// (una función de Vercel no acepta más de 4,5 MB); aquí solo se da el permiso.
-// La app borra el archivo al terminar; si no llega a hacerlo, caduca solo en un día.
-//   https://vercel.com/docs/vercel-blob/client-upload
+// Copia temporal para hacer covers: Suno necesita bajar la canción desde una dirección
+// que pueda abrir sin contraseña. Se sube al mismo almacén privado de los proyectos y
+// se le da un enlace firmado que caduca. El navegador sube el audio directo (una función
+// de Vercel no acepta más de 4,5 MB); aquí solo se firma.
+// La app borra el archivo al terminar; si no llega a hacerlo, se borra solo en un día.
 const MAX_BYTES = 80 * 1024 * 1024;
-const NAME = /^cover\/[\w-]{1,60}\.\w{2,4}$/;
-const STORED = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/cover\/[\w.-]+$/i;
-
-function send(res, status, data) {
-  res.statusCode = status;
-  res.setHeader('content-type', 'application/json');
-  res.setHeader('cache-control', 'no-store');
-  res.end(JSON.stringify(data));
-}
-async function readJson(req) {
-  if (req.body !== undefined) return typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-  let text = '';
-  for await (const chunk of req) { text += chunk; if (text.length > 10000) throw new Error('too long'); }
-  return JSON.parse(text);
-}
+const EXT = /^(mp3|wav|ogg|flac|m4a)$/;
+const STORED = /^cover\/[0-9a-f-]{36}\.\w{3,4}$/;
 
 module.exports = async function handler(req, res) {
-  // La contraseña ya la pidió middleware.js
-  if (!isSameSite(req.headers || {})) return send(res, 403, { error: 'Origin not allowed' });
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (req.method === 'GET') return send(res, 200, { ready: !!token });
-  if (req.method !== 'POST' && req.method !== 'DELETE') { res.setHeader('Allow', 'GET, POST, DELETE'); return send(res, 405, { error: 'Method not allowed' }); }
-  if (!token) return send(res, 503, { error: 'Storage not configured' });
-
+  if (!allowed(req, res, ['GET', 'POST', 'DELETE'])) return;
+  if (req.method === 'GET') return send(res, 200, { ready: ready() });
+  if (!ready()) return send(res, 503, { error: 'Storage not configured' });
   let body;
-  try { body = await readJson(req); } catch (e) { return send(res, 400, { error: 'Bad request' }); }
+  try { body = await readJson(req, 10000); } catch (e) { return send(res, 400, { error: 'Bad request' }); }
   try {
     if (req.method === 'DELETE') {
-      if (typeof body?.url !== 'string' || !STORED.test(body.url)) return send(res, 403, { error: 'Path not allowed' });
-      await del(body.url, { token });
+      if (typeof body?.path !== 'string' || !STORED.test(body.path)) return send(res, 403, { error: 'Path not allowed' });
+      await del(body.path);
       return send(res, 200, { ok: true });
     }
-    if (body?.type !== 'blob.generate-client-token' || !NAME.test(body.payload?.pathname)) return send(res, 403, { error: 'Path not allowed' });
-    return send(res, 200, await handleUpload({
-      body, request: req, token,
-      onBeforeGenerateToken: async () => ({
-        allowedContentTypes: ['audio/*'], maximumSizeInBytes: MAX_BYTES, addRandomSuffix: true, ttlDays: 1,
-        validUntil: Date.now() + 15 * 60000,
-      }),
-    }));
+    if (typeof body?.ext !== 'string' || !EXT.test(body.ext) || !(Number.isInteger(body.size) && body.size > 0 && body.size <= MAX_BYTES)) return send(res, 403, { error: 'File not allowed' });
+    const path = 'cover/' + randomUUID() + '.' + body.ext;
+    return send(res, 200, { path, put: await signPut(path, body.size, { ttlDays: 1 }), url: await signGet(path, 120) });
   } catch (e) {
     console.error('api/audio:', e.message);
     return send(res, 502, { error: 'Storage error' });

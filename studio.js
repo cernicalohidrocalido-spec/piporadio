@@ -299,6 +299,7 @@ const songById = id => S.songs.find(s => s.id === id) || S.trash.find(s => s.id 
 async function saveMeta(song) { // solo datos; el audio ya está guardado aparte
   saveLS();
   if (db) await idbRun(db, 'songs', 'readwrite', st => st.put(songRecord(song))).catch(e => console.warn('No se pudo guardar:', e));
+  cloudTouch();
 }
 function voteSong(id, v) {
   const s = songById(id); if (!s) return;
@@ -335,6 +336,8 @@ function restoreSong(id) {
 async function purgeSongs(list) {
   const txt = list.length === 1 ? '«' + list[0].name + '»' : 'las ' + list.length + ' canciones de la papelera';
   if (!list.length || !await ask('¿Eliminar para siempre ' + txt + '?', { text: 'No se puede deshacer.', ok: 'Eliminar', danger: true })) return;
+  list = list.map(s => S.trash.find(t => t.id === s.id)).filter(Boolean); // la nube pudo cambiar la papelera con la pregunta abierta
+  cloudRemove(list.map(s => s.id));
   for (const s of list) {
     S.trash.splice(S.trash.indexOf(s), 1);
     if (s.blobUrl) URL.revokeObjectURL(s.blobUrl);
@@ -370,6 +373,7 @@ async function songFile(s) {
   await audioReady;
   let blob = s.audioBlob;
   if (!blob && audioDB) blob = (await idbRun(audioDB, 'audio', 'readonly', st => st.get(s.id)).catch(() => null))?.blob;
+  if (!blob && !s.buffer) blob = await cloudAudio(s.id);
   if (!blob && s.buffer && !s.approx) blob = await bufferToWAV(s.buffer);
   if (!blob) { toast('⚠️ «' + s.name + '» no tiene audio guardado'); return null; }
   const ext = /wav/.test(blob.type) ? 'wav' : /ogg/.test(blob.type) ? 'ogg' : /flac/.test(blob.type) ? 'flac' : /mp4|m4a|aac/.test(blob.type) ? 'm4a' : 'mp3';
@@ -517,7 +521,7 @@ function visibleSongs() {
     : list.sort((a, b) => sort === 'old' ? a.id - b.id : b.id - a.id);
 }
 function rowHTML(s) {
-  const cur = S.songs[S.currentIdx] === s, noAudio = audioListReady && !audioSizes.has(s.id) && !s.buffer && !s.audioBlob;
+  const cur = S.songs[S.currentIdx] === s, noAudio = audioListReady && !audioSizes.has(s.id) && !s.buffer && !s.audioBlob && !cloudHas(s.id, 'audio');
   const acts = S.inTrash
     ? '<button class="st-chip" data-act="restore"><i class="fas fa-rotate-left"></i> Recuperar</button><button class="st-chip danger" data-act="purge">Eliminar para siempre</button>'
     : `<span class="st-tag">${esc(s.genre || 'Pop')}${s.bpm ? ' · ' + s.bpm + ' BPM' : ''}</span>${voteHTML(s)}<button class="st-chip sm" data-act="cover"><i class="fas fa-compact-disc"></i> Cover</button><button class="st-chip sm" data-act="share"><i class="fas fa-share"></i> Compartir</button>`;

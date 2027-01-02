@@ -75,7 +75,7 @@ async function hasTempStore() {
   try { const r = await fetch('/api/audio'); storeReady = r.ok && !!(await r.json()).ready; } catch (e) { storeReady = false; }
   return storeReady;
 }
-const NO_STORE = 'Para hacer covers de esta canción falta activar el almacén de archivos en Vercel: Storage → Create Storage → Blob → Public, con la casilla «Add a read-write token», y volver a publicar';
+const NO_STORE = 'Para hacer covers de esta canción falta activar la nube. Los pasos están en Ajustes';
 // Devuelve { url, tmp }. tmp solo viene si se subió una copia, que después hay que borrar.
 async function publicAudio(s, log) {
   if (fromSuno(s)) {
@@ -91,15 +91,17 @@ async function publicAudio(s, log) {
     file = new Blob([await masterJob('mp3', await decode(file))], { type: 'audio/mpeg' });
   }
   log('☁️ Subiendo una copia temporal (' + (file.size / 1e6).toFixed(1) + ' MB)...');
-  if (!window.PipoBlob) await masterLoadScript('lib/blob-client.min.js');
   const ext = /wav/.test(file.type) ? 'wav' : /ogg/.test(file.type) ? 'ogg' : /flac/.test(file.type) ? 'flac' : /mp4|m4a|aac/.test(file.type) ? 'm4a' : 'mp3';
   try {
-    const { url } = await PipoBlob.upload('cover/cancion.' + ext, file, { access: 'public', handleUploadUrl: '/api/audio', contentType: /^audio\//.test(file.type) ? file.type : 'audio/mpeg' });
-    return { url, tmp: url };
+    const r = await fetch('/api/audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ext, size: file.size }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const { path, put, url } = await r.json();
+    await cloudPut(put, file);
+    return { url, tmp: path };
   } catch (e) { console.warn(e); throw new Error('No se pudo subir la copia temporal del audio. Prueba otra vez'); }
 }
-function dropTempAudio(url) { // si falla, caduca sola en un día
-  if (url) fetch('/api/audio', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) }).catch(() => {});
+function dropTempAudio(path) { // si falla, caduca sola en un día
+  if (path) fetch('/api/audio', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) }).catch(() => {});
 }
 
 // ════════════════════════════════════════════

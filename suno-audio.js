@@ -95,12 +95,12 @@ async function waitSuno(workId, log, maxMisses = 10, job = '') {
 }
 
 // ── Descarga ──
-async function fetchAudio(url) {
+async function fetchAudio(url, options) {
   const ctl = new AbortController(), t0 = Date.now();
   let timer; const alive = () => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), AUDIO_IDLE_MS); };
   alive();
   try {
-    const res = await fetch(url, { signal: ctl.signal });
+    const res = await fetch(url, { ...options, signal: ctl.signal });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const reader = res.body.getReader(), parts = [];
     for (;;) {
