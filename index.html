@@ -597,6 +597,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 </style>
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="inicio.css">
+<link rel="stylesheet" href="cantar.css">
 </head>
 <body>
 
@@ -611,6 +612,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
 
   <button class="nav-item active" onclick="nav('home')"><i class="fas fa-house"></i> <span>Inicio</span></button>
   <button class="nav-item" onclick="nav('library')"><i class="fas fa-music"></i> <span>Librería</span></button>
+  <button class="nav-item" onclick="nav('cantar')"><i class="fas fa-microphone-lines"></i> <span>Cantar</span></button>
 
   <div class="nav-sec">Crear</div>
   <button class="nav-item" onclick="nav('generate')"><i class="fas fa-wand-magic-sparkles"></i> <span>Crear canción</span></button>
@@ -651,7 +653,7 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
     <button onclick="nav('voiceseed')"><span class="hi"><i class="fas fa-microphone"></i></span><b>Cantar con mi voz</b><small>Tu voz clonada en tus canciones</small></button>
   </div>
   <section class="home-part" id="homeKar" hidden>
-    <div class="sec-hdr"><h2 class="sec-title">Tus karaokes</h2><button class="btn" onclick="nav('karaoke')">Ver todos</button></div>
+    <div class="sec-hdr"><h2 class="sec-title">Tus karaokes</h2><span style="display:flex;gap:8px"><button class="btn" onclick="nav('cantar')"><i class="fas fa-microphone-lines"></i> Cantar</button><button class="btn" onclick="nav('karaoke')">Ver todos</button></span></div>
     <div class="hk-list" id="homeKarList"></div>
   </section>
   <section class="home-part" id="homeSongs" hidden>
@@ -1837,6 +1839,13 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
     </div>
 
     <div class="card">
+      <div class="set-h"><span class="hi"><i class="fas fa-microphone-lines"></i></span><div><b>YouTube</b><small>Busca karaokes sin salir de Cantar. Es gratis, hasta 100 búsquedas al día. Sin clave también puedes pegar enlaces.</small></div><span class="api-status-badge off" id="badge-youtube">Sin configurar</span></div>
+      <label class="lbl" for="youtubeKey">Clave</label>
+      <div class="set-key"><input class="inp" id="youtubeKey" type="password" placeholder="AIza..." autocomplete="off" oninput="checkAPIStatus('youtube',this.value)"><button class="btn" onclick="testYouTubeKey()">Probar</button></div>
+      <div class="set-help">1. <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Activa YouTube Data API v3</a> con tu cuenta de Google.<br>2. <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Crea una clave de API</a> y limítala a esa API y a este sitio: <b id="ytSite"></b><br>Al buscar se aplican las <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">condiciones de YouTube</a> y la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">privacidad de Google</a>.</div>
+    </div>
+
+    <div class="card">
       <div class="set-h"><span class="hi"><i class="fas fa-feather"></i></span><div><b>Claude</b><small>Escribe letras y mejora tus descripciones.</small></div><span class="api-status-badge off" id="badge-anthropic">Sin configurar</span></div>
       <label class="lbl" for="anthropicKey">Clave</label>
       <div class="set-key"><input class="inp" id="anthropicKey" type="password" placeholder="sk-ant-..." autocomplete="off" oninput="checkAPIStatus('anthropic',this.value)"><button class="btn" onclick="testAnthropicKey()">Probar</button></div>
@@ -1974,6 +1983,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="karaoke-tono.js"></script>
 <script src="karaoke.js"></script>
 <script src="inicio.js"></script>
+<script src="cantar.js"></script>
 <script>
 'use strict';
 // ════════════════════════════════════════════
@@ -2181,7 +2191,7 @@ function saveAPIKeys(){
   const keys = {
     anthropic: get('anthropicKey'), suno: get('sunoKey'),
     sunoCookie: get('sunoCookie'),
-    eleven: get('elevenKey'), mvsep: get('mvsepKey'),
+    eleven: get('elevenKey'), mvsep: get('mvsepKey'), youtube: get('youtubeKey'),
   };
   localStorage.setItem('pr_apikeys', JSON.stringify(keys));
   if(db){
@@ -2197,7 +2207,7 @@ function loadAPIKeys(){
     const keys = JSON.parse(localStorage.getItem('pr_apikeys')||'{}');
     const set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v;};
     set('anthropicKey',keys.anthropic); set('sunoKey',keys.suno); set('sunoCookie',keys.sunoCookie);
-    set('elevenKey',keys.eleven); set('mvsepKey',keys.mvsep);
+    set('elevenKey',keys.eleven); set('mvsepKey',keys.mvsep); set('youtubeKey',keys.youtube);
     Object.entries(keys).forEach(([k,v]) => checkAPIStatus(k, v));
     SUNO_MODE = localStorage.getItem('suno_mode')==='true';
     const sw=document.getElementById('sw-suno');
