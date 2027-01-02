@@ -209,83 +209,6 @@ button,input,select,textarea{font-family:inherit}
 .recplay{display:none;margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap}
 .recplay.on{display:flex}
 
-/* ─────────── MIXER ─────────── */
-.mixer-board{background:var(--bg1);border:1px solid var(--border);border-radius:16px;overflow:hidden}
-.mixer-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-.mixer-title{font-family:var(--fd);font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
-.mixer-title i{color:var(--na)}
-.channels{display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
-.channels::-webkit-scrollbar{display:none}
-
-.ch{min-width:120px;flex:1;border-right:1px solid var(--border);padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;transition:background .2s}
-.ch:last-child{border-right:none}
-.ch.muted{opacity:.38}
-.ch.soloed{background:rgba(245,158,11,.04)}
-.ch-name{font-size:12px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
-.ch-color{width:100%;height:3px;border-radius:99px;margin-bottom:2px}
-
-/* VU Meter */
-.vu{width:18px;height:90px;background:var(--bg0);border-radius:3px;overflow:hidden;position:relative;display:flex;flex-direction:column-reverse;gap:1px;padding:2px}
-.vu-seg{height:5px;border-radius:2px;width:100%;transition:opacity .05s}
-.vu-peak{position:absolute;top:0;width:calc(100% - 4px);left:2px;height:2px;background:#fff;opacity:0;transition:top .1s,opacity .3s}
-
-/* Fader */
-.fader-wrap{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
-.fader{-webkit-appearance:slider-vertical;appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:100px;cursor:pointer;accent-color:var(--na);background:transparent;outline:none}
-.fader-val{font-family:var(--fm);font-size:11px;color:var(--txt3)}
-
-/* Pan knob */
-.pan-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}
-.pan-knob{width:36px;height:36px;border-radius:50%;background:var(--bg3);border:2px solid var(--border2);position:relative;cursor:grab}
-.pan-knob:active{cursor:grabbing}
-.pan-dot{position:absolute;width:4px;height:4px;background:var(--nc);border-radius:50%;top:4px;left:50%;transform:translateX(-50%)}
-.pan-lbl{font-family:var(--fm);font-size:11px;color:var(--txt3)}
-
-/* CH buttons */
-.ch-btns{display:flex;gap:4px}
-.ch-btn{width:28px;height:22px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--txt2);font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;font-family:var(--fb)}
-.ch-btn.solo{color:var(--ne);border-color:rgba(245,158,11,.35)}
-.ch-btn.solo.on{background:rgba(245,158,11,.2);border-color:var(--ne)}
-.ch-btn.mute{color:var(--nf);border-color:rgba(236,72,153,.35)}
-.ch-btn.mute.on{background:rgba(236,72,153,.2);border-color:var(--nf)}
-
-/* Master bus */
-.master-bus{padding:16px;border-top:1px solid var(--border);background:var(--bg1)}
-.master-title{font-family:var(--fd);font-size:14.5px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:7px;color:var(--txt2)}
-.master-chain{display:flex;gap:8px;flex-wrap:wrap}
-.master-fx{background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:10px 12px;flex:1;min-width:110px}
-.mfx-title{font-size:11px;font-weight:700;color:var(--txt3);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
-.mfx-knob{display:flex;align-items:center;gap:6px;margin-bottom:5px}
-.mfx-knob label{font-size:12px;color:var(--txt3);flex:1}
-.mfx-knob input{width:60px;accent-color:var(--nc)}
-.mfx-val{font-family:var(--fm);font-size:11px;color:var(--nc);width:30px;text-align:right}
-
-/* Vocal chain */
-.vchain{background:var(--bg2);border:1px solid rgba(236,72,153,.15);border-radius:var(--r);padding:16px;margin-top:14px}
-.vchain-title{font-size:12.5px;font-weight:700;color:var(--nf);margin-bottom:12px;display:flex;align-items:center;gap:7px}
-.vchain-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-@media(max-width:700px){.vchain-grid{grid-template-columns:1fr 1fr}}
-.vfx{background:var(--bg3);border:1px solid rgba(236,72,153,.1);border-radius:var(--rs);padding:10px}
-.vfx-name{font-size:11px;font-weight:700;color:var(--nf);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
-.vfx-sl{margin-bottom:6px}
-.vfx-sl label{font-size:11px;color:var(--txt3);display:flex;justify-content:space-between;margin-bottom:3px}
-.vfx-sl input{width:100%;accent-color:var(--nf);cursor:pointer}
-.vfx-sl span{font-family:var(--fm);font-size:11px;color:var(--nf)}
-
-/* Timeline / Waveform */
-.timeline-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-top:14px}
-.timeline-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.timeline-title{font-family:var(--fd);font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:7px}
-.tl-track{margin-bottom:8px}
-.tl-track-hdr{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:12.5px;color:var(--txt2)}
-.tl-track-color{width:8px;height:8px;border-radius:50%;flex-shrink:0}
-.tl-canvas-wrap{background:var(--bg0);border-radius:var(--rs);overflow:hidden;position:relative;cursor:crosshair}
-.tl-canvas{width:100%;height:48px;display:block}
-.tl-playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--txt);pointer-events:none;transition:left .1s linear}
-.tl-ruler{display:flex;background:var(--bg1);padding:3px 0;margin-bottom:2px;border-radius:4px}
-.tl-mark{font-family:var(--fm);font-size:11px;color:var(--txt3);flex:1;text-align:left;padding-left:4px}
-.tl-toolbar{display:flex;gap:6px;flex-wrap:wrap}
-
 /* Export modal */
 .modal-bg{position:fixed;inset:0;background:rgba(22,26,34,.45);z-index:500;display:none;align-items:center;justify-content:center}
 .modal-bg.on{display:flex}
@@ -398,12 +321,6 @@ button,input,select,textarea{font-family:inherit}
 .ps-formant-tog input{accent-color:var(--gold)}
 
 /* ── Master Bus Visualizers ── */
-.vis-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-@media(max-width:650px){.vis-row{grid-template-columns:1fr}}
-.vis-box{background:var(--bg0);border:1px solid rgba(232,150,0,.12);border-radius:var(--rs);padding:8px;position:relative}
-.vis-label{font-family:var(--fm);font-size:11px;color:var(--gold3);margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
-.vis-canvas{width:100%;height:80px;display:block;border-radius:4px}
-.vis-freq-labels{display:flex;justify-content:space-between;font-family:var(--fm);font-size:11px;color:var(--txt3);margin-top:2px;padding:0 2px}
 
 /* ── Sidebar library enhancements ── */
 .lib-mini{padding:6px 8px;margin:2px 7px;border-radius:var(--rs);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:8px;border:1px solid transparent}
@@ -506,13 +423,6 @@ button,input,select,textarea{font-family:inherit}
 .vmatch-prompt{background:var(--bg3);border:1px solid rgba(236,72,153,.15);border-radius:var(--rs);padding:10px;font-size:13px;line-height:1.7;color:var(--txt2);font-style:italic;margin-top:8px}
 
 /* ── Auto-Mix Engine ── */
-.automix-btn{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--rs);padding:11px 16px;color:var(--gold2);font-family:var(--fd);font-size:14.5px;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;width:100%;justify-content:center;margin-bottom:10px}
-.automix-btn:hover{background:var(--hover-soft);box-shadow:var(--glow-gold)}
-.automix-log{display:none;font-family:var(--fm);font-size:12px;color:var(--nc);line-height:2;max-height:80px;overflow-y:auto;background:var(--bg0);border-radius:var(--rs);padding:8px;margin-top:8px}
-.automix-log.on{display:block}
-.automix-step{display:flex;align-items:center;gap:6px;padding:1px 0}
-.automix-step.done{color:var(--nd)}
-.automix-step.run{color:var(--ne);animation:pulse .8s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 
 /* ── Backend Architecture Panel ── */
@@ -578,11 +488,9 @@ svg[data-icon]{height:1em;overflow:visible;vertical-align:-.125em}
   .nav-item{flex-shrink:0;margin:0;padding:10px 12px;white-space:nowrap}
   .page{padding:20px 16px 32px}
   .sec-hdr{flex-wrap:wrap;gap:12px}
-  .mixer-header,.timeline-hdr{flex-wrap:wrap;gap:10px}
   .tabs{width:100%}
   .tab{flex:1;padding:8px 6px}
   .card-title{flex-wrap:wrap}
-  .vis-row{grid-template-columns:minmax(0,1fr)}
   #masterAnalysisGrid{grid-template-columns:1fr 1fr!important}
   .player{padding:0 14px;gap:12px}
   .pt-info{width:34%;gap:10px;min-width:0}
@@ -1289,144 +1197,8 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
   </section>
 </div>
 
-<!-- MIXER PRO -->
-<div class="page" id="page-mixer">
-  <div class="sec-hdr">
-    <div><h1 class="sec-title">Mezclar</h1><div class="sec-sub">Volumen, efectos y balance de cada parte de la canción</div></div>
-    <div style="display:flex;gap:8px">
-      <button class="btn" onclick="openExportModal()"><i class="fas fa-download"></i> Exportar</button>
-      <button class="btn btn-green" onclick="saveSongFromMixer()"><i class="fas fa-floppy-disk"></i> Guardar</button>
-    </div>
-  </div>
-
-  <!-- Mixer board -->
-  <div class="mixer-board">
-    <div class="mixer-header">
-      <div class="mixer-title"><i class="fas fa-sliders"></i> Volumen de cada parte</div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <span style="font-family:var(--fm);font-size:12px;color:var(--txt3)" id="masterLevel">Nivel: 0.0 dB</span>
-        <div style="width:50px;height:8px;background:var(--border);border-radius:99px;overflow:hidden"><div id="masterVU" style="height:100%;background:var(--grad);width:0%;transition:width .05s;border-radius:99px"></div></div>
-        <button class="btn" onclick="resetMixer()"><i class="fas fa-rotate-left"></i> Restablecer</button>
-      </div>
-    </div>
-    <div class="channels" id="mixerChannels">
-      <!-- generated by JS -->
-    </div>
-
-    <!-- Master Bus -->
-    <div class="master-bus">
-      <div class="master-title"><i class="fas fa-tower-broadcast"></i> Ajustes de toda la canción</div>
-      <div class="master-chain">
-        <div class="master-fx">
-          <div class="mfx-title">Saturación <div class="sw on" id="sw-clip" onclick="toggleFX('clip')"></div></div>
-          <div class="mfx-knob"><label>Fuerza</label><input type="range" min="0" max="100" value="30" oninput="updateFX('clip','drive',this.value)"><span class="mfx-val" id="fxv-clip-drive">30</span></div>
-          <div class="mfx-knob"><label>Suavidad</label><input type="range" min="0" max="100" value="50" oninput="updateFX('clip','knee',this.value)"><span class="mfx-val" id="fxv-clip-knee">50</span></div>
-        </div>
-        <div class="master-fx">
-          <div class="mfx-title">Compresor <div class="sw on" id="sw-comp" onclick="toggleFX('comp')"></div></div>
-          <div class="mfx-knob"><label>Umbral</label><input type="range" min="-40" max="0" value="-18" oninput="updateFX('comp','thr',this.value)"><span class="mfx-val" id="fxv-comp-thr">-18</span></div>
-          <div class="mfx-knob"><label>Proporción</label><input type="range" min="1" max="20" value="4" oninput="updateFX('comp','ratio',this.value)"><span class="mfx-val" id="fxv-comp-ratio">4</span></div>
-        </div>
-        <div class="master-fx">
-          <div class="mfx-title">Limitador <div class="sw on" id="sw-lim" onclick="toggleFX('lim')"></div></div>
-          <div class="mfx-knob"><label>Tope</label><input type="range" min="-6" max="0" value="-0.5" step="0.1" oninput="updateFX('lim','ceil',this.value)"><span class="mfx-val" id="fxv-lim-ceil">-0.5</span></div>
-          <div class="mfx-knob"><label>Soltar</label><input type="range" min="10" max="500" value="100" oninput="updateFX('lim','rel',this.value)"><span class="mfx-val" id="fxv-lim-rel">100</span></div>
-        </div>
-        <div class="master-fx">
-          <div class="mfx-title">Estéreo <div class="sw on" id="sw-st" onclick="toggleFX('st')"></div></div>
-          <div class="mfx-knob"><label>Ancho</label><input type="range" min="0" max="200" value="110" oninput="updateFX('st','width',this.value)"><span class="mfx-val" id="fxv-st-width">110%</span></div>
-          <div class="mfx-knob"><label>Centrar</label><input type="range" min="0" max="200" value="80" oninput="updateFX('st','bass',this.value)"><span class="mfx-val" id="fxv-st-bass">80Hz</span></div>
-        </div>
-        <div class="master-fx">
-          <div class="mfx-title">Ecualizador <div class="sw on" id="sw-eq" onclick="toggleFX('eq')"></div></div>
-          <div class="mfx-knob"><label>Graves</label><input type="range" min="-8" max="8" value="0" step=".5" oninput="updateFX('eq','low',this.value)"><span class="mfx-val" id="fxv-eq-low">0dB</span></div>
-          <div class="mfx-knob"><label>Medios</label><input type="range" min="-8" max="8" value="0" step=".5" oninput="updateFX('eq','mid',this.value)"><span class="mfx-val" id="fxv-eq-mid">0dB</span></div>
-          <div class="mfx-knob"><label>Agudos</label><input type="range" min="-8" max="8" value="2" step=".5" oninput="updateFX('eq','high',this.value)"><span class="mfx-val" id="fxv-eq-high">+2dB</span></div>
-        </div>
-      </div>
-
-      <!-- Master Bus Visualizers: Oscilloscope + Spectrum -->
-      <div class="vis-row" style="margin-top:14px">
-        <div class="vis-box">
-          <div class="vis-label">
-            <span>Onda</span>
-            <span id="oscPeakLbl" style="color:var(--nd);font-size:11px">0.00 dBFS</span>
-          </div>
-          <canvas class="vis-canvas" id="oscCanvas"></canvas>
-        </div>
-        <div class="vis-box">
-          <div class="vis-label">
-            <span>Frecuencias</span>
-            <span id="specPeakLbl" style="color:var(--gold);font-size:11px">— kHz</span>
-          </div>
-          <canvas class="vis-canvas" id="specCanvas"></canvas>
-          <div class="vis-freq-labels">
-            <span>20Hz</span><span>100</span><span>500</span><span>1k</span><span>5k</span><span>20kHz</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Auto-Mix Engine -->
-  <div style="margin-top:14px">
-    <button class="automix-btn" onclick="runAutoMix()">
-      <i class="fas fa-wand-magic-sparkles"></i> Mezclar automáticamente
-    </button>
-    <div class="automix-log" id="automixLog"></div>
-  </div>
-
-  <!-- Vocal Chain -->
-  <div class="vchain">
-    <div class="vchain-title"><i class="fas fa-microphone-lines"></i> Efectos de la voz</div>
-    <div class="vchain-grid">
-      <div class="vfx">
-        <div class="vfx-name">Quitar silbidos (eses) <div class="sw on" id="sw-dess" onclick="toggleFX('dess')"></div></div>
-        <div class="vfx-sl"><label>Frecuencia <span id="vfxv-dess-freq">6.5kHz</span></label><input type="range" min="4000" max="10000" value="6500" step="100" oninput="updateVFX('dess','freq',this.value)"></div>
-        <div class="vfx-sl"><label>Reducción <span id="vfxv-dess-red">-8dB</span></label><input type="range" min="-20" max="0" value="-8" oninput="updateVFX('dess','red',this.value)"></div>
-      </div>
-      <div class="vfx">
-        <div class="vfx-name">Afinación <div class="sw on" id="sw-at" onclick="toggleFX('at')"></div></div>
-        <div class="vfx-sl"><label>Corrección <span id="vfxv-at-amt">45%</span></label><input type="range" min="0" max="100" value="45" oninput="updateVFX('at','amt',this.value)"></div>
-        <div class="vfx-sl"><label>Velocidad <span id="vfxv-at-spd">Medio</span></label><input type="range" min="0" max="100" value="50" oninput="updateVFX('at','spd',this.value)"></div>
-      </div>
-      <div class="vfx">
-        <div class="vfx-name">Eco de sala <div class="sw on" id="sw-rvoc" onclick="toggleFX('rvoc')"></div></div>
-        <div class="vfx-sl"><label>Sala <span id="vfxv-rvoc-room">Studio</span></label><input type="range" min="0" max="3" value="1" step="1" oninput="updateVFX('rvoc','room',this.value)"></div>
-        <div class="vfx-sl"><label>Cantidad <span id="vfxv-rvoc-mix">22%</span></label><input type="range" min="0" max="100" value="22" oninput="updateVFX('rvoc','mix',this.value)"></div>
-      </div>
-      <div class="vfx">
-        <div class="vfx-name">Compresor de la voz <div class="sw on" id="sw-vcomp" onclick="toggleFX('vcomp')"></div></div>
-        <div class="vfx-sl"><label>Umbral <span id="vfxv-vcomp-thr">-20dB</span></label><input type="range" min="-40" max="0" value="-20" oninput="updateVFX('vcomp','thr',this.value)"></div>
-        <div class="vfx-sl"><label>Proporción <span id="vfxv-vcomp-ratio">4:1</span></label><input type="range" min="1" max="20" value="4" oninput="updateVFX('vcomp','ratio',this.value)"></div>
-      </div>
-      <div class="vfx">
-        <div class="vfx-name">Cambio de tono <div class="sw on" id="sw-ps" onclick="toggleFX('ps')"></div></div>
-        <div class="vfx-sl"><label>Semitonos <span id="vfxv-ps-semi">0 st</span></label><input type="range" min="-12" max="12" value="0" step="1" oninput="updateVFX('ps','semi',this.value)"></div>
-        <div class="vfx-sl"><label>Ajuste fino <span id="vfxv-ps-det">0 ct</span></label><input type="range" min="-50" max="50" value="0" oninput="updateVFX('ps','det',this.value)"></div>
-      </div>
-      <div class="vfx">
-        <div class="vfx-name">Repetición (delay) <div class="sw" id="sw-del" onclick="toggleFX('del')"></div></div>
-        <div class="vfx-sl"><label>Tiempo <span id="vfxv-del-time">250ms</span></label><input type="range" min="50" max="1000" value="250" oninput="updateVFX('del','time',this.value)"></div>
-        <div class="vfx-sl"><label>Repeticiones <span id="vfxv-del-fb">35%</span></label><input type="range" min="0" max="90" value="35" oninput="updateVFX('del','fb',this.value)"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Timeline / Waveforms -->
-  <div class="timeline-panel">
-    <div class="timeline-hdr">
-      <div class="timeline-title"><i class="fas fa-timeline"></i> Pistas de la canción</div>
-      <div style="display:flex;gap:7px;flex-wrap:wrap">
-        <button class="btn" id="tlPlayBtn" onclick="tlTogglePlay()"><i class="fas fa-play"></i> Reproducir</button>
-        <button class="btn" onclick="tlStop()"><i class="fas fa-stop"></i></button>
-        <button class="btn" onclick="tlRewind()"><i class="fas fa-backward-fast"></i></button>
-      </div>
-    </div>
-    <div class="tl-ruler" id="tlRuler"></div>
-    <div id="tlTracks"></div>
-  </div>
-</div>
+<!-- MEZCLAR (mezclar.js) -->
+<div class="page" id="page-mixer"></div>
 
 <!-- VOICE SEED PAGE -->
 <div class="page" id="page-voiceseed">
@@ -2035,6 +1807,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="karaoke-lote.js"></script>
 <script src="karaoke-pasos.js"></script>
 <script src="karaoke.js"></script>
+<script src="mezclar.js"></script>
 <script src="inicio.js"></script>
 <script src="cantar.js"></script>
 <script src="ocasion.js"></script>
@@ -2074,20 +1847,9 @@ const S = {
   micAnalyser: null,
   waveAnim: null,
   playerAnim: null,
-  vuAnim: null,
-  tlPlaying: false,
-  tlOffset: 0,
-  tlStartTime: 0,
   lyricsMode: 'manual',
   aiLyricsCache: '',
   exportFmt: 'wav',
-  fxState: {clip:true,comp:true,lim:true,st:true,eq:true,dess:true,at:true,rvoc:true,vcomp:true,ps:true,del:false},
-  mixerChannels: [
-    {id:'voice',  name:'Voz Grabada',  color:'#ec4899', vol:85, pan:0, muted:false, soloed:false},
-    {id:'vocal',  name:'Voz IA',       color:'#7c3aed', vol:80, pan:0, muted:false, soloed:false},
-    {id:'inst',   name:'Instrumentos', color:'#2563eb', vol:75, pan:0, muted:false, soloed:false},
-    {id:'accomp', name:'Acompañamiento',  color:'#10b981', vol:70, pan:0, muted:false, soloed:false},
-  ],
   stemBuffers: {},
 };
 
@@ -3436,262 +3198,6 @@ async function applyVocalChain() {
 }
 
 // ════════════════════════════════════════════
-// MIXER
-// ════════════════════════════════════════════
-function initMixer(){
-  const container=document.getElementById('mixerChannels');
-  if(!container) return;
-
-  container.innerHTML=S.mixerChannels.map((ch,i)=>`
-    <div class="ch ${ch.muted?'muted':''} ${ch.soloed?'soloed':''}" id="ch-${ch.id}" data-idx="${i}">
-      <div style="width:100%"><div class="ch-color" style="background:${ch.color}"></div></div>
-      <div class="ch-name">${ch.name}</div>
-      <div class="vu" id="vu-${ch.id}"></div>
-      <div class="fader-wrap">
-        <input type="range" class="fader" orient="vertical" min="0" max="127" value="${ch.vol}"
-          style="-webkit-appearance:slider-vertical;writing-mode:vertical-lr;direction:rtl;width:22px;height:100px;cursor:pointer;accent-color:var(--na);background:transparent;outline:none"
-          oninput="chVol(${i},this.value)">
-        <span class="fader-val" id="fv-${ch.id}">${ch.vol}</span>
-      </div>
-      <div class="pan-wrap">
-        <canvas class="pan-knob" id="pan-${ch.id}" width="36" height="36" title="Pan: ${ch.pan}"></canvas>
-        <span class="pan-lbl" id="panv-${ch.id}">${ch.pan===0?'C':ch.pan>0?'R'+ch.pan:'L'+Math.abs(ch.pan)}</span>
-      </div>
-      <div class="ch-btns">
-        <button class="ch-btn solo ${ch.soloed?'on':''}" onclick="chSolo(${i})">S</button>
-        <button class="ch-btn mute ${ch.muted?'on':''}" onclick="chMute(${i})">M</button>
-      </div>
-    </div>
-  `).join('');
-
-  // Defer VU + pan knob init until DOM has painted
-  requestAnimationFrame(()=>{
-    S.mixerChannels.forEach((ch,i)=>{
-      drawVU(ch.id,0);
-      initPanKnob(ch.id,i);
-    });
-    initTimeline();
-    startVUAnim();
-    // Kick off visualizers now that mixer DOM is ready
-    setTimeout(startVisualizers, 100);
-  });
-}
-
-function chVol(i,v){ S.mixerChannels[i].vol=parseInt(v); document.getElementById('fv-'+S.mixerChannels[i].id).textContent=v; }
-function chSolo(i){
-  S.mixerChannels[i].soloed=!S.mixerChannels[i].soloed;
-  const el=document.getElementById('ch-'+S.mixerChannels[i].id);
-  el.classList.toggle('soloed',S.mixerChannels[i].soloed);
-  el.querySelectorAll('.ch-btn.solo').forEach(b=>b.classList.toggle('on',S.mixerChannels[i].soloed));
-}
-function chMute(i){
-  S.mixerChannels[i].muted=!S.mixerChannels[i].muted;
-  const el=document.getElementById('ch-'+S.mixerChannels[i].id);
-  el.classList.toggle('muted',S.mixerChannels[i].muted);
-  el.querySelectorAll('.ch-btn.mute').forEach(b=>b.classList.toggle('on',S.mixerChannels[i].muted));
-}
-function resetMixer(){ S.mixerChannels.forEach((ch,i)=>{ch.vol=80;ch.muted=false;ch.soloed=false;}); initMixer(); }
-
-function drawVU(id, level){
-  const el=document.getElementById('vu-'+id);
-  if(!el) return;
-  const segs=12;
-  el.innerHTML='';
-  for(let i=0;i<segs;i++){
-    const seg=document.createElement('div'); seg.className='vu-seg';
-    const active=i<Math.round(level*segs);
-    const hue = i<8?120:i<10?60:0;
-    seg.style.background=active?`hsl(${hue},65%,42%)`:'var(--bg4)';
-    el.appendChild(seg);
-  }
-}
-
-function startVUAnim(){
-  cancelAnimationFrame(S.vuAnim);
-  let phases=S.mixerChannels.map(()=>Math.random()*Math.PI*2);
-  function fr(){
-    S.mixerChannels.forEach((ch,i)=>{
-      phases[i]+=0.06;
-      const base = S.playing ? 0.45 : 0.1;
-      const level = ch.muted ? 0 : Math.max(0,Math.min(1, base + Math.sin(phases[i])*0.3 + Math.random()*0.1)) * (ch.vol/127);
-      drawVU(ch.id, level);
-      // Master
-      if(i===0){ const ml=(level*0.8).toFixed(1); const mv=document.getElementById('masterVU'); if(mv) mv.style.width=(level*85)+'%'; }
-    });
-    S.vuAnim=requestAnimationFrame(fr);
-  }
-  fr();
-}
-
-function initPanKnob(id, idx){
-  const c=document.getElementById('pan-'+id); if(!c) return;
-  const ctx=c.getContext('2d');
-  let dragging=false, startX=0, startPan=S.mixerChannels[idx].pan;
-
-  function drawKnob(pan){
-    ctx.clearRect(0,0,36,36);
-    ctx.beginPath(); ctx.arc(18,18,15,0,Math.PI*2);
-    ctx.fillStyle=isDark()?'#1e2126':'#ffffff'; ctx.fill();
-    ctx.strokeStyle=isDark()?'#434953':'#c9ced7'; ctx.lineWidth=2; ctx.stroke();
-    const angle=(-Math.PI*0.75)+(pan+100)/200*(Math.PI*1.5);
-    ctx.beginPath(); ctx.moveTo(18,18);
-    ctx.lineTo(18+12*Math.cos(angle),18+12*Math.sin(angle));
-    ctx.strokeStyle=(isDark()?'#5fd0e4':'#0b6b7d'); ctx.lineWidth=2.5; ctx.stroke();
-    ctx.beginPath(); ctx.arc(18+10*Math.cos(angle),18+10*Math.sin(angle),2.5,0,Math.PI*2);
-    ctx.fillStyle=(isDark()?'#5fd0e4':'#0b6b7d'); ctx.fill();
-  }
-  drawKnob(S.mixerChannels[idx].pan);
-
-  c.addEventListener('mousedown',e=>{dragging=true;startX=e.clientX;startPan=S.mixerChannels[idx].pan;});
-  document.addEventListener('mousemove',e=>{
-    if(!dragging) return;
-    const delta=(e.clientX-startX)*1.5;
-    S.mixerChannels[idx].pan=Math.max(-100,Math.min(100,startPan+delta));
-    const lbl=document.getElementById('panv-'+id);
-    const p=Math.round(S.mixerChannels[idx].pan);
-    if(lbl) lbl.textContent=p===0?'C':p>0?'R'+p:'L'+Math.abs(p);
-    drawKnob(S.mixerChannels[idx].pan);
-  });
-  document.addEventListener('mouseup',()=>{dragging=false;});
-}
-
-function toggleFX(name){
-  S.fxState[name]=!S.fxState[name];
-  const sw=document.getElementById('sw-'+name);
-  if(sw) sw.classList.toggle('on',S.fxState[name]);
-  toast((S.fxState[name]?'✅':'⛔')+' '+name.toUpperCase());
-}
-function updateFX(fx,param,val){
-  const id=`fxv-${fx}-${param}`;
-  const el=document.getElementById(id);
-  if(!el) return;
-  if(param==='width') el.textContent=val+'%';
-  else if(param==='bass') el.textContent=val+'Hz';
-  else if(param==='ceil'||param==='thr') el.textContent=parseFloat(val).toFixed(1)+'dB';
-  else if(param==='high'||param==='mid'||param==='low') el.textContent=(val>=0?'+':'')+parseFloat(val).toFixed(1)+'dB';
-  else el.textContent=val;
-}
-function updateVFX(fx,param,val){
-  const id=`vfxv-${fx}-${param}`;
-  const el=document.getElementById(id);
-  if(!el) return;
-  const fmts={
-    'freq': v=>(parseFloat(v)/1000).toFixed(1)+'kHz',
-    'red': v=>parseFloat(v).toFixed(0)+'dB',
-    'amt': v=>v+'%',
-    'spd': v=>parseInt(v)<33?'Lento':parseInt(v)<66?'Medio':'Rápido',
-    'room': v=>(['Booth','Studio','Hall','Cathedral'])[parseInt(v)],
-    'mix': v=>v+'%',
-    'thr': v=>parseFloat(v).toFixed(0)+'dB',
-    'ratio': v=>v+':1',
-    'semi': v=>(v>=0?'+':'')+v+' st',
-    'det': v=>(v>=0?'+':'')+v+' ct',
-    'time': v=>v+'ms',
-    'fb': v=>v+'%',
-  };
-  el.textContent = (fmts[param]||((v)=>v))(val);
-}
-
-// ════════════════════════════════════════════
-// TIMELINE / STEMS
-// ════════════════════════════════════════════
-function initTimeline(){
-  const ruler=document.getElementById('tlRuler');
-  const tlTracks=document.getElementById('tlTracks');
-  if(!ruler||!tlTracks) return;
-
-  const song = S.songs[S.currentIdx]||S.songs[0];
-  const dur = song?.duration||90;
-  const marks=['0:00','0:15','0:30','0:45','1:00','1:15','1:30','2:00','2:30','3:00'];
-  ruler.innerHTML = marks.slice(0,Math.ceil(dur/15)+1).map(m=>`<div class="tl-mark">${m}</div>`).join('');
-
-  const stemDefs=[
-    {id:'inst',   name:'🎸 Instrumentos', color:'#2563eb'},
-    {id:'accomp', name:'🎹 Acompañamiento',color:'#10b981'},
-    {id:'drums',  name:'🥁 Batería',       color:'#f59e0b'},
-    {id:'vocal',  name:'🎤 Voz IA',        color:'#7c3aed'},
-    {id:'voice',  name:'🎙️ Voz Grabada',   color:'#ec4899'},
-  ];
-
-  tlTracks.innerHTML = stemDefs.map(st=>`
-    <div class="tl-track">
-      <div class="tl-track-hdr">
-        <div class="tl-track-color" style="background:${st.color}"></div>
-        <span style="flex:1">${st.name}</span>
-        <button class="btn" style="padding:3px 8px;font-size:9.5px" onclick="downloadStem('${st.id}')">
-          <i class="fas fa-download"></i> Descargar
-        </button>
-      </div>
-      <div class="tl-canvas-wrap" id="tlwrap-${st.id}">
-        <canvas class="tl-canvas" id="tlc-${st.id}" height="48"></canvas>
-        <div class="tl-playhead" id="tlph-${st.id}" style="left:0%"></div>
-      </div>
-    </div>
-  `).join('');
-
-  // Draw waveforms
-  stemDefs.forEach(st=>{
-    const canvas=document.getElementById('tlc-'+st.id);
-    const buf = S.stemBuffers?.[st.id] || (st.id==='voice'?S.recBuffer:null);
-    if(canvas) drawTLWaveform(canvas, buf, st.color);
-  });
-}
-
-function drawTLWaveform(canvas, buf, color){
-  canvas.width = canvas.offsetWidth||600; canvas.height = 48;
-  const W=canvas.width, H=canvas.height;
-  const ctx=canvas.getContext('2d');
-  ctx.clearRect(0,0,W,H);
-
-  if(buf){
-    const data=buf.getChannelData(0);
-    const step=Math.ceil(data.length/W);
-    ctx.strokeStyle=color; ctx.lineWidth=1.2;
-    ctx.beginPath();
-    for(let i=0;i<W;i++){
-      let max=0;
-      for(let j=0;j<step;j++){const v=Math.abs(data[i*step+j]||0);if(v>max)max=v;}
-      ctx.moveTo(i,H/2-max*H*0.45);
-      ctx.lineTo(i,H/2+max*H*0.45);
-    }
-    ctx.stroke();
-  } else {
-    // Phantom waveform
-    ctx.strokeStyle=color; ctx.globalAlpha=0.15; ctx.lineWidth=1;
-    ctx.beginPath();
-    for(let i=0;i<W;i++){
-      const h=(Math.sin(i*0.05)*0.3+0.15)*H*0.5;
-      ctx.moveTo(i,H/2-h); ctx.lineTo(i,H/2+h);
-    }
-    ctx.stroke(); ctx.globalAlpha=1;
-    ctx.fillStyle=isDark()?'#b6bcc8':'#4a5160'; ctx.font='500 12px Figtree, sans-serif'; ctx.fillText('Crea una canción para ver esta pista',8,H/2+3);
-  }
-}
-
-function tlTogglePlay(){ S.tlPlaying=!S.tlPlaying; document.getElementById('tlPlayBtn').innerHTML=S.tlPlaying?'<i class="fas fa-pause"></i> Pausa':'<i class="fas fa-play"></i> Reproducir'; if(S.tlPlaying) togglePlay(); else togglePlay(); }
-function tlStop(){ S.tlPlaying=false; document.getElementById('tlPlayBtn').innerHTML='<i class="fas fa-play"></i> Reproducir'; }
-function tlRewind(){ S.offset=0; if(S.playing) togglePlay(); }
-
-
-async function downloadStem(stemId){
-  const song=S.songs[S.currentIdx]||S.songs[0];
-  const stemMap={
-    inst:   ()=>song?.stems?.inst||S.stemBuffers?.inst,
-    accomp: ()=>song?.stems?.accomp||S.stemBuffers?.accomp,
-    drums:  ()=>song?.stems?.drums||S.stemBuffers?.drums,
-    vocal:  ()=>song?.stems?.vocal||S.stemBuffers?.vocal,
-    voice:  ()=>S.recBuffer||vsRecBuffer,
-  };
-  const buf=(stemMap[stemId]||(() => null))();
-  if(!buf){ toast('⚠️ Stem "'+stemId+'" no disponible. Genera una canción primero.'); return; }
-  toast('⬇️ Preparando stem: '+stemId+'...');
-  const name=(song?.name||'piporadio').replace(/[^a-z0-9]/gi,'_');
-  const wavBlob=await bufferToWAV(buf);
-  triggerDownload(wavBlob,`${name}_stem_${stemId}.wav`);
-  toast('✅ Stem '+stemId+' descargado');
-}
-
-// ════════════════════════════════════════════
 // EXPORT — Full Stems System
 // ════════════════════════════════════════════
 function openExportModal(){
@@ -3749,15 +3255,12 @@ async function doExport(){
     if(S.exportFmt==='stems'){
       await exportAllStems(song, projectName, setP);
     } else {
-      setP(15,'<i class="fas fa-circle-notch fa-spin"></i> Aplicando masterización...');
-      await sleep(300);
-      setP(55,'<i class="fas fa-circle-notch fa-spin"></i> Codificando WAV 48kHz...');
-      const wavBlob=await bufferToWAV(song.buffer);
-      setP(90,'<i class="fas fa-circle-notch fa-spin"></i> Guardando archivo...');
-      await sleep(150);
-      triggerDownload(wavBlob,`${projectName}_master.wav`);
-      setP(100,'✅ ¡Descarga completa!',`${projectName}_master.wav`);
-      toast(`✅ ${song.name} — WAV descargado`);
+      const mp3=S.exportFmt==='mp3', file=`${projectName}.${mp3?'mp3':'wav'}`;
+      setP(30,`<i class="fas fa-circle-notch fa-spin"></i> Creando el ${mp3?'MP3':'WAV'}...`);
+      const blob=mp3 ? new Blob(await masterJob('mp3', song.buffer, null, p=>setP(30+p*.6,'<i class="fas fa-circle-notch fa-spin"></i> Creando el MP3...')), {type:'audio/mpeg'}) : await bufferToWAV(song.buffer);
+      triggerDownload(blob,file);
+      setP(100,'✅ ¡Descarga completa!',file);
+      toast(`✅ ${song.name}: ${mp3?'MP3':'WAV'} descargado`);
     }
     await sleep(1800);
     closeExportModal();
@@ -3883,12 +3386,6 @@ async function bufferToWAV(audioBuffer){
     }
   }
   return new Blob([buf],{type:'audio/wav'});
-}
-
-function saveSongFromMixer(){
-  const song=S.songs[S.currentIdx]||S.songs[0];
-  if(!song){toast('⚠️ Genera una canción primero');return;}
-  saveAndTell(song, '💾 Guardada: '+song.name);
 }
 
 // ════════════════════════════════════════════
@@ -4742,113 +4239,6 @@ setTimeout(()=>{
 }, 500);
 
 // ════════════════════════════════════════════
-// OSCILLOSCOPE + SPECTRUM VISUALIZERS
-// ════════════════════════════════════════════
-let oscAnim=null, specAnim=null;
-let oscPeak=0, specPeak=0;
-
-function startVisualizers(){
-  const oscCanvas=document.getElementById('oscCanvas');
-  const specCanvas=document.getElementById('specCanvas');
-  if(!oscCanvas||!specCanvas) return;
-
-  // Must size AFTER the element is visible in the DOM
-  const sizeCanvas = (c) => {
-    const rect = c.getBoundingClientRect();
-    c.width = Math.max(rect.width * devicePixelRatio, 200);
-    c.height = Math.max(rect.height * devicePixelRatio, 80);
-  };
-  sizeCanvas(oscCanvas); sizeCanvas(specCanvas);
-
-  function drawOsc(){
-    const ctx2d=oscCanvas.getContext('2d');
-    const W=oscCanvas.width, H=oscCanvas.height;
-    ctx2d.fillStyle=isDark()?'rgba(11,12,14,.55)':'rgba(245,246,248,.55)';
-    ctx2d.fillRect(0,0,W,H);
-    // Grid
-    ctx2d.strokeStyle='rgba(184,112,0,.06)'; ctx2d.lineWidth=1;
-    [H/4,H/2,H*3/4].forEach(y=>{ctx2d.beginPath();ctx2d.moveTo(0,y);ctx2d.lineTo(W,y);ctx2d.stroke();});
-    [W/4,W/2,W*3/4].forEach(x=>{ctx2d.beginPath();ctx2d.moveTo(x,0);ctx2d.lineTo(x,H);ctx2d.stroke();});
-
-    if(S.analyser){
-      const d=new Uint8Array(S.analyser.fftSize||256);
-      S.analyser.getByteTimeDomainData(d);
-      // Peak calculation
-      let peak=0;
-      for(let i=0;i<d.length;i++){const v=Math.abs(d[i]-128)/128;if(v>peak)peak=v;}
-      oscPeak=Math.max(peak, oscPeak*0.97);
-      const dBFS = peak>0.0001 ? (20*Math.log10(peak)).toFixed(1) : '-∞';
-      const lbl=document.getElementById('oscPeakLbl');
-      if(lbl) lbl.textContent=dBFS+' dBFS';
-      if(lbl) lbl.style.color=peak>0.8?'var(--red)':peak>0.5?'var(--ne)':'var(--nd)';
-
-      ctx2d.strokeStyle='rgba(184,112,0,.9)'; ctx2d.lineWidth=1.5; ctx2d.shadowColor='rgba(184,112,0,.5)'; ctx2d.shadowBlur=4;
-      ctx2d.beginPath();
-      d.forEach((v,i)=>{ const x=i/d.length*W, y=v/128*H/2; i?ctx2d.lineTo(x,y):ctx2d.moveTo(x,y); });
-      ctx2d.stroke(); ctx2d.shadowBlur=0;
-    } else {
-      // Idle waveform
-      ctx2d.strokeStyle='rgba(184,112,0,.25)'; ctx2d.lineWidth=1; ctx2d.beginPath();
-      for(let i=0;i<=200;i++){
-        const x=i/200*W;
-        const y=H/2+Math.sin(i*0.1+Date.now()*.001)*4;
-        i?ctx2d.lineTo(x,y):ctx2d.moveTo(x,y);
-      }
-      ctx2d.stroke();
-    }
-    oscAnim=requestAnimationFrame(drawOsc);
-  }
-
-  function drawSpec(){
-    const ctx2d=specCanvas.getContext('2d');
-    const W=specCanvas.width, H=specCanvas.height;
-    ctx2d.fillStyle=isDark()?'rgba(11,12,14,.4)':'rgba(245,246,248,.4)';
-    ctx2d.fillRect(0,0,W,H);
-
-    if(S.analyser){
-      const fftSize=512; S.analyser.fftSize=fftSize;
-      const d=new Uint8Array(S.analyser.frequencyBinCount);
-      S.analyser.getByteFrequencyData(d);
-      const sr=S.audioCtx?.sampleRate||48000;
-      let peakHz=0, peakAmp=0;
-
-      const barW=W/d.length;
-      d.forEach((v,i)=>{
-        const bh=(v/255)*H;
-        const freq=i*(sr/2)/d.length;
-        // Log scale x mapping
-        const logX = Math.log10(Math.max(1,freq/20))/Math.log10(20000/20)*W;
-        const hue=Math.max(0,Math.min(60,(i/d.length)*60));
-        const sat=70+v/255*25;
-        ctx2d.fillStyle=`hsla(${hue},${sat}%,55%,.8)`;
-        ctx2d.fillRect(logX,H-bh,Math.max(1,barW*2),bh);
-        if(v>peakAmp){peakAmp=v;peakHz=freq;}
-      });
-      // Peak hold line
-      specPeak=Math.max(peakAmp,specPeak*0.98);
-      const pkX = Math.log10(Math.max(1,peakHz/20))/Math.log10(20000/20)*W;
-      ctx2d.strokeStyle='rgba(184,112,0,.7)'; ctx2d.lineWidth=1;
-      ctx2d.beginPath(); ctx2d.moveTo(pkX-3,0); ctx2d.lineTo(pkX-3,H); ctx2d.stroke();
-      const lbl=document.getElementById('specPeakLbl');
-      if(lbl) lbl.textContent = peakHz>1000?(peakHz/1000).toFixed(1)+'kHz':Math.round(peakHz)+'Hz';
-    } else {
-      // Fake spectrum bars
-      const bars=64;
-      for(let i=0;i<bars;i++){
-        const bh=(Math.sin(i*.2+Date.now()*.003)*.5+.5)*H*.7;
-        const hue=i/bars*60;
-        ctx2d.fillStyle=`hsla(${hue},75%,55%,.5)`;
-        ctx2d.fillRect(i/bars*W,H-bh,W/bars-1,bh);
-      }
-    }
-    specAnim=requestAnimationFrame(drawSpec);
-  }
-
-  cancelAnimationFrame(oscAnim); cancelAnimationFrame(specAnim);
-  drawOsc(); drawSpec();
-}
-
-// ════════════════════════════════════════════
 // SIDEBAR MINI LIBRARY
 // ════════════════════════════════════════════
 function refreshSidebarLib(){
@@ -4871,7 +4261,7 @@ function refreshSidebarLib(){
 }
 
 // ════════════════════════════════════════════
-// NAV ENHANCED — handles voiceseed + visualizers
+// NAV
 // ════════════════════════════════════════════
 function nav(p){
   document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
@@ -4884,7 +4274,6 @@ function nav(p){
     const fn=n.getAttribute('onclick')||'';
     if(fn.includes("'"+p+"'")){ n.classList.add('active'); n.scrollIntoView({block:'nearest',inline:'center'}); }
   });
-  if(p==='mixer') setTimeout(()=>{ initMixer(); startVisualizers(); }, 200);
   if(p==='library') updateLibCount();
   if(p==='karaoke') karSync();
   pageShown(p);
@@ -5497,116 +4886,6 @@ function injectVoiceToPrompt() {
 }
 
 // ════════════════════════════════════════════
-// AUTO-MIX ENGINE
-// ════════════════════════════════════════════
-async function runAutoMix() {
-  const log = document.getElementById('automixLog');
-  if (!log) return;
-  log.innerHTML = '';
-  log.classList.add('on');
-
-  const steps = [
-    { label: '🔍 Analizando niveles de cada stem...', delay: 600 },
-    { label: '🎚️ Ajustando faders por volumen RMS...', delay: 700 },
-    { label: '🎛️ Optimizando panorámica (stereo field)...', delay: 600 },
-    { label: '🔊 Aplicando compresor multi-banda...', delay: 700 },
-    { label: '✨ Ajustando EQ de frecuencias...', delay: 600 },
-    { label: '🏁 Limitador de pico: ceiling -0.3dB', delay: 500 },
-    { label: '📊 Calibrando LUFS target: -14 LUFS', delay: 400 },
-  ];
-
-  // Mix presets based on active DNA
-  const mixPresets = {
-    default: { inst: 0.75, accomp: 0.65, drums: 0.72, vocal: 0.85, myvoice: 0.9 },
-    ranchera: { inst: 0.8, accomp: 0.6, drums: 0.65, vocal: 0.9, myvoice: 0.95 },
-    lofi: { inst: 0.7, accomp: 0.8, drums: 0.6, vocal: 0.55, myvoice: 0.75 },
-    cumbia: { inst: 0.85, accomp: 0.7, drums: 0.88, vocal: 0.82, myvoice: 0.9 },
-    pop: { inst: 0.78, accomp: 0.75, drums: 0.82, vocal: 0.88, myvoice: 0.92 }
-  };
-
-  const genre = (S_DNA.feel || '').toLowerCase();
-  const preset = Object.keys(mixPresets).find(k => genre.includes(k)) ? 
-    mixPresets[genre] : mixPresets.default;
-
-  for (let i = 0; i < steps.length; i++) {
-    const stepEl = document.createElement('div');
-    stepEl.className = 'automix-step run';
-    stepEl.innerHTML = `<i class="fas fa-circle-notch fa-spin" style="font-size:8px"></i> ${steps[i].label}`;
-    log.appendChild(stepEl);
-    log.scrollTop = log.scrollHeight;
-    await sleep(steps[i].delay);
-    stepEl.className = 'automix-step done';
-    stepEl.innerHTML = `<i class="fas fa-check" style="font-size:8px"></i> ${steps[i].label}`;
-
-    // Actually apply mix settings at relevant steps
-    if (i === 1) {
-      // Apply fader values
-      const faderMap = { inst: 'fader-inst', accomp: 'fader-accomp', drums: 'fader-drums', vocal: 'fader-vocal', myvoice: 'fader-myvoice' };
-      Object.entries(preset).forEach(([key, val]) => {
-        const fid = faderMap[key];
-        const fader = document.getElementById(fid);
-        if (fader) {
-          fader.value = Math.round(val * 100);
-          const ch = fader.closest('.ch');
-          if (ch) {
-            const gainNode = S.gainNodes?.[key];
-            if (gainNode) gainNode.gain.setTargetAtTime(val, S.audioCtx?.currentTime || 0, 0.1);
-          }
-        }
-      });
-    }
-    if (i === 2) {
-      // Pan: instruments slight left, accomp slight right, drums center
-      setPanKnob('pan-inst', -0.2);
-      setPanKnob('pan-accomp', 0.2);
-      setPanKnob('pan-drums', 0);
-      setPanKnob('pan-vocal', 0.05);
-      setPanKnob('pan-myvoice', 0);
-    }
-    if (i === 4) {
-      // Apply master EQ
-      const compThr = document.querySelector('[id="fxv-comp-thr"]');
-      const clipDrive = document.querySelector('[id="fxv-clip-drive"]');
-      // Set sensible defaults
-      // Apply master compressor settings directly
-      updateFX('comp','thr',-18);
-      updateFX('comp','ratio',4);
-    }
-  }
-
-  // Final step
-  const finalEl = document.createElement('div');
-  finalEl.className = 'automix-step done';
-  finalEl.innerHTML = `<i class="fas fa-star"></i> Listo: mezcla optimizada para ${S_DNA.feel || 'producción general'}`;
-  log.appendChild(finalEl);
-  log.scrollTop = log.scrollHeight;
-
-  // Update compressor/limiter visual values
-  const fxv = document.getElementById('fxv-comp-thr');
-  if (fxv) fxv.textContent = '-18';
-  const limEl = document.getElementById('fxv-lim-ceil');
-  if (limEl) limEl.textContent = '-0.3';
-
-  toast('🎛️ Mezcla automática lista');
-}
-
-function setPanKnob(id, val) {
-  // val: -1 (full left) to +1 (full right)
-  const el = document.getElementById(id);
-  if (!el) return;
-  const dot = el.querySelector('.pan-dot');
-  if (dot) {
-    const angle = val * 135; // -135 to +135 degrees
-    dot.style.transform = `translateX(-50%) rotate(${angle}deg) translateY(-14px)`;
-  }
-  // Apply to panner node
-  const chanKey = id.replace('pan-','');
-  if (S.pannerNodes?.[chanKey]) {
-    S.pannerNodes[chanKey].pan.setTargetAtTime(val, S.audioCtx?.currentTime || 0, 0.05);
-  }
-}
-
-// ════════════════════════════════════════════
 // PATCH analyzeVoiceSeed to update Voice Match Panel
 // ════════════════════════════════════════════
 const _origAnalyzeVoiceSeed = window.analyzeVoiceSeed;
@@ -5937,7 +5216,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   drawArt(document.getElementById('ptArt'),999);
   setTimeout(refreshUI, 120);
   setTimeout(()=>{
-    initMixer();
     refreshSidebarLib();
     updateFusionBar();
   }, 400);

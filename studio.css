@@ -452,3 +452,28 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-suno li{margin-bottom:5px}
 .kar-suno a{color:inherit;text-decoration:underline}
 #loteDrop .kar-suno{background:var(--bg3);border:0;box-shadow:none;margin:10px 0 0}
+/* Mezclar */
+.mez-bar,.mez-end{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
+.mez-bar #mezTime{font-size:13.5px;color:var(--txt2);font-variant-numeric:tabular-nums}
+.mez-lv{flex:1;min-width:80px;height:6px;border-radius:9px;background:var(--bg3);overflow:hidden}
+.mez-lv i{display:block;height:100%;width:0;background:var(--gold)}
+.mez-end .opt-note{flex-basis:100%;margin:0}
+.mez-tools{margin-bottom:10px}
+.mez-t{display:grid;grid-template-columns:150px minmax(0,1fr) 210px auto;align-items:center;gap:8px 16px;padding:10px 14px;margin-bottom:8px;border-left:4px solid var(--c)}
+.mez-t.off .mez-h,.mez-t.off .mez-v{opacity:.5}
+.mez-h{display:flex;align-items:center;gap:9px;min-width:0}
+.mez-h i,.mez-h svg{color:var(--c);width:18px}
+.mez-h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mez-t canvas{width:100%;height:40px;cursor:pointer;display:block}
+.mez-v{display:flex;align-items:center;gap:10px}
+.mez-t input{flex:1;min-width:0;width:100%;accent-color:var(--gold)}
+.mez-t output{font-size:13px;font-variant-numeric:tabular-nums;color:var(--txt2)}
+.mez-v output{width:42px;text-align:right}
+.mez-b{display:flex;gap:6px}.mez-b .st-chip{margin:0}
+.mez-fx{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 18px;padding:10px 0 4px;border-top:1px solid var(--border)}
+.mez-fx[hidden]{display:none}
+.mez-fx label{font-size:13px}.mez-fx label span{display:flex;justify-content:space-between;margin-bottom:4px}
+.mez-fx .ed-tools{grid-column:1/-1}
+@media(max-width:1100px){.mez-t{grid-template-columns:minmax(0,1fr) auto}.mez-t canvas,.mez-v{grid-column:1/-1}.mez-fx{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.mez-b{grid-column:1/-1}.mez-bar .seg{width:100%}.mez-bar .seg button{flex:1}.mez-end .btn-pri{width:100%}}
+.mez-t .st-chip.on{background:var(--accent-soft);border-color:var(--gold);color:var(--txt)}

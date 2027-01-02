@@ -138,6 +138,7 @@ const PAGES = { home: 'Inicio', generate: 'Crear canción', ocasion: 'Canción p
 function pageShown(p) {
   document.body.dataset.page = p; document.title = (PAGES[p] ? PAGES[p] + ' · ' : '') + 'Piporadio';
   if (p !== 'karaoke' && kar) { if (kar.tap) karTapEnd(); karStop(); }
+  mezcla.shown(p === 'mixer');
   cantShown(p === 'cantar');
   if (p === 'ocasion') ocaSync(); // la clave de Claude pudo cambiar en Ajustes
   document.querySelectorAll('.nav-item[aria-current],.tabbar [aria-current]').forEach(b => b.removeAttribute('aria-current'));
@@ -145,7 +146,7 @@ function pageShown(p) {
   (document.querySelector(`.tabbar [data-p="${p}"]`) || $('tabMore')).setAttribute('aria-current', 'page');
   if (p === 'home') renderHome(); else if (p === 'library') renderLibrary(); else if (p === 'master') renderMasterPick();
 }
-// Sin canción elegida, el reproductor no ocupa sitio (salvo en Mezclar, que lo usa para escuchar).
+// Sin canción elegida, el reproductor no ocupa sitio.
 function syncPlayer() { document.body.classList.toggle('no-song', S.currentIdx < 0); }
 
 document.addEventListener('DOMContentLoaded', () => {
