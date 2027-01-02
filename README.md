@@ -20,7 +20,7 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 - 📦 **Export WAV/ZIP** — stems individuales o mezcla final lossless
 - 🎤 **Cover, rehacer un tramo y alargar** (`remix.js`) — cambia la letra, el estilo o la voz de una canción con Suno
 - ✂️ **Cortar, fundir, velocidad e invertir** (`editor.js`) — en el navegador y siempre sobre una copia
-- 🎤 **Karaoke** (`karaoke.js`, `karaoke-estilo.js`) — letra sincronizada y video de 1080p con seis letras, colores, duetos, cambio de tono, logo, mensaje de cierre y miniatura para YouTube
+- 🎤 **Karaoke** (`karaoke.js`, `karaoke-estilo.js`) — letra sincronizada y video de 1080p con seis letras, colores, duetos, cambio de tono, video vertical (entero o de un tramo), textos para YouTube, logo, mensaje de cierre y miniatura para YouTube
 - 🎙️ **Cantar** (`cantar.js`, `cantar.css`) — reproductor con cola para tus karaokes y los de YouTube, con su reproductor oficial; se busca con una clave gratis de YouTube Data API v3 o se pegan enlaces
 - 🗂️ **Librería** (`inicio.js`) — búsqueda, filtros y descarga de todas las canciones en un ZIP
 
@@ -115,7 +115,7 @@ Configúralas en **Ajustes** dentro de la app:
 - `index.html`: las pantallas, el mezclador y la masterización
 - `studio.js`, `suno-audio.js`, `remix.js`, `generation-engine.js`: crear canciones y covers
 - `voice.js`: voz clonada y separación de la voz
-- `karaoke.js`, `karaoke-estilo.js`, `karaoke-tono.js`, `tono-worker.js`, `choir-edit.js`, `coros.mjs`: karaoke y videos
+- `karaoke.js`, `karaoke-estilo.js`, `karaoke-tono.js`, `tono-worker.js`, `karaoke-publicar.js`, `choir-edit.js`, `coros.mjs`: karaoke y videos
 - `inicio.js`, `inicio.css`: Inicio, Librería, menú del celular, avisos y preguntas
 - `editor.js`, `mastering-engine.js`: edición y masterización
 - `api/`, `middleware.js`: intermediario y entrada con contraseña en Vercel

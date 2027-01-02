@@ -194,8 +194,14 @@ function karSplit(l, wide = KAR.WIDE) { // parte los renglones largos por el cen
   for (let i = 1; i < l.w.length; i++) { const d = Math.abs(len(l.w.slice(0, i)) - len(l.w.slice(i))); if (d < best) { best = d; cut = i; } }
   return [...karSplit(karLine(l.w.slice(0, cut), l.v), wide), ...karSplit(karLine(l.w.slice(cut), l.v), wide)];
 }
-function karScript(lines, wide) { // renglones de pantalla, en bloques separados por las pausas largas
-  const rows = lines.flatMap(l => karSplit(l, wide)), blocks = [];
+// Para el vertical: los menos renglones que se pueda, y parejos.
+function karBalance(l, wide) {
+  const fill = max => { const out = [[]]; let n = 0; for (const w of l.w) { const c = w[0].length; if (n && n + 1 + c > max) { out.push([]); n = 0; } n += (n ? 1 : 0) + c; out[out.length - 1].push(w); } return out; };
+  const few = fill(wide).length; let max = Math.ceil((l.w.reduce((n, w) => n + w[0].length + 1, -1)) / few); while (max < wide && fill(max).length > few) max++;
+  return fill(max).map(ws => karLine(ws, l.v));
+}
+function karScript(lines, wide, split = karSplit) { // renglones de pantalla, en bloques separados por las pausas largas
+  const rows = lines.flatMap(l => split(l, wide)), blocks = [];
   rows.forEach((l, i) => {
     const prev = rows[i - 1];
     if (!prev || l.a - prev.b > KAR.REST) blocks.push({ from: i, to: i, a: l.a }); else blocks[blocks.length - 1].to = i;
@@ -241,28 +247,33 @@ async function karFontReady(look) {
   } catch (e) { console.warn('Letra del video:', e); }
 }
 const karMixColor = (hex, k) => '#' + [1, 3, 5].map(i => Math.round(255 + (parseInt(hex.slice(i, i + 2), 16) - 255) * k).toString(16).padStart(2, '0')).join(''); // k: 0 blanco, 1 el color
+// Medidas del video. En el vertical, todo cae donde Shorts, TikTok y Reels no ponen encima sus botones ni su texto.
+// px: letra mediana; max: ancho de un renglón; wide: letras por renglón; step: entre renglones; mid: altura del que se canta.
+const KAR_WIDE = { W: KAR.W, H: KAR.H, px: 100, max: 1700, wide: KAR.WIDE, step: 165, mid: KAR.H * 0.4, dots: 125, foot: [KAR.H - 78, 38] };
+const KAR_TALL = { W: 1080, H: 1920, px: 74, max: 740, wide: 20, step: 118, mid: 640, dots: 100, foot: [1228, 32], tall: true };
+const karShape = look => look?.tall ? KAR_TALL : KAR_WIDE;
 // Un renglón con las medidas de sus palabras, para no medir en cada fotograma.
 function karMeasure(g, l, look) {
-  const text = l.w.map(w => w[0]).join(' '), top = Math.round(100 * (KAR.SIZES[look.size] || 1));
+  const { W, px: base, max } = karShape(look), text = l.w.map(w => w[0]).join(' '), top = Math.round(base * (KAR.SIZES[look.size] || 1));
   g.font = karFont(top, look);
-  const px = Math.min(top, Math.floor(top * 1700 / g.measureText(text).width));
+  const px = Math.min(top, Math.floor(top * max / g.measureText(text).width));
   g.font = karFont(px, look);
-  const { width, actualBoundingBoxAscent: up } = g.measureText(text), x0 = (KAR.W - width) / 2;
+  const { width, actualBoundingBoxAscent: up } = g.measureText(text), x0 = (W - width) / 2;
   let head = '';
   const words = l.w.map(w => { const x = x0 + g.measureText(head).width; head += w[0] + ' '; return [x, g.measureText(w[0]).width]; });
   return { text, px, x0, width, up, words };
 }
 function karFit(g, text, px, max, look) { g.font = karFont(px, look); const w = g.measureText(text).width; if (w > max) g.font = karFont(Math.floor(px * max / w), look); }
 function karBackground(look) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = KAR.W; c.height = KAR.H;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), { W, H } = karShape(look); c.width = W; c.height = H;
   const th = KAR.THEMES[look.theme] || KAR.THEMES.noche;
   if (look.image) {
-    const { width: w, height: h } = look.image, k = Math.max(KAR.W / w, KAR.H / h);
-    g.drawImage(look.image, (KAR.W - w * k) / 2, (KAR.H - h * k) / 2, w * k, h * k);
-    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, KAR.W, KAR.H);
+    const { width: w, height: h } = look.image, k = Math.max(W / w, H / h);
+    g.drawImage(look.image, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k);
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, W, H);
   } else {
-    const d = g.createRadialGradient(KAR.W / 2, KAR.H * 0.2, 0, KAR.W / 2, KAR.H * 0.4, KAR.W * 0.75);
-    d.addColorStop(0, th.bg[0]); d.addColorStop(1, th.bg[1]); g.fillStyle = d; g.fillRect(0, 0, KAR.W, KAR.H);
+    const d = g.createRadialGradient(W / 2, H * 0.2, 0, W / 2, H * 0.4, Math.max(W, H) * 0.75);
+    d.addColorStop(0, th.bg[0]); d.addColorStop(1, th.bg[1]); g.fillStyle = d; g.fillRect(0, 0, W, H);
   }
   return c;
 }
@@ -278,7 +289,7 @@ function karLights(g, s, t) {
   g.save(); g.globalCompositeOperation = 'lighter';
   KAR_LIGHTS.forEach(([x, y, size, px, py], i) => {
     g.globalAlpha = 0.55 + 0.35 * Math.sin(t / 7 + i * 2);
-    g.drawImage(s.glow, KAR.W * (x + 0.12 * Math.sin(t * 6.283 / px + i)) - size / 2, KAR.H * (y + 0.16 * Math.cos(t * 6.283 / py + i)) - size / 2, size, size);
+    g.drawImage(s.glow, s.f.W * (x + 0.12 * Math.sin(t * 6.283 / px + i)) - size / 2, s.f.H * (y + 0.16 * Math.cos(t * 6.283 / py + i)) - size / 2, size, size);
   });
   g.restore();
 }
@@ -289,7 +300,7 @@ function karLogo(g, logo, x, y, w, h, ax, ay) {
 }
 // Prepara todo lo que no cambia entre fotogramas.
 function karScene(g, lines, look) {
-  const size = KAR.SIZES[look.size] || 1, script = karScript(lines, size > 1 ? Math.round(KAR.WIDE / size) : KAR.WIDE), th = KAR.THEMES[look.theme] || KAR.THEMES.noche;
+  const f = karShape(look), size = KAR.SIZES[look.size] || 1, script = karScript(lines, size > 1 || f.tall ? Math.round(f.wide / size) : f.wide, f.tall ? karBalance : karSplit), th = KAR.THEMES[look.theme] || KAR.THEMES.noche;
   const sung = look.sung || th.sung, two = look.sung2 || KAR.SECOND, rows = script.rows.map(r => karMeasure(g, r, look));
   // Colores de cada renglón: antes de cantarse (en un dueto, un tono claro de quien canta) y cantado
   const ink = script.rows.map((r, i) => {
@@ -297,14 +308,14 @@ function karScene(g, lines, look) {
     if (r.v === 2) { const d = g.createLinearGradient(rows[i].x0, 0, rows[i].x0 + rows[i].width, 0); d.addColorStop(0.25, sung); d.addColorStop(0.75, two); return ['#fff', d]; }
     const c = r.v === 1 ? two : sung; return [karMixColor(c, 0.38), c];
   });
-  return { ...script, look, sung, two, ink, step: 165 * size, bg: karBackground(look), glow: look.motion ? karGlow(sung) : null, size: rows };
+  return { ...script, look, sung, two, ink, f, step: f.step * size, bg: karBackground(look), glow: look.motion ? karGlow(sung) : null, size: rows };
 }
 const karMark = s => s.step > 170 ? 96 : 140; // alto del logo arriba: con letra grande queda menos sitio
 const karLastOut = s => s.blocks.length ? s.blocks[s.blocks.length - 1].out : 0;
 // Con un mensaje de cierre, el video dura lo necesario para leerlo.
 const karEndAt = (s, total) => s.look.brand?.end && s.blocks.length ? Math.max(total, karLastOut(s) + 5) : total;
 function karDraw(g, s, t, total) {
-  const { W, H } = KAR, { look } = s, { title, artist } = look, logo = look.brand?.logo;
+  const { f, look } = s, { W, H, tall } = f, { title, artist } = look, logo = look.brand?.logo;
   g.globalAlpha = 1; g.drawImage(s.bg, 0, 0); g.textBaseline = 'middle';
   if (s.glow) karLights(g, s, t);
   g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14;
@@ -313,7 +324,8 @@ function karDraw(g, s, t, total) {
   if (!p) {
     const middle = s.blocks.length && t > s.blocks[0].in && t < karLastOut(s);
     g.textAlign = 'center'; g.globalAlpha = near; g.fillStyle = '#fff';
-    if (middle) { karFit(g, '♪', 150, W); g.fillStyle = s.sung; g.fillText('♪', W / 2, H / 2); }
+    if (tall && !middle) { corner = 1 - near; karCoverTall(g, s, t, near); }
+    else if (middle) { karFit(g, '♪', 150, W); g.fillStyle = s.sung; g.fillText('♪', W / 2, H / 2); }
     else {
       const end = s.blocks.length && t >= karLastOut(s) ? look.brand?.end : '', big = end || title, small = end ? [title, artist].filter(Boolean).join(' · ') : artist, y = H / 2 + (logo ? 90 : 0);
       if (logo) { corner = 1 - near; g.shadowBlur = 0; karLogo(g, logo, W / 2 - 350, y - 420, 700, 260, 0.5, 1); g.shadowBlur = 14; }
@@ -323,15 +335,16 @@ function karDraw(g, s, t, total) {
     }
   } else {
     g.textAlign = 'left';
-    const duet = look.duet && look.names?.some(Boolean), mark = logo && (look.brand.at || 'tr'), up = mark && mark[0] === 't';
+    const duet = look.duet && look.names?.some(Boolean), mark = logo && (look.brand.at || 'tr'), up = mark && mark[0] === 't', low = tall ? (1132 - f.mid) / s.step : s.step > 170 ? 1.95 : 2.9; // con letra grande caben menos
+    const names = tall && logo ? 424 : tall ? 316 : 78, mid = f.mid + (tall && logo && duet ? 50 : 0);
     // Al subir, un renglón se borra antes de tocar los nombres o el logo.
     const clear = (m, y) => {
-      const roof = up && (mark[1] === 'l' ? m.x0 < 360 : m.x0 + m.width > W - 360) ? 48 + karMark(s) : duet ? 108 : -1e3;
+      const roof = tall ? (duet ? names + 28 : logo ? 392 : 270) : up && (mark[1] === 'l' ? m.x0 < 360 : m.x0 + m.width > W - 360) ? 48 + karMark(s) : duet ? 108 : -1e3;
       return Math.min(1, Math.max(0, (y - m.up - roof) / 16));
     };
     for (let i = p.block.from; i <= p.block.to; i++) {
-      const off = i - p.pos, low = s.step > 170 ? 1.95 : 2.9; if (off < -1.9 || off > low || (i < p.top && p.gone === 1)) continue; // con letra grande caben menos
-      const m = s.size[i], row = s.rows[i], y = H * 0.4 + off * s.step, [plain, done] = s.ink[i];
+      const off = i - p.pos; if (off < -1.9 || off > low || (i < p.top && p.gone === 1)) continue;
+      const m = s.size[i], row = s.rows[i], y = mid + off * s.step, [plain, done] = s.ink[i];
       // Atenuados los de arriba y los que faltan; enteros los del centro
       const show = off < 0 ? Math.max(0, 1 + off * 0.65) * (off < -1 ? Math.max(0, 1.9 + off) / 0.9 : 1) * clear(m, y) : off < 1 ? 1 - off * 0.25 : Math.max(0, Math.min(0.75, (low - off) / 0.9 * 0.75));
       g.font = karFont(m.px, look); g.globalAlpha = p.alpha * show * (i < p.top ? 1 - p.gone : 1);
@@ -342,15 +355,28 @@ function karDraw(g, s, t, total) {
       g.fillStyle = done; g.fillText(m.text, m.x0, y); g.restore();
     }
     g.globalAlpha = p.alpha;
-    for (let d = 0; d < p.dots; d++) { g.fillStyle = s.sung; g.beginPath(); g.arc(W / 2 + (d - (p.dots - 1) / 2) * 62, H * 0.4 - 125, 16, 0, 7); g.fill(); }
+    for (let d = 0; d < p.dots; d++) { g.fillStyle = s.sung; g.beginPath(); g.arc(W / 2 + (d - (p.dots - 1) / 2) * 62, mid - f.dots * (tall ? Math.max(1, s.step / f.step) : 1), 16, 0, 7); g.fill(); }
     const foot = [title, artist].filter(Boolean).join(' · ');
-    g.textAlign = 'center'; karFit(g, foot, 38, mark && !up ? 1180 : 1500, look); g.globalAlpha = p.alpha * 0.7; g.fillStyle = '#fff'; g.fillText(foot, W / 2, H - 78);
-    if (duet) { g.globalAlpha = p.alpha; karSingers(g, s, 78, 40, up ? 1180 : 1780); }
+    g.textAlign = 'center'; karFit(g, foot, f.foot[1], tall ? f.max : mark && !up ? 1180 : 1500, look); g.globalAlpha = p.alpha * 0.7; g.fillStyle = '#fff'; g.fillText(foot, W / 2, f.foot[0]);
+    if (duet) { g.globalAlpha = p.alpha; karSingers(g, s, names, tall ? 36 : 40, tall ? 690 : up ? 1180 : 1780); }
   }
   g.shadowBlur = 0;
-  if (logo && corner > 0) { const at = look.brand.at || 'tr'; g.globalAlpha = corner * 0.92; karLogo(g, logo, at[1] === 'l' ? 60 : W - 340, at[0] === 't' ? 48 : H - 198, 280, at[0] === 't' ? karMark(s) : 140, at[1] === 'l' ? 0 : 1, at[0] === 't' ? 0 : 1); }
+  if (logo && corner > 0) { const at = look.brand.at || 'tr'; g.globalAlpha = corner * 0.92; if (tall) karLogo(g, logo, W / 2 - 150, 284, 300, 100, 0.5, 0.5); else karLogo(g, logo, at[1] === 'l' ? 60 : W - 340, at[0] === 't' ? 48 : H - 198, 280, at[0] === 't' ? karMark(s) : 140, at[1] === 'l' ? 0 : 1, at[0] === 't' ? 0 : 1); }
   g.globalAlpha = 0.25; g.fillStyle = '#fff'; g.fillRect(0, H - 10, W, 10);
-  g.globalAlpha = 1; g.fillStyle = s.sung; g.fillRect(0, H - 10, W * Math.min(1, t / total), 10);
+  g.globalAlpha = 1; g.fillStyle = s.sung; g.fillRect(0, H - 10, W * Math.min(1, look.clip ? Math.max(0, (t - look.clip[0]) / (look.clip[1] - look.clip[0])) : t / total), 10);
+}
+// Portada y cierre del vertical: el título en varios renglones, sin salirse de la zona libre.
+function karCoverTall(g, s, t, alpha) {
+  const { f: { W }, look } = s, { title, artist } = look, logo = look.brand?.logo, end = s.blocks.length && t >= karLastOut(s) ? look.brand?.end : '';
+  const big = end || title, small = end ? [title, artist].filter(Boolean).join(' · ') : artist, max = 760;
+  let px = 124, rows = null;
+  for (; px > 48 && !rows; px -= 4) { g.font = karFont(px, look); rows = karWrap(big.split(/\s+/), x => g.measureText(x).width / max, 4); if (rows) break; }
+  if (!rows) { rows = [big]; karFit(g, big, 60, max, look); }
+  const y = 720, tall = (rows.length - 1) * px * 1.2; g.globalAlpha = alpha; g.fillStyle = '#fff';
+  rows.forEach((x, i) => g.fillText(x, W / 2, y - tall / 2 + i * px * 1.2));
+  if (small) { karFit(g, small, 54, max, look); g.fillStyle = s.sung; g.fillText(small, W / 2, y + tall / 2 + px * 0.6 + 60); }
+  if (!end && look.duet && look.names?.some(Boolean)) karSingers(g, s, y + tall / 2 + px * 0.6 + 160, 40, 700);
+  if (logo) { g.shadowBlur = 0; karLogo(g, logo, W / 2 - 250, 290, 500, Math.max(60, y - tall / 2 - px * 0.7 - 320), 0.5, 0.5); g.shadowBlur = 14; }
 }
 // Los nombres de un dueto, cada uno con su color.
 function karSingers(g, s, y, px, max = 1780) {
@@ -358,7 +384,7 @@ function karSingers(g, s, y, px, max = 1780) {
   px *= Math.min(1, max / (all.reduce((w, n) => w + g.measureText(n).width, 0) + px * (all.length * 1.02 + (all.length - 1) * 1.6)));
   const list = s.look.names.map((n, i) => [n, i ? s.two : s.sung]).filter(x => x[0]), gap = px * 1.6, dot = px * 0.3;
   g.textAlign = 'left'; g.font = karFont(px, s.look);
-  const wide = list.map(([n]) => g.measureText(n).width + dot * 3.4); let x = (KAR.W - wide.reduce((a, b) => a + b, gap * (list.length - 1))) / 2;
+  const wide = list.map(([n]) => g.measureText(n).width + dot * 3.4); let x = (s.f.W - wide.reduce((a, b) => a + b, gap * (list.length - 1))) / 2;
   list.forEach(([n, c], i) => { g.fillStyle = c; g.beginPath(); g.arc(x + dot, y, dot, 0, 7); g.fill(); g.fillText(n, x + dot * 3.4, y); x += wide[i] + gap; });
   g.textAlign = 'center';
 }
@@ -368,7 +394,7 @@ function karWrap(words, width, max) { // reparte el título en renglones; null s
   return rows;
 }
 function karThumb(look) {
-  const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), s = karScene(g, [], look);
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const g = c.getContext('2d'), s = karScene(g, [], { ...look, tall: false });
   g.drawImage(s.bg, 0, 0, 1280, 720);
   if (s.glow) { g.save(); g.scale(2 / 3, 2 / 3); karLights(g, s, 12); g.restore(); }
   g.textBaseline = 'middle'; g.textAlign = 'left';
@@ -1029,7 +1055,7 @@ function karRows() {
 }
 function karRowAct(i, act, value) {
   const k = kar, lines = [...k.set.lines], l = lines[i]; if (!l || k.busy) return;
-  if (act === 'play') { karStop(); k.at = Math.max(0, l.a - 1); return karPlay(); }
+  if (act === 'play') { karStop(); k.at = Math.max(0, l.a - 1); if (karClip.range(k)) k.until = Infinity; return karPlay(); /* aunque quede fuera del tramo */ }
   if (act === '+' || act === '-') karMove(lines, i, l.a + (act === '+' ? 0.1 : -0.1));
   if (act === 'time') { const t = parseTime(value); if (!isNaN(t) && showTime(t) !== showTime(l.a)) karMove(lines, i, t); }
   if (act === 'text') {
@@ -1066,6 +1092,8 @@ function karPlay() {
   k.played = k.set.tone || 0;
   const ctx = getCtx(), out = ctx.createGain(); out.gain.value = volume() || 0.8; out.connect(ctx.destination);
   if (k.at >= karTotal() - 0.1) k.at = 0;
+  const clip = !tap && !k.solo && !k.until && karClip.range(k); // con un tramo elegido, suena solo ese tramo
+  if (clip) { if (k.at < clip[0] || k.at >= clip[1] - 0.1) k.at = clip[0]; k.until = clip[1]; k.back = clip[0]; }
   k.from = k.at; k.t0 = ctx.currentTime + 0.05;
   k.gains = {}; k.src = tracks.map(([b, v, id]) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(out); k.gains[id] = g.gain; s.start(k.t0, k.from); return s; });
   k.src[0].onended = () => { if (kar !== k || !k.src) return; karStop(); if (k.tap) { karTapEnd(); toast('La canción terminó antes de marcar toda la letra. Inténtalo otra vez', 6000); } else k.at = 0; karPaint(); };
@@ -1090,14 +1118,16 @@ function karPaint() {
     $('karRows').children[k.row]?.classList.remove('on'); $('karRows').children[i]?.classList.add('on'); k.row = i;
   }
 }
-const karLook = k => ({ ...k.set, image: k.image, brand: karBrand.now });
+// tall y clip: video vertical y el tramo elegido (karaoke-publicar.js)
+const karLook = k => ({ ...k.set, image: k.image, brand: karBrand.now, tall: !!k.tall, clip: karClip.range(k) });
 // Vuelve a preparar la escena tras un cambio de letra, título o fondo.
 async function karRefresh() {
   const k = kar; if (!k) return;
   await karFontReady(k.set);
   if (kar !== k) return;
-  const g = $('karCanvas').getContext('2d');
-  k.scene = karScene(g, k.set.lines || [], karLook(k)); k.row = -2;
+  const c = $('karCanvas'), g = c.getContext('2d'), { W, H } = karShape(k);
+  if (c.width !== W) { c.width = W; c.height = H; }
+  k.scene = karScene(g, karClip.lines(k), karLook(k)); k.row = -2;
   karPaint();
 }
 function karSync() {
@@ -1134,7 +1164,7 @@ function karSync() {
   $('karGo').disabled = busy || !k.inst || !lines; $('karKeep').disabled = busy || !k.inst; $('karPlay').disabled = busy || !k.inst; $('karSeek').disabled = busy || !k.inst || !!k.tap;
   $('karNeed').textContent = !k.inst ? 'Falta la pista sin voz.' : !lines ? 'Falta sincronizar la letra.' : '';
   document.querySelectorAll('#karThemes button').forEach(b => { const on = b.dataset.v === (k.image ? 'image' : set.theme); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  karStyle.sync(); karTone.sync(); cutSync(); karButtons();
+  karStyle.sync(); karTone.sync(); karClip.sync(); karPost.sync(); cutSync(); karButtons();
 }
 
 // ── 3. Audio y video ──
@@ -1157,8 +1187,8 @@ async function karAudio(k, say, signal) {
   k.out = { key, buffer };
   return buffer;
 }
-async function karFormat(M, buffer) {
-  const v = { width: KAR.W, height: KAR.H, bitrate: 6e6, frameRate: KAR.FPS }, a = { numberOfChannels: buffer.numberOfChannels, sampleRate: buffer.sampleRate };
+async function karFormat(M, buffer, { W, H }) {
+  const v = { width: W, height: H, bitrate: 6e6, frameRate: KAR.FPS }, a = { numberOfChannels: buffer.numberOfChannels, sampleRate: buffer.sampleRate };
   const ok = async (vc, ac, rate) => typeof VideoEncoder !== 'undefined' && await M.canEncodeVideo(vc, v) && await M.canEncodeAudio(ac, { ...a, bitrate: rate });
   if (await ok('avc', 'aac', 192e3)) return { ext: 'mp4', video: 'avc', audio: 'aac', rate: 192e3, format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }) };
   for (const vc of ['vp9', 'vp8']) if (await ok(vc, 'opus', 160e3)) return { ext: 'webm', video: vc, audio: 'opus', rate: 160e3, format: new M.WebMOutputFormat() };
@@ -1166,9 +1196,10 @@ async function karFormat(M, buffer) {
 }
 async function karRender(k, buffer, say, signal) {
   if (!window.Mediabunny) await masterLoadScript('lib/mediabunny.min.js');
-  const M = Mediabunny, f = await karFormat(M, buffer), { FPS } = KAR, total = buffer.duration;
-  const c = document.createElement('canvas'); c.width = KAR.W; c.height = KAR.H;
-  const g = c.getContext('2d', { alpha: false }), scene = (await karFontReady(k.set), karScene(g, k.set.lines, karLook(k))), frames = Math.ceil(karEndAt(scene, total) * FPS);
+  const M = Mediabunny, shape = karShape(k), f = await karFormat(M, buffer, shape), { FPS } = KAR, total = buffer.duration;
+  const c = document.createElement('canvas'); c.width = shape.W; c.height = shape.H;
+  const look = karLook(k), start = look.clip ? look.clip[0] : 0; // de un tramo, buffer ya viene recortado
+  const g = c.getContext('2d', { alpha: false }), scene = (await karFontReady(k.set), karScene(g, karClip.lines(k), look)), frames = Math.ceil((look.clip ? total : karEndAt(scene, total)) * FPS);
   const out = new M.Output({ format: f.format, target: new M.BufferTarget() });
   const video = new M.CanvasSource(c, { codec: f.video, bitrate: 6e6, keyFrameInterval: 2 }), audio = new M.AudioBufferSource({ codec: f.audio, bitrate: f.rate });
   out.addVideoTrack(video, { frameRate: FPS }); out.addAudioTrack(audio);
@@ -1187,7 +1218,7 @@ async function karRender(k, buffer, say, signal) {
         say('Creando el video, ' + Math.floor(n / frames * 100) + '%');
         await new Promise(r => { const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0); }); // deja responder a la página, también en segundo plano
       }
-      karDraw(g, scene, n / FPS, total);
+      karDraw(g, scene, start + n / FPS, total);
       await video.add(n / FPS, 1 / FPS);
     }
     say('Terminando el video');
@@ -1198,14 +1229,14 @@ async function karRender(k, buffer, say, signal) {
 function karMakeVideo() {
   const k = kar;
   return karWork('Preparando el audio', async (say, signal) => {
-    const buffer = await karAudio(k, say, signal); signal.throwIfAborted();
+    const buffer = karClip.cut(k, await karAudio(k, say, signal)); signal.throwIfAborted();
     const { blob, ext } = await karRender(k, buffer, say, signal);
-    const name = (k.set.title || k.song.name).replace(/[\\/:*?"<>|]/g, '_') + toneTag(k) + '.' + ext, a = $('karPlayer');
+    const name = (k.set.title || k.song.name).replace(/[\\/:*?"<>|]/g, '_') + toneTag(k).replace(/\)$/, karClip.tag(k) + ')') + '.' + ext, a = $('karPlayer');
     if (a.src) URL.revokeObjectURL(a.src);
-    a.src = URL.createObjectURL(blob); $('karVideo').hidden = false; $('karSize').textContent = name + ' · ' + (blob.size / 1e6).toFixed(0) + ' MB';
+    a.src = URL.createObjectURL(blob); $('karVideo').hidden = false; a.classList.toggle('tall', !!k.tall); $('karSize').textContent = name + ' · ' + (blob.size / 1e6).toFixed(0) + ' MB';
     $('karDown').onclick = () => triggerDownload(blob, name);
     triggerDownload(blob, name); k.set.made = Date.now(); karSave();
-    toast('🎬 Video descargado, listo para subir a YouTube', 6000);
+    toast('🎬 Video descargado, listo para subir' + (k.tall ? '' : ' a YouTube'), 6000);
   });
 }
 function karKeepTrack() {
@@ -1258,6 +1289,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div id="karFix" hidden><div class="ed-row"><b>Corregir los tiempos</b><span class="st-sp"></span>Toda la letra <button class="st-chip sm" id="karEarly">Antes</button><button class="st-chip sm" id="karLate">Después</button></div><div id="karRows"></div></div></div>
     </div>
     <div class="kar-side"><div class="card kar-card"><div class="kar-h"><b>3. Video</b><span id="karTime"></span></div>
+      ${karClip.html}
       <canvas id="karCanvas" width="${KAR.W}" height="${KAR.H}" role="img" aria-label="Vista previa del video"></canvas>
       <div class="kar-play"><button class="st-chip" id="karPlay"></button><input type="range" class="tick" id="karSeek" min="0" max="1000" value="0" aria-label="Posición"></div>
       ${karTone.html}
@@ -1273,6 +1305,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="ed-tools kar-go"><button class="btn-pri" id="karGo"><i class="fas fa-film"></i> Crear el video</button><button class="btn" id="karThumbGo"><i class="fas fa-image"></i> Miniatura</button><button class="btn" id="karKeep"><i class="fas fa-music"></i> Guardar solo la pista</button></div>
       <div class="opt-note" id="karNeed"></div>
       <div id="karVideo" hidden><video id="karPlayer" controls playsinline></video><div class="ed-row"><span id="karSize"></span><span class="st-sp"></span><button class="st-chip sm" id="karDown"><i class="fas fa-download"></i> Descargar</button></div></div>
+      ${karPost.html}
     </div></div>
   </div>
   <div class="kar-busy" id="karBusy" hidden><i class="fas fa-spinner fa-spin"></i><span id="karMsg" role="status"></span><button class="btn" id="karStop">Cancelar</button></div>`;
@@ -1311,7 +1344,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   on('karGuideUp', 'change', e => karUploadGuide(e.target)); on('karGuideRec', 'change', e => { kar.set.guideRec = e.target.checked; karSave(); karSync(); });
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; karLevels(); karSave(); karSync(); });
-  choirPanel.start(); voicePanel.start(); karStyle.start(); karTone.start();
+  choirPanel.start(); voicePanel.start(); karStyle.start(); karTone.start(); karClip.start(); karPost.start();
   on('karChoirFind', 'click', karFindChoir);
   on('karChoirMvsep', 'click', karMvsepChoir);
   on('karChoirSolo', 'click', () => { const k = kar, was = k.solo === 'cor'; karStop(); if (!was) { k.solo = 'cor'; karPlay(); } });
