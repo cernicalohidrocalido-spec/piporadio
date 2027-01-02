@@ -142,3 +142,12 @@ test('distingue instrumento y versión', () => {
   for (const [x, part, v] of [['(Backing Vocals)', 'backing vocals', 1], ['Backing Vocals V2', 'backing vocals', 2], ['(Drums) (2)', 'drums', 2], ['3 Bass', 'bass', 1], ['(Synth_v10)', 'synth', 10], ['FX', 'fx', 1]])
     assert.deepEqual(p(x), { part, v }, x);
 });
+
+test('de la voz principal solo queda lo que se deja', () => {
+  const sr = 1000, d = new Float32Array(10 * sr).fill(1), g = d.slice(), keep = plain(ctx.cutSet(plain(ctx.cutSet([], 2, 6, 1, 0)), 3, 4, 0, 0));
+  assert.deepEqual(keep, [[2, 3, 1], [4, 6, 1]]);
+  ctx.cutApply(d, sr, keep, 0); ctx.cutApply(g, sr, keep.map(([a, b]) => [a, b, 0]));
+  assert.deepEqual([1, 2.5, 3.5, 5, 8].map(t => d[t * sr]), [0, 1, 0, 1, 0]);
+  for (let i = 0; i < d.length; i++) assert.ok(Math.abs(d[i] + g[i] - 1) < 1e-5); // la guía y lo que se queda suman la voz
+  assert.deepEqual(plain(ctx.cutClean([[1, 2, 1], [3, 4, 0]], 0)), [[1, 2, 1]]);
+});
