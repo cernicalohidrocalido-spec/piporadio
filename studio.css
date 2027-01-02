@@ -315,3 +315,16 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-hist small::first-letter{text-transform:uppercase}
 .kar-hist .st-chip{margin:0;white-space:nowrap}
 .kar-choir>.btn{margin:0 8px 8px 0}
+/* ── Segundas voces por partes ── */
+#cutEdit{margin:14px 0 4px}
+.cut-h{align-items:center;margin-bottom:8px;font-size:14.5px}
+.cut-h .st-chip{margin:0}
+#cutBox{overflow-x:auto;background:var(--bg3);border-radius:12px}
+#cutIn{position:relative;height:112px;min-width:100%}
+#cutWave{display:block;width:100%;height:100%;cursor:text;touch-action:pan-y}
+#cutSel,#cutHead{position:absolute;top:0;bottom:0;pointer-events:none}
+#cutSel{background:var(--accent-soft);opacity:.75;mix-blend-mode:multiply;border:solid var(--gold);border-width:0 2px}
+[data-theme=dark] #cutSel{mix-blend-mode:screen}
+#cutHead{width:2px;margin-left:-1px;background:var(--txt)}
+#cutTools .opt{margin:0}
+#cutEdit button:disabled{opacity:.45;cursor:not-allowed}
