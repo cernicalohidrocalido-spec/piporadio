@@ -1,5 +1,3 @@
-const { Readable } = require('node:stream');
-const { pipeline } = require('node:stream/promises');
 const blob = require('@vercel/blob');
 const { ready, send, readJson, allowed, signPut, signGet } = require('./_blob.js');
 
@@ -146,24 +144,35 @@ const OPS = {
   },
 };
 
+// Un trozo de un archivo. Vercel no deja responder más de 4,5 MB de una vez.
+const CHUNK = 3e6;
+async function chunk({ h, from }) {
+  const headers = { range: 'bytes=' + from + '-' + (from + CHUNK - 1) };
+  // Primero la copia rápida; si falla, del original, que es como se lee el índice.
+  let r = await blob.get(DIR + h, { access: 'private', headers }).catch(e => { console.error('api/cloud: trozo:', e.message); return null; });
+  r ||= await blob.get(DIR + h, { access: 'private', headers, useCache: false });
+  if (!r) return null;
+  const data = Buffer.from(await new Response(r.stream).arrayBuffer());
+  return r.headers.get('content-range') ? data : data.subarray(from, from + CHUNK); // el almacén puede ignorar el rango
+}
+
 module.exports = async function handler(req, res) {
   if (!allowed(req, res, ['POST'])) return;
   if (!ready()) return send(res, 200, { ready: false });
   let body;
   try { body = await readJson(req, 4e6); } catch (e) { return send(res, 400, { error: 'Bad request' }); }
-  if (!isObj(body) || !Object.hasOwn(OPS, body.op)) return send(res, 400, { error: 'Bad request' });
+  if (!isObj(body) || (body.op === 'chunk' ? !HASH.test(body.h) || !Number.isInteger(body.from) || body.from < 0 || body.from >= MAX_FILE : !Object.hasOwn(OPS, body.op))) return send(res, 400, { error: 'Bad request' });
   try {
-    if (body.op === 'url' && body.pass === true && HASH.test(body.h)) { // plan B si el navegador no puede bajarlo directo
-      const r = await blob.get(DIR + body.h, { access: 'private' });
-      if (!r) return send(res, 404, { error: 'missing' });
-      res.statusCode = 200; res.setHeader('content-type', 'application/octet-stream'); res.setHeader('cache-control', 'no-store');
-      return await pipeline(Readable.fromWeb(r.stream), res);
+    if (body.op === 'chunk') { // si el navegador no puede bajarlo directo del almacén
+      const part = await chunk(body);
+      if (!part) return send(res, 404, { error: 'missing', detail: 'no está en el almacén' });
+      res.statusCode = 200; res.setHeader('content-type', 'application/octet-stream'); res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('cache-control', 'no-store');
+      return res.end(part);
     }
     const { status = 200, index, ...data } = await OPS[body.op](body);
     return send(res, status, data);
   } catch (e) {
     console.error('api/cloud:', body.op, e.message);
-    if (res.headersSent) return res.destroy();
-    return send(res, 502, { error: e instanceof blob.BlobStoreSuspendedError ? 'suspended' : 'storage' });
+    return send(res, 502, { error: e instanceof blob.BlobStoreSuspendedError ? 'suspended' : 'storage', detail: String(e.message).slice(0, 200) });
   }
 };

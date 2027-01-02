@@ -69,7 +69,7 @@ const cloudHas = (id, part) => !!cloudSt.get(id)?.need?.includes(part);
 function cloudRecord(song) {
   const { buffer, stemBuffers, ...rec } = songRecord(song), ws = workspaces().find(w => w.id === song.ws);
   const out = JSON.parse(JSON.stringify({ ...rec, wsName: ws ? ws.name : rec.wsName }));
-  delete out.karaoke?.mvsep; // trabajo a medias de esta computadora
+  delete out.karaoke?.mvsep; // trabajo a medias de este dispositivo
   return out;
 }
 
@@ -89,12 +89,13 @@ function cloudRemove(ids) {
 // RED
 // ════════════════════════════════════════════
 const CLOUD_ERR = {
-  full: 'No cabe más en la nube. Lo que falta sigue guardado en esta computadora. Elimina canciones de la papelera para hacer sitio.',
-  month: 'Se alcanzó el límite gratis de este mes. Tus cambios siguen guardados en esta computadora y se subirán el mes que viene.',
-  suspended: 'Vercel bloqueó el almacén por pasar el límite gratis. Tus cambios siguen guardados en esta computadora.',
+  full: 'No cabe más en la nube. Lo que falta sigue guardado en este dispositivo. Elimina canciones de la papelera para hacer sitio.',
+  month: 'Se alcanzó el límite gratis de este mes. Tus cambios siguen guardados en este dispositivo y se subirán el mes que viene.',
+  suspended: 'Vercel bloqueó el almacén por pasar el límite gratis. Tus cambios siguen guardados en este dispositivo.',
   session: 'Tu sesión terminó. Recarga la página para entrar.',
   storage: 'El almacén de Vercel no responde. Revisa que sea privado (Private) y que esté conectado a piporadio. Se volverá a intentar.',
-  net: 'Sin conexión con la nube. Tus cambios siguen en esta computadora y se subirán después.',
+  down: 'No se pudo bajar el audio de la nube. Revisa tu conexión y vuelve a intentarlo.',
+  net: 'Sin conexión con la nube. Tus cambios siguen en este dispositivo y se subirán después.',
 };
 const cloudFail = code => Object.assign(new Error(CLOUD_ERR[code] || 'Error ' + code), { code });
 async function cloudCall(op, data) {
@@ -119,12 +120,33 @@ function cloudPut(url, blob, onProgress) {
     alive(); x.send(new Blob([blob], { type: blob.type || 'application/octet-stream' }));
   });
 }
+// Baja un archivo: directo del almacén y, si el navegador no puede, a trozos a través de Piporadio.
+let cloudDirect = true;
 async function cloudGet(f) {
-  const { url } = await cloudCall('url', { h: f.h });
-  const pass = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'url', h: f.h, pass: true }) };
-  const blob = await fetchAudio(url).catch(() => fetchAudio('/api/cloud', pass)).catch(e => { console.warn('Nube:', e); throw cloudFail('net'); });
+  let blob = null, why = '';
+  if (cloudDirect) try { blob = await fetchAudio((await cloudCall('url', { h: f.h })).url); }
+  catch (e) { if (e.code) throw e; why = 'directo: ' + e.message + '; '; console.warn('Nube, directo:', e); }
+  if (!blob) {
+    try { blob = await cloudChunks(f); } catch (e) { console.warn('Nube, a trozos:', e); throw Object.assign(cloudFail(e.code === 'session' ? 'session' : 'down'), { why: why + 'a trozos: ' + e.message }); }
+    cloudDirect = false; // por aquí funciona: no se pierde tiempo con lo otro hasta recargar
+  }
   if (await cloudSum(blob) !== f.h) throw new Error('El archivo llegó incompleto. Prueba otra vez');
   return new Blob([blob], { type: f.type || '' });
+}
+const CLOUD_CHUNK = 3e6; // igual que en api/cloud.js
+async function cloudChunks(f) {
+  const out = [], one = async from => {
+    for (let i = 0; ; i++) try {
+      const res = await fetch('/api/cloud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'chunk', h: f.h, from }), signal: AbortSignal.timeout(60000) });
+      if (res.status === 401) throw cloudFail('session');
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + ((await res.json().catch(() => null))?.detail || ''));
+      const part = await res.blob(), want = Math.min(CLOUD_CHUNK, f.size - from);
+      if (part.size !== want) throw new Error('llegaron ' + part.size + ' de ' + want + ' bytes');
+      return part;
+    } catch (e) { if (i || e.code) throw e; await sleep(800); } // un tropiezo de la red no tira toda la descarga
+  };
+  for (let at = 0; at < f.size; at += 3 * CLOUD_CHUNK) out.push(...await Promise.all([0, 1, 2].map(i => at + i * CLOUD_CHUNK).filter(x => x < f.size).map(one)));
+  return new Blob(out);
 }
 async function cloudSum(blob) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -136,7 +158,7 @@ function cloudFetch(key) {
   const [id, part] = [+key.split('/')[0], key.split('/')[1]];
   if (!cloudHas(id, part)) return null;
   if (part === 'coros') key = id + '/pistas'; // la misma bajada
-  if (!cloudGets.has(key)) cloudGets.set(key, cloudBring(id, part).catch(e => { console.warn('Nube:', e); toast('⚠️ No se pudo traer el audio de la nube. ' + e.message, 9000); }).finally(() => cloudGets.delete(key)));
+  if (!cloudGets.has(key)) cloudGets.set(key, cloudBring(id, part).catch(e => { console.warn('Nube:', e); toast('⚠️ ' + e.message + (e.why ? ' (' + e.why + ')' : ''), 15000); }).finally(() => cloudGets.delete(key)));
   return cloudGets.get(key);
 }
 async function cloudBring(id, part) {
@@ -352,11 +374,11 @@ async function cloudFork(song, st) {
   const fresh = cloudNew(0); fresh.need = st.need.filter(p => st.files[p]); fresh.files = Object.fromEntries(fresh.need.map(p => [p, st.files[p]]));
   for (const p of fresh.need) delete fresh.dirty[p];
   const name = song.name;
-  song.id = id; song.name = name + ' (de esta computadora)';
+  song.id = id; song.name = name + ' (de este dispositivo)';
   if (song.karaoke) { song.karaoke = { ...song.karaoke, uid: crypto.randomUUID(), title: song.karaoke.title }; if (kar?.song === song) kar.set.uid = song.karaoke.uid; }
   await cloudKeep(id, fresh); await cloudWrite(song);
   cloudSt.delete(old);
-  toast('⚠️ Cambiaste «' + name + '» en dos computadoras. Guardé las dos versiones: la de aquí se llama «' + song.name + '»', 12000);
+  toast('⚠️ Cambiaste «' + name + '» en dos dispositivos. Guardé las dos versiones: la de aquí se llama «' + song.name + '»', 12000);
 }
 
 // ── Lo que no es de una canción: el logo y el cierre de los videos, y los videos de YouTube guardados ──
@@ -463,11 +485,11 @@ function cloudShow() {
   const word = busy ? text || 'Revisando la nube' : err ? 'Nube: revisar' : left ? n : 'Guardado en la nube';
   const icon = busy ? 'fa-cloud-arrow-up' : err ? 'fa-triangle-exclamation' : 'fa-cloud';
   btn.style.display = on ? '' : 'none'; btn.title = err || word; btn.innerHTML = '<i class="fas ' + icon + '"></i> <span>' + (busy ? 'Guardando en la nube' : word) + '</span>';
-  $('karCloud') && ($('karCloud').textContent = on ? 'Se guardan solos en la nube y se abren en cualquier computadora.' : 'Se guardan solos en este navegador.');
+  $('karCloud') && ($('karCloud').textContent = on ? 'Se guardan solos en la nube y se abren en cualquier dispositivo.' : 'Se guardan solos en este navegador.');
   card.innerHTML = '<div class="card-title"><i class="fas fa-cloud"></i> Tus proyectos en la nube</div>' + (on
     ? `<div role="status"><b>${esc(word)}</b></div>${err && !busy ? `<div class="opt-note">${esc(err)}</div>` : ''}
       <div class="credits-bar" style="margin:10px 0 6px"><div class="credits-fill" style="width:${Math.min(100, used / max * 100)}%"></div></div>
-      <div class="opt-note">${Math.round(used / 1e6)} de ${Math.round(max / 1e6)} MB usados. Entra a Piporadio en otra computadora con tu usuario y contraseña, y ahí estarán tus karaokes y canciones. Tus claves no se suben: ponlas una vez en cada computadora.</div>
+      <div class="opt-note">${Math.round(used / 1e6)} de ${Math.round(max / 1e6)} MB usados. Entra a Piporadio en otra computadora o en tu celular con tu usuario y contraseña, y ahí estarán tus karaokes y canciones. Tus claves no se suben: ponlas una vez en cada dispositivo.</div>
       <button class="btn" id="cloudNow" ${busy ? 'disabled' : ''}><i class="fas fa-rotate"></i> Sincronizar ahora</button>`
     : on === false ? `<div class="opt-note">Todavía no está activada, así que tus proyectos viven solo en este navegador. Se activa una vez, es gratis y queda privada:</div>
       <ol class="opt-note" style="padding-left:20px"><li>En Vercel abre el proyecto piporadio y entra en <b>Storage</b>.</li><li>Pulsa <b>Create Storage</b>, elige <b>Blob</b> y <b>Continue</b>.</li><li>Elige <b>Private</b> y créalo conectado al proyecto.</li><li>En <b>Deployments</b>, en la última publicación, pulsa <b>⋯</b> y <b>Redeploy</b>.</li></ol>
