@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ctx = vm.createContext({ crypto: globalThis.crypto, TextDecoder, TextEncoder, Blob, Response, DecompressionStream, document: { addEventListener() {} }, console, indexedDB: undefined });
-for (const f of ['voice.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
+for (const f of ['voice.js', 'choir-edit.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 // Respuesta de ElevenLabs con una palabra cada medio segundo
 const reply = (text, at = w => w * 0.5) => {
@@ -105,4 +105,26 @@ test('la copia es un ZIP válido y lo ajeno se limpia al recuperarla', async () 
   assert.equal(c.title, ''); assert.equal(c.theme, 'noche'); assert.equal(c.guide, 0.6); assert.equal(c.extra, undefined);
   assert.deepEqual(c.lines, [{ a: 1, b: 2, w: [['hola', 1, 2]] }]);
   assert.equal(plain(ctx.karCleanSet(null)).lines, null);
+});
+
+// ── Segundas voces por partes ──
+test('los tramos no se enciman: manda el último cambio', () => {
+  const set = (...a) => plain(ctx.cutSet(...a));
+  const a = set([], 2, 6, 0);
+  assert.deepEqual(a, [[2, 6, 0]]);
+  assert.deepEqual(set(a, 3, 4, 0.5), [[2, 3, 0], [3, 4, 0.5], [4, 6, 0]]);
+  assert.deepEqual(set(a, 3, 4, 1), [[2, 3, 0], [4, 6, 0]]);
+  assert.deepEqual(set(a, 6, 8, 0), [[2, 8, 0]]);
+  assert.deepEqual(set(a, 1, 9, 1), []);
+});
+test('solo cambia el volumen de los tramos, sin saltos bruscos', () => {
+  const sr = 1000, d = new Float32Array(10 * sr).fill(1);
+  ctx.cutApply(d, sr, [[2, 4, 0], [4, 5, 0.5], [7, 8, 1.5]]);
+  const near = (t, v) => assert.ok(Math.abs(d[t * sr] - v) < 1e-6, t + ': ' + d[t * sr]);
+  [[1, 1], [1.99, 1], [2.02, 0], [3.9, 0], [4.5, 0.5], [5.1, 1], [7.5, 1.5], [9, 1]].forEach(x => near(...x));
+  for (let i = 1; i < d.length; i++) assert.ok(Math.abs(d[i] - d[i - 1]) < 0.11, 'salto en ' + i);
+});
+test('de una copia solo entran tramos con sentido', () => {
+  assert.deepEqual(plain(ctx.cutClean([[1, 2, 0], [3, 2, 0], 'x', [4, 5, 9], [NaN, 1, 1], [-1, 2, 0]])), [[1, 2, 0], [4, 5, 1.5]]);
+  assert.deepEqual(plain(ctx.cutClean(null)), []);
 });
