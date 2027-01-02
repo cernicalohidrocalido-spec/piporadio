@@ -301,7 +301,7 @@ async function openKaraoke(song) {
   if (song.instrumental && !song.karaoke) { toast('🎸 «' + song.name + '» ya es instrumental'); return; }
   karStop(); karFlush();
   const mine = kar = { song, at: 0, inst: null, voc: null, env: null, orig: null, image: null, cor: null,
-    set: { title: song.name, artist: store.get('pr_kar_artist', ''), theme: 'noche', guide: 0, choir: true, choirVol: 1, master: true, lyrics: song.lyrics || '', lines: null, ...song.karaoke } };
+    set: { title: song.name, artist: store.get('pr_kar_artist', ''), theme: 'noche', guide: 0, guideRec: false, choir: true, choirVol: 1, master: true, lyrics: song.lyrics || '', lines: null, ...song.karaoke } };
   nav('karaoke'); $('karHist').open = false;
   $('karVideo').hidden = true;
   for (const [id, k] of [['karTitle', 'title'], ['karArtist', 'artist'], ['karLyrics', 'lyrics']]) $(id).value = mine.set[k];
@@ -346,7 +346,7 @@ async function karSetChoir(k, rec) { await karLoadChoir(k, rec); return karPut(k
 // Lo que suena: la pista, las segundas voces y, si se quiere, la voz de guía.
 function karTracks(k) {
   const { set } = k;
-  if (k.solo && k.cor) return [[k.inst, 0, 'inst'], [k.cor.buf, 1, 'cor']];
+  if (k.solo && k.cor) return [...(k.inst ? [[k.inst, 0, 'inst']] : []), [k.cor.buf, 1, 'cor']];
   return [[k.inst, 1, 'inst'], ...(k.cor ? [[k.cor.buf, set.choir ? set.choirVol : 0, 'cor']] : []), ...(k.voc ? [[k.voc, k.tap ? 1 : set.guide, 'voc']] : [])];
 }
 // Adelanta (sec > 0) o atrasa una pista para que empiece a la vez que la canción.
@@ -432,7 +432,7 @@ function karCleanSet(x) {
   const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', num = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d;
   const lines = (Array.isArray(x.lines) ? x.lines : []).slice(0, 2000).map(l => (Array.isArray(l?.w) ? l.w : []).filter(w => Array.isArray(w) && typeof w[0] === 'string' && w[0] && Number.isFinite(w[1]) && Number.isFinite(w[2])).map(w => [w[0].slice(0, 200), w[1], w[2]])).filter(w => w.length).map(karLine);
   return { title: str(x.title, 80), artist: str(x.artist, 80), lyrics: str(x.lyrics, 20000), lines: lines.length ? lines : null, theme: Object.hasOwn(KAR.THEMES, x.theme) ? x.theme : 'noche',
-    guide: num(x.guide, 0, 0.6, 0), choir: x.choir !== false, choirVol: num(x.choirVol, 0, 1.5, 1), master: x.master !== false, shift: num(x.shift, -3, 3, 0),
+    guide: num(x.guide, 0, 1, 0), guideRec: x.guideRec === true, choir: x.choir !== false, choirVol: num(x.choirVol, 0, 1.5, 1), master: x.master !== false, shift: num(x.shift, -3, 3, 0),
     uid: /^[\w-]{8,64}$/.test(x.uid) ? x.uid : crypto.randomUUID(), at: num(x.at, 0, Date.now(), Date.now()), ...(x.made ? { made: num(x.made, 0, Date.now(), 1) } : {}) };
 }
 // Añade a la Librería un karaoke empaquetado, siempre como canción nueva. kept: false si no cupo todo.
@@ -595,20 +595,52 @@ function karUploadTrack(input) {
       else if (r < 0.2) { msg = '⚠️ No pude comprobar que la pista sea de la misma versión que la canción. Escúchala con la letra antes de crear el video'; ms = 10000; }
       else if (Math.abs(lag) >= 0.02) { k.set.shift = lag; await karLoad(k, list); msg = '✅ Pista lista. Empezaba ' + Math.abs(lag).toFixed(2).replace('.', ',') + ' s ' + (lag > 0 ? 'tarde' : 'antes') + ' y la alineé con la canción'; ms = 6000; }
     }
+    const keep = before.voc && !k.voc; // la guía que ya había sigue sirviendo: está a tiempo con la canción
+    if (keep) { list.push({ name: 'voz.wav', blob: await bufferToWAV(k.set.shift ? karSlide(before.voc, -k.set.shift) : before.voc) }); k.voc = before.voc; k.env = before.env; k.pair = list.length === 2; }
     karSave();
     let kept = await karPut(k.song.id + '/pistas', list.slice());
     const lost = !list.coros && k.cor?.rec.full;
     if (lost) { k.cor = null; await karPut(k.song.id + '/coros'); }
     if (list.coros) kept = await karSetChoir(k, { blob: list.coros, zip: true, shift: k.set.shift }) && kept;
-    else if (k.cor?.rec.zip) await karSetChoir(k, { ...k.cor.rec, zip: false, voz: false }); // ya no van con estas pistas
+    else if (k.cor?.rec.zip && !keep) await karSetChoir(k, { ...k.cor.rec, zip: false, voz: false }); // ya no van con estas pistas
     if (!kept) { msg = '⚠️ No hay espacio para guardar la pista. Termina el video sin cerrar la página'; ms = 10000; }
     toast(msg, ms);
   });
 }
 
+// La voz principal sola, para oírla bajita al ensayar. Queda junto a la pista, como si vinieran juntas.
+function karUploadGuide(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  const k = kar;
+  return karWork('Leyendo la voz', async () => {
+    if (karIsZip(f)) throw new Error('Para la guía elige el audio de la voz sola. El ZIP completo va en «Pista sin voz»');
+    let raw; try { raw = await decode(f); } catch (e) { throw new Error('No se pudo leer el audio. Prueba con MP3 o WAV'); }
+    if (karOffset(toMono(k.inst), toMono(raw), raw.sampleRate).r > 0.9) throw new Error('Ese audio parece ser la pista sin voz. Elige la voz sola');
+    let at = 0, msg = '✅ Voz de guía lista. Ajusta su volumen y pulsa «Ver y oír»', ms = 6000;
+    if (await loadSongAudio(k.song) && k.song.buffer) {
+      const { lag, r } = karOffset(toMono(k.song.buffer), toMono(raw), raw.sampleRate);
+      if (r > 0.995) throw new Error('Ese audio parece ser la canción completa. Elige la voz sola');
+      if (r < 0.05) { msg = '⚠️ No pude comprobar que la voz sea de la misma versión que la canción. Escúchala antes de usarla'; ms = 10000; }
+      else if (Math.abs(lag) >= 0.02) at = lag;
+    }
+    const old = (await karGet(k.song.id + '/pistas'))?.filter(x => !isVocalStem(x.name));
+    const list = old?.length ? old : [{ name: 'instrumental.wav', blob: await bufferToWAV(k.inst) }]; if (!old?.length) k.set.shift = 0;
+    const d = at - k.set.shift; // al abrir, la voz se mueve lo mismo que la pista
+    list.push(Math.abs(d) < 0.02 ? { name: 'voz.' + (karExt(f.name) || 'mp3'), blob: f } : { name: 'voz.wav', blob: await bufferToWAV(karSlide(raw, d)) });
+    await karLoad(k, list);
+    if (k.cor?.rec.voz) { k.cor.rec = { ...k.cor.rec, voz: false }; await karPut(k.song.id + '/coros', k.cor.rec); } // ya no salieron de esta voz
+    if (!k.set.guide) k.set.guide = 0.25;
+    karSave();
+    if (!await karPut(k.song.id + '/pistas', list)) { msg = '⚠️ No hay espacio para guardar la voz de guía. Ensaya sin cerrar la página'; ms = 10000; }
+    toast(msg, ms);
+  });
+}
+
+const karCutsOk = k => !k.cor?.rec.cuts?.length || confirm('Las segundas voces nuevas reemplazan a estas y se pierden los cambios que hiciste por partes. ¿Seguir?');
 function karUploadChoir(input) {
   const files = [...input.files]; input.value = ''; if (!files.length) return;
   const k = kar;
+  if (!karCutsOk(k)) return;
   return karWork('Leyendo las segundas voces', async () => {
     if (files.some(karIsZip)) throw new Error('Para las segundas voces elige el audio suelto. El ZIP completo va en «Pista sin voz»');
     let blob, raw;
@@ -755,7 +787,7 @@ async function karMvsepWait(hash, say, signal) {
 function karMvsepChoir() {
   if (!getAPIKey('mvsep')) { toast('🔑 Guarda primero tu clave de MVSEP. La cuenta es gratis', 7000); nav('settings'); $('mvsepKey').focus(); return; }
   const k = kar;
-  if (k.cor?.rec.cuts?.length && !confirm('Las segundas voces nuevas reemplazan a estas y se pierden los cambios que hiciste por partes. ¿Seguir?')) return;
+  if (!karCutsOk(k)) return;
   return karWork('Preparando la canción', async (say, signal) => {
     if (!hasAudioProxy()) throw new Error('MVSEP solo funciona desde piporadio.vercel.app');
     if (!await loadSongAudio(k.song) || !k.song.buffer) throw new Error('«' + k.song.name + '» no tiene audio guardado');
@@ -882,7 +914,7 @@ function karStop() {
 function karPlay() {
   const k = kar; if (!k) return;
   if (k.src) return karStop();
-  const tap = k.tap, tracks = tap && !k.voc ? [[k.orig, 1]] : k.inst ? karTracks(k) : null;
+  const tap = k.tap, tracks = tap && !k.voc ? [[k.orig, 1]] : k.inst || (k.solo && k.cor) ? karTracks(k) : null;
   if (!tracks) { toast('🎤 Sube primero la pista sin voz'); return; }
   if (S.playing) togglePlay();
   const ctx = getCtx(), out = ctx.createGain(); out.gain.value = volume() || 0.8; out.connect(ctx.destination);
@@ -940,7 +972,7 @@ function karSync() {
   $('karVoiceState').innerHTML = k.inst ? '<i class="fas fa-circle-check"></i> ' + (k.voc ? 'Pista y voz listas' : 'Lista') : 'Pendiente';
   $('karTrackBtn').className = 'st-up ' + (k.inst ? 'btn' : 'btn-pri'); $('karTrackTxt').textContent = k.inst ? 'Cambiar la pista' : 'Subir la pista sin voz';
   $('karSwapBox').hidden = !k.pair || !!k.cor?.rec.zip || !!k.cor?.rec.full; $('karSplit').hidden = !!k.inst; $('karVoiceNote').hidden = !!k.inst;
-  $('karChoirBox').hidden = !k.inst; $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor && !k.cor.rec.full && !k.cor.rec.voz; $('karChoirFindTxt').textContent = k.cor?.rec.full ? 'Quitar la música' : 'Sacarlas en esta computadora'; $('karChoirMvsepTxt').textContent = set.mvsep ? 'Seguir con MVSEP' : k.cor ? 'Volver a sacarlas con MVSEP' : 'Sacarlas con MVSEP'; $('karChoirMvsep').className = k.cor ? 'btn' : 'btn btn-pri'; $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
+  $('karChoirOn').hidden = !k.cor; $('karChoirTxt').textContent = k.cor ? 'Cambiar segundas voces' : 'Subir segundas voces'; $('karChoirNote').hidden = !!k.cor; $('karChoirFind').hidden = !!k.cor && !k.cor.rec.full && !k.cor.rec.voz; $('karChoirFindTxt').textContent = k.cor?.rec.full ? 'Quitar la música' : 'Sacarlas en esta computadora'; $('karChoirMvsepTxt').textContent = set.mvsep ? 'Seguir con MVSEP' : k.cor ? 'Volver a sacarlas con MVSEP' : 'Sacarlas con MVSEP'; $('karChoirUpBtn').className = 'st-up ' + (k.cor ? 'btn' : 'btn-pri'); $('karChoirFull').hidden = !k.cor?.rec.full; $('karChoirMove').hidden = !!k.cor?.rec.full;
   $('karChoirState').innerHTML = !k.cor ? 'Opcional' : set.choir ? '<i class="fas fa-circle-check"></i> Listas' : 'Apagadas';
   $('karChoir').checked = set.choir; $('karChoirVol').value = set.choirVol * 100; $('karChoirVol').style.setProperty('--p', set.choirVol / 1.5); $('karChoirV').textContent = Math.round(set.choirVol * 100) + '%'; if (!set.choir) $('karChoirVol').disabled = true;
   $('karLineState').textContent = lines ? lines + ' renglones' : 'Pendiente';
@@ -948,7 +980,9 @@ function karSync() {
   $('karStale').hidden = !lines || same;
   $('karFix').hidden = !lines || !!k.tap; $('karTap').hidden = !k.tap; $('karSyncBox').hidden = !!k.tap;
   $('karGuideBox').hidden = !k.voc; $('karGuideV').textContent = set.guide ? Math.round(set.guide * 100) + '%' : 'Sin voz';
-  $('karGuide').style.setProperty('--p', set.guide / 0.6);
+  $('karGuide').style.setProperty('--p', set.guide); $('karGuide').value = set.guide * 100; $('karGuideRec').checked = set.guideRec;
+  $('karGuideState').textContent = !k.voc ? 'Opcional' : !set.guide ? 'Apagada' : set.guideRec ? 'También en el video' : 'Solo para ensayar'; $('karGuideTxt').textContent = k.voc ? 'Cambiar la voz' : 'Subir la voz principal';
+  $('karGuideUp').disabled = busy || !k.inst; $('karGuideBtn').classList.toggle('off', !k.inst); $('karGuideNote').textContent = !k.inst ? 'Sube primero la pista sin voz.' : 'Sube la voz sola que te da Suno («Vocals»). Sonará bajita mientras ensayas con «Ver y oír».'; $('karGuideNote').hidden = !!k.voc;
   $('karGo').disabled = busy || !k.inst || !lines; $('karKeep').disabled = busy || !k.inst; $('karPlay').disabled = busy || !k.inst; $('karSeek').disabled = busy || !k.inst || !!k.tap;
   $('karNeed').textContent = !k.inst ? 'Falta la pista sin voz.' : !lines ? 'Falta sincronizar la letra.' : '';
   document.querySelectorAll('#karThemes button').forEach(b => { const on = b.dataset.v === (k.image ? 'image' : set.theme); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
@@ -957,7 +991,8 @@ function karSync() {
 
 // ── 3. Audio y video ──
 async function karAudio(k, say) {
-  const tracks = karTracks(k).filter(([, v]) => v), key = tracks.map(([, v, id]) => id + v).join('/') + '/' + k.set.master;
+  // La guía es para ensayar: solo se graba si se pide.
+  const tracks = karTracks(k).filter(([, v, id]) => v && (id !== 'voc' || k.set.guideRec)), key = tracks.map(([, v, id]) => id + v).join('/') + '/' + k.set.master;
   if (k.out?.key === key) return k.out.buffer;
   let buffer = await karMix(tracks, k.inst.length);
   if (k.set.master) {
@@ -1049,14 +1084,14 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="opt-note" id="karLong" hidden></div>
         <div class="opt-note" id="karSwapBox">¿Se oye la voz en lugar de la música? <button class="st-chip sm" id="karSwap">Intercambiar</button></div>
         <div class="opt-note" id="karVoiceNote">Sube el ZIP de Get Stems de Suno tal como se descarga, o solo la pista sin voz. «Quitar la voz» la saca de la canción con tu saldo de ElevenLabs.</div>
-        <div id="karChoirBox" class="kar-choir" hidden><div class="kar-h"><b>Segundas voces</b><span id="karChoirState"></span></div>
+        <div id="karChoirBox" class="kar-choir"><div class="kar-h"><b>Segundas voces (coros)</b><span id="karChoirState"></span></div>
           <div id="karChoirOn"><label class="vc-check"><input type="checkbox" id="karChoir"> <span>Que suenen en el karaoke</span></label>
             <div class="opt"><label class="opt-l" for="karChoirVol">Volumen</label><input type="range" class="tick" id="karChoirVol" min="0" max="150" step="5"><output class="opt-v" id="karChoirV"></output></div>
             <div class="ed-row"><span id="karChoirMove">Si no van a tiempo <button class="st-chip sm" id="karChoirEarly">Antes</button> <button class="st-chip sm" id="karChoirLate">Después</button></span><span class="st-sp"></span><button class="st-chip sm" id="karChoirSolo"><i class="fas fa-headphones"></i> Oír solas</button><button class="st-chip sm" id="karChoirDel">Quitar</button></div><div class="opt-note" id="karChoirFull">Estas segundas voces traen música. «Quitar la música» las deja limpias sin repetir el paso largo.</div>${CUT_HTML}</div>
-          <button class="btn btn-pri" id="karChoirMvsep"><i class="fas fa-people-group"></i> <span id="karChoirMvsepTxt"></span></button>
+          <label class="btn btn-pri st-up" id="karChoirUpBtn"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karChoirTxt"></span><input type="file" id="karChoirUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
+          <button class="btn" id="karChoirMvsep"><i class="fas fa-people-group"></i> <span id="karChoirMvsepTxt"></span></button>
           <button class="btn" id="karChoirFind"><i class="fas fa-wand-magic-sparkles"></i> <span id="karChoirFindTxt"></span></button>
-          <label class="btn st-up"><i class="fas fa-arrow-up-from-bracket"></i> <span id="karChoirTxt"></span><input type="file" id="karChoirUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
-          <div class="opt-note" id="karChoirNote">Con MVSEP salen mejor. Necesitas una cuenta gratis en mvsep.com y su clave en Ajustes. También puedes sacarlas en esta computadora, con menos calidad, o subirlas si ya las tienes aparte.</div>
+          <div class="opt-note" id="karChoirNote">Sube el audio que trae solo los coros, como el «Back vocals» de MVSEP o el «Backing Vocals» de Suno. Si no lo tienes, sácalo de la canción: con MVSEP sale mejor, con una cuenta gratis y su clave en Ajustes.</div>
           <div class="opt-note">MVSEP recibe la canción completa. Según sus normas la borra en unos 2 días y los resultados en unos 4.</div></div></div>
       <div class="card kar-card"><div class="kar-h"><b>2. Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
@@ -1073,7 +1108,11 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="kar-play"><button class="st-chip" id="karPlay"></button><input type="range" class="tick" id="karSeek" min="0" max="1000" value="0" aria-label="Posición"></div>
       <div class="two-col"><div><label class="lbl" for="karTitle">Título</label><input class="inp" id="karTitle" maxlength="80"></div><div><label class="lbl" for="karArtist">Artista</label><input class="inp" id="karArtist" maxlength="80"></div></div>
       <div class="kar-themes" id="karThemes" role="group" aria-label="Fondo">${Object.entries(KAR.THEMES).map(([k, t]) => `<button class="st-chip sm" data-v="${k}"><i style="background:${t.bg[0]}"></i>${t.name}</button>`).join('')}<button class="st-chip sm" data-v="image">Mi imagen</button></div><input type="file" id="karImage" accept="image/*" hidden>
-      <div class="opt" id="karGuideBox"><label class="opt-l" for="karGuide">Voz de guía</label><input type="range" class="tick" id="karGuide" min="0" max="60" step="5"><output class="opt-v" id="karGuideV"></output></div>
+      <div class="kar-guide"><div class="kar-h"><b>Voz de guía para ensayar</b><span id="karGuideState"></span></div>
+        <div id="karGuideBox"><div class="opt"><label class="opt-l" for="karGuide">Volumen</label><input type="range" class="tick" id="karGuide" min="0" max="100" step="5"><output class="opt-v" id="karGuideV"></output></div>
+          <label class="vc-check"><input type="checkbox" id="karGuideRec"> <span>Grabarla también en el video y en la pista guardada</span></label></div>
+        <label class="btn st-up" id="karGuideBtn"><i class="fas fa-microphone"></i> <span id="karGuideTxt"></span><input type="file" id="karGuideUp" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
+        <div class="opt-note" id="karGuideNote"></div></div>
       <label class="vc-check"><input type="checkbox" id="karMaster"> <span>Masterizar el audio al volumen de YouTube</span></label>
       <div class="ed-tools kar-go"><button class="btn-pri" id="karGo"><i class="fas fa-film"></i> Crear el video</button><button class="btn" id="karKeep"><i class="fas fa-music"></i> Guardar solo la pista</button></div>
       <div class="opt-note" id="karNeed"></div>
@@ -1114,6 +1153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try { k.image = await createImageBitmap(f); karPut(k.song.id + '/fondo', f); karSave(); } catch (err) { toast('⚠️ No se pudo leer la imagen. Prueba con JPG o PNG'); }
     if (kar === k) { karSync(); karRefresh(); }
   });
+  on('karGuideUp', 'change', e => karUploadGuide(e.target)); on('karGuideRec', 'change', e => { kar.set.guideRec = e.target.checked; karSave(); karSync(); });
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; karLevels(); karSave(); karSync(); });
   cutStart();
   on('karChoirFind', 'click', karFindChoir);

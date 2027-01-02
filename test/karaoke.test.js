@@ -102,7 +102,7 @@ test('la copia es un ZIP válido y lo ajeno se limpia al recuperarla', async () 
   const back = await ctx.unzip(await zip.arrayBuffer());
   assert.deepEqual(back.map(f => [f.name, Buffer.from(f.data).toString()]), [['karaoke.json', '{"a":1}'], ['canción.mp3', 'abc']]);
   const c = plain(ctx.karCleanSet({ title: 5, theme: 'constructor', guide: 9, lines: [{ w: [['hola', 1, 2], ['x', 'y', 3]] }, { w: 'no' }, null], extra: 1 }));
-  assert.equal(c.title, ''); assert.equal(c.theme, 'noche'); assert.equal(c.guide, 0.6); assert.equal(c.extra, undefined);
+  assert.equal(c.title, ''); assert.equal(c.theme, 'noche'); assert.equal(c.guide, 1); assert.equal(c.guideRec, false); assert.equal(c.extra, undefined);
   assert.deepEqual(c.lines, [{ a: 1, b: 2, w: [['hola', 1, 2]] }]);
   assert.equal(plain(ctx.karCleanSet(null)).lines, null);
 });
