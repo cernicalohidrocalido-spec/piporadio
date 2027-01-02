@@ -14,9 +14,8 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 - 🥁 **Batería con physical modeling** — kick con pitch-drop físico, snare con noise burst, hi-hats, congas, clave
 - 🎤 **Vocal Chain profesional** — 12 etapas: HPF → De-esser × 2 → Compresor dual → EQ 4 bandas → Harmonic Exciter → Plate Reverb → Limiter
 - 🧬 **DNA de estilo** — sube una canción de referencia y el sistema detecta BPM, tonalidad, género y produce un prompt preciso
-- 🎚️ **Mezclador multipista** — faders, mute/solo, VU meters, panorámica, cadena master
+- 🎚️ **Mezclar** (`mezclar.js`) — las pistas del ZIP de Suno, cada una con volumen, silenciar, oír sola, lado, graves, agudos, eco y repetición; empareja volúmenes midiendo cada pista, y guarda, descarga o pasa a Masterizar el resultado
 - 💿 **Masterización** — equilibrio tonal por género, compresor de 3 bandas, imagen estéreo, limitador true peak y volumen medido en LUFS (ITU-R BS.1770); exporta WAV 24-bit y MP3 320 kbps ([LAME](https://lame.sourceforge.net) vía lamejs, LGPL)
-- 🎛️ **Auto-Mix** — optimización automática de mezcla por género
 - 📦 **Export WAV/ZIP** — stems individuales o mezcla final lossless
 - 🎁 **Canciones por ocasión** (`ocasion.js`, `ocasion.css`) — con un nombre y una anécdota prepara letra, título y estilo para pegar en Suno o crear en la app; la letra la escribe Claude con la clave del usuario
 - 🎤 **Cover, rehacer un tramo y alargar** (`remix.js`) — cambia la letra, el estilo o la voz de una canción con Suno
@@ -114,7 +113,7 @@ Configúralas en **Ajustes** dentro de la app:
 
 ## 📁 Estructura
 
-- `index.html`: las pantallas, el mezclador y la masterización
+- `index.html`: las pantallas y la masterización
 - `studio.js`, `suno-audio.js`, `remix.js`, `generation-engine.js`: crear canciones y covers
 - `voice.js`: voz clonada y separación de la voz
 - `karaoke.js`, `karaoke-estilo.js`, `karaoke-tono.js`, `tono-worker.js`, `karaoke-publicar.js`, `karaoke-lote.js`, `choir-edit.js`, `coros.mjs`: karaoke y videos

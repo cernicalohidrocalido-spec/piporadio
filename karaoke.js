@@ -438,7 +438,7 @@ async function karPut(key, value) {
 // Pistas ya pagadas, para que «Cantar con mi voz» tampoco las cobre otra vez.
 async function karStems(id) { const f = await karGet(id + '/pistas'); if (!f?.some(x => isVocalStem(x.name))) return null;
   const c = await karGet(id + '/coros'); return c?.zip ? [...f, { name: 'coros.mp3', blob: c.blob }] : f; } // del mismo ZIP: sin ellas faltaría parte de la canción
-function dropKaraoke(id) { for (const x of ['pistas', 'coros', 'fondo']) karPut(id + '/' + x); }
+function dropKaraoke(id) { for (const x of ['pistas', 'coros', 'fondo', 'mezcla']) karPut(id + '/' + x); }
 
 // ════════════════════════════════════════════
 // PANTALLA
@@ -661,9 +661,9 @@ function karQuiet(buf) {
   const e = envelope(toMono(buf), buf.sampleRate), gate = e.reduce((m, v) => Math.max(m, v), 0) * 0.03;
   return e.filter(v => v <= gate).length / (e.length || 1);
 }
-// Devuelve la pista y la voz; en «coros», las segundas voces si venían.
-async function karImport(files) {
-  let list = [];
+// Los audios de unos archivos sueltos o de un ZIP, sin la canción entera ni versiones repetidas.
+async function karOpenFiles(files) {
+  const list = [];
   for (const f of files) {
     if (!karIsZip(f)) { list.push({ name: f.name, blob: f }); continue; }
     const data = await f.arrayBuffer().catch(e => { console.warn('ZIP:', e); throw new Error('El navegador no pudo leer el ZIP de tu disco (' + Math.round(f.size / 1e6) + ' MB). Si está en OneDrive, cópialo antes a Descargas'); });
@@ -672,7 +672,11 @@ async function karImport(files) {
     if (!songs.length) throw new Error('El ZIP no trae audios que el navegador pueda leer. Trae: ' + (inside.map(x => x.name).slice(0, 4).join(', ') || 'nada'));
     list.push(...songs.map(x => ({ name: x.name, blob: new Blob([x.data], { type: KAR_TYPES[karExt(x.name)] }) })));
   }
-  if (list.length > 2) list = await karOnce(list);
+  return list.length > 2 ? karOnce(list) : list;
+}
+// Devuelve la pista y la voz; en «coros», las segundas voces si venían.
+async function karImport(files) {
+  const list = await karOpenFiles(files);
   const ch = list.length > 1 ? karChoirs(list.map(x => x.name)) : [], choirs = list.filter((_, i) => ch[i]);
   if (choirs.length) {
     const rest = list.filter((_, i) => !ch[i]), names = karTails(rest.map(x => x.name));
@@ -1306,7 +1310,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <div id="karOne">${lote.strip}
   <div id="karEmpty">
     <label class="card kar-drop" id="karDrop"><i class="fas fa-cloud-arrow-up"></i><b>Sube el ZIP de tu canción</b><span>Elígelo o arrástralo aquí. Te lo da Suno al separar la voz y ya trae todo el audio.<br>También puedes empezar con la canción en MP3 o WAV.</span><input type="file" id="karUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip"></label>
-    ${sunoGuide}
+    ${sunoGuide()}
     <div class="kar-how" aria-hidden="true">${karSteps.list.map(([, t, , how], i) => `<div><i>${i + 1}</i><span><b>${t}</b>${how}</span></div>`).join('')}</div>
     <div class="card kar-card" id="karPick"><label class="lbl" for="karSong">O elige una canción de tu Librería</label><select class="inp" id="karSong"></select></div>
     <div class="card kar-card" id="karHist" hidden><div class="kar-h"><b>Mis karaokes</b><span id="karHistN"></span></div><div id="karHistList"></div>

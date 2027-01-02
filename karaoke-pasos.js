@@ -2,11 +2,11 @@
 // Karaoke, por pasos: Audio, Letra, Aspecto y Video. Se ve uno a la vez y se puede saltar entre ellos.
 // El paso vive en kar.step y no se guarda con la canción.
 // Cómo sacar las pistas en Suno, con los nombres de https://help.suno.com/en/articles/13925185
-const sunoGuide = `<details class="card kar-card kar-fold kar-suno"><summary>Cómo sacar las pistas en Suno sin perder los coros</summary><ol>
+const sunoGuide = (title = 'Cómo sacar las pistas en Suno sin perder los coros', last = 'Sube aquí ese ZIP sin abrirlo. Piporadio quita la voz principal y deja los coros, que vienen en <b>Backing Vocals</b>.') => `<details class="card kar-card kar-fold kar-suno"><summary>${title}</summary><ol>
   <li>En tu Biblioteca de Suno, abre el menú <b>⋯</b> de la canción (More Actions).</li>
   <li>Elige <b>Get Stems</b> y después <b>Auto Split</b>, que separa hasta 12 pistas. Pulsa <b>Extract</b>.</li>
   <li>Cuando termine, descarga <b>todas</b> las pistas juntas, en un ZIP.</li>
-  <li>Sube aquí ese ZIP sin abrirlo. Piporadio quita la voz principal y deja los coros, que vienen en <b>Backing Vocals</b>.</li></ol>
+  <li>${last}</li></ol>
   <div class="opt-note">Auto Split cuesta 50 créditos de Suno por canción y pide plan Pro o Premier. «Split from Mix» cuesta menos, pero puede dejarte sin los coros. Suno cambia a veces estos nombres y precios: <a href="https://help.suno.com/en/articles/13925185" target="_blank" rel="noopener">ver su ayuda</a>.</div></details>`;
 const karSteps = {
   // [id, nombre, icono, explicación de la portada]

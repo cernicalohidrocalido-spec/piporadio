@@ -11,8 +11,8 @@ h2.sec-title{font-size:20px;margin:0}
 .tabbar{display:none}
 
 /* ── Reproductor: aparece al elegir una canción ── */
-body.no-song:not([data-page=mixer]){--ph:0px}
-body.no-song:not([data-page=mixer]) .player{display:none}
+body.no-song{--ph:0px}
+body.no-song .player{display:none}
 
 /* ── Inicio ── */
 .home-acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 36px}
