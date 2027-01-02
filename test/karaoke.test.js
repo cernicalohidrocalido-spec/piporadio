@@ -128,3 +128,17 @@ test('de una copia solo entran tramos con sentido', () => {
   assert.deepEqual(plain(ctx.cutClean([[1, 2, 0], [3, 2, 0], 'x', [4, 5, 9], [NaN, 1, 1], [-1, 2, 0]])), [[1, 2, 0], [4, 5, 1.5]]);
   assert.deepEqual(plain(ctx.cutClean(null)), []);
 });
+
+// ── Auto split de Suno ──
+test('reconoce las pistas aunque el título lleve «voz» y venga la canción entera', () => {
+  const T = 'Todo se acabo mvoz', names = [T + '.wav', ...['Vocals', 'Backing Vocals', 'Drums', 'Bass'].map(x => T + ' (' + x + ').wav')];
+  const tails = plain(ctx.karTails(names));
+  assert.equal(tails[0], ''); assert.ok(!/mvoz/.test(tails.join()));
+  assert.deepEqual(tails.map(x => vm.runInContext('karWhole', ctx)(x)), [true, false, false, false, false]);
+  assert.deepEqual(plain(ctx.karChoirs(names)), [false, false, true, false, false]);
+});
+test('distingue instrumento y versión', () => {
+  const p = x => plain(ctx.karPart(x));
+  for (const [x, part, v] of [['(Backing Vocals)', 'backing vocals', 1], ['Backing Vocals V2', 'backing vocals', 2], ['(Drums) (2)', 'drums', 2], ['3 Bass', 'bass', 1], ['(Synth_v10)', 'synth', 10], ['FX', 'fx', 1]])
+    assert.deepEqual(p(x), { part, v }, x);
+});
