@@ -451,13 +451,13 @@ async function karGiveBack(k) { // deja la voz como estaba antes de separarla
   await karLoad(k, list); await karPut(k.song.id + '/pistas', list);
 }
 async function karSetChoir(k, rec) { await karLoadChoir(k, rec); return karPut(k.song.id + '/coros', rec); }
-// Lo que suena: la pista, las segundas voces, las partes de la voz que se dejaron y, si se quiere, el resto de guía.
+// Lo que suena, en el tono elegido (karaoke-tono.js): la pista, las segundas voces, las partes de la voz que se dejaron y, si se quiere, el resto de guía.
 function karTracks(k) {
-  const { set } = k;
-  const still = k.inst ? [[k.inst, 0, 'inst']] : [];
-  if (k.solo === 'cor' && k.cor) return [...still, [k.cor.buf, 1, 'cor']];
-  if (k.solo === 'voc' && k.voc) return [...still, [k.voc, 1, 'voc']];
-  return [[k.inst, 1, 'inst'], ...(k.cor ? [[k.cor.buf, set.choir ? set.choirVol : 0, 'cor']] : []), ...(!k.voc ? [] : k.tap ? [[k.voc, 1, 'voc']] : [[voiceParts(k).rest, set.guide, 'voc'], ...(voiceParts(k).kept ? [[voiceParts(k).kept, 1, 'keep']] : [])])];
+  const { set } = k, tuned = b => k.tap ? b : karTuned(k, b), inst = tuned(k.inst), cor = k.cor && (k.tap ? k.cor.buf : karTunedChoir(k));
+  const still = k.inst ? [[inst, 0, 'inst']] : [];
+  if (k.solo === 'cor' && k.cor) return [...still, [cor, 1, 'cor']];
+  if (k.solo === 'voc' && k.voc) return [...still, [tuned(k.voc), 1, 'voc']];
+  return [[inst, 1, 'inst'], ...(k.cor ? [[cor, set.choir ? set.choirVol : 0, 'cor']] : []), ...(!k.voc ? [] : k.tap ? [[k.voc, 1, 'voc']] : [[voiceParts(k).rest, set.guide, 'voc'], ...(voiceParts(k).kept ? [[voiceParts(k).kept, 1, 'keep']] : [])])];
 }
 // Adelanta (sec > 0) o atrasa una pista para que empiece a la vez que la canción.
 function karSlide(buf, sec) {
@@ -543,7 +543,7 @@ function karCleanSet(x) {
   const lines = (Array.isArray(x.lines) ? x.lines : []).slice(0, 2000).map(l => [(Array.isArray(l?.w) ? l.w : []).filter(w => Array.isArray(w) && typeof w[0] === 'string' && w[0] && Number.isFinite(w[1]) && Number.isFinite(w[2])).map(w => [w[0].slice(0, 200), w[1], w[2]]), l?.v]).filter(([w]) => w.length).map(([w, v]) => karLine(w, v));
   const color = v => /^#[\da-f]{6}$/i.test(v) ? v : '';
   return { title: str(x.title, 80), artist: str(x.artist, 80), lyrics: str(x.lyrics, 20000), lines: lines.length ? lines : null, theme: Object.hasOwn(KAR.THEMES, x.theme) ? x.theme : 'noche',
-    guide: num(x.guide, 0, 1, 0), guideRec: x.guideRec === true, keep: cutClean(x.keep, 0), choir: x.choir !== false, choirVol: num(x.choirVol, 0, 1.5, 1), master: x.master !== false, shift: num(x.shift, -3, 3, 0),
+    guide: num(x.guide, 0, 1, 0), guideRec: x.guideRec === true, keep: cutClean(x.keep, 0), choir: x.choir !== false, choirVol: num(x.choirVol, 0, 1.5, 1), master: x.master !== false, shift: num(x.shift, -3, 3, 0), tone: Math.round(num(x.tone, -6, 6, 0)),
     font: Object.hasOwn(KAR.FONTS, x.font) ? x.font : 'clara', size: Object.hasOwn(KAR.SIZES, x.size) ? x.size : 'm', sung: color(x.sung), sung2: color(x.sung2), motion: x.motion === true, duet: x.duet === true, names: [0, 1].map(i => str(x.names?.[i], 30)),
     uid: /^[\w-]{8,64}$/.test(x.uid) ? x.uid : crypto.randomUUID(), at: num(x.at, 0, Date.now(), Date.now()), ...(x.made ? { made: num(x.made, 0, Date.now(), 1) } : {}) };
 }
@@ -1049,7 +1049,9 @@ function karPlay() {
   if (k.src) return karStop();
   const tap = k.tap, tracks = tap && !k.voc ? [[k.orig, 1]] : k.inst || (k.solo === 'cor' && k.cor) ? karTracks(k) : null;
   if (!tracks) { toast('🎤 Sube primero la pista sin voz'); return; }
+  if (!tap && karToneTodo(k).length) return karTunePlay(k);
   if (S.playing) togglePlay();
+  k.played = k.set.tone || 0;
   const ctx = getCtx(), out = ctx.createGain(); out.gain.value = volume() || 0.8; out.connect(ctx.destination);
   if (k.at >= karTotal() - 0.1) k.at = 0;
   k.from = k.at; k.t0 = ctx.currentTime + 0.05;
@@ -1120,15 +1122,20 @@ function karSync() {
   $('karGo').disabled = busy || !k.inst || !lines; $('karKeep').disabled = busy || !k.inst; $('karPlay').disabled = busy || !k.inst; $('karSeek').disabled = busy || !k.inst || !!k.tap;
   $('karNeed').textContent = !k.inst ? 'Falta la pista sin voz.' : !lines ? 'Falta sincronizar la letra.' : '';
   document.querySelectorAll('#karThemes button').forEach(b => { const on = b.dataset.v === (k.image ? 'image' : set.theme); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  karStyle.sync(); cutSync(); karButtons();
+  karStyle.sync(); karTone.sync(); cutSync(); karButtons();
 }
 
 // ── 3. Audio y video ──
-async function karAudio(k, say) {
+async function karAudio(k, say, signal) {
+  await karTuneUp(k, say, signal);
   // La guía es para ensayar: solo se graba si se pide.
-  const tracks = karTracks(k).filter(([, v, id]) => v && (id !== 'voc' || k.set.guideRec)), key = tracks.map(([, v, id]) => id + v).join('/') + '/' + k.set.master;
+  const tracks = karTracks(k).filter(([, v, id]) => v && (id !== 'voc' || k.set.guideRec)), key = tracks.map(([, v, id]) => id + v).join('/') + '/' + k.set.master + '/' + (k.set.tone || 0);
   if (k.out?.key === key) return k.out.buffer;
   let buffer = await karMix(tracks, k.inst.length);
+  if (k.set.tone && !k.set.master) { // al cambiar el tono los picos crecen un poco: que no se recorten
+    const all = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c)), top = all.reduce((m, d) => d.reduce((a, v) => Math.max(a, Math.abs(v)), m), 0);
+    if (top > 0.98) for (const d of all) for (let i = 0; i < d.length; i++) d[i] *= 0.98 / top;
+  }
   if (k.set.master) {
     say('Masterizando el audio');
     const r = await masterJob('master', buffer, { genre: 'pop', reference: null, targetLufs: TARGET_LUFS.youtube, autoEq: 0.6, eq: [0, 0, 0, 0], comp: { amount: 0.35, ratio: 2 }, width: 1.05, sat: 0.1, limiter: true, ceiling: -1 });
@@ -1179,9 +1186,9 @@ async function karRender(k, buffer, say, signal) {
 function karMakeVideo() {
   const k = kar;
   return karWork('Preparando el audio', async (say, signal) => {
-    const buffer = await karAudio(k, say); signal.throwIfAborted();
+    const buffer = await karAudio(k, say, signal); signal.throwIfAborted();
     const { blob, ext } = await karRender(k, buffer, say, signal);
-    const name = (k.set.title || k.song.name).replace(/[\\/:*?"<>|]/g, '_') + ' (karaoke).' + ext, a = $('karPlayer');
+    const name = (k.set.title || k.song.name).replace(/[\\/:*?"<>|]/g, '_') + toneTag(k) + '.' + ext, a = $('karPlayer');
     if (a.src) URL.revokeObjectURL(a.src);
     a.src = URL.createObjectURL(blob); $('karVideo').hidden = false; $('karSize').textContent = name + ' · ' + (blob.size / 1e6).toFixed(0) + ' MB';
     $('karDown').onclick = () => triggerDownload(blob, name);
@@ -1191,9 +1198,10 @@ function karMakeVideo() {
 }
 function karKeepTrack() {
   const k = kar;
-  return karWork('Preparando la pista', async say => {
-    const buffer = await karAudio(k, say), { song } = k;
-    const fresh = { id: Date.now(), name: song.name + ' (karaoke)', genre: song.genre, orchStyle: song.orchStyle, bpm: song.bpm, key: song.key, artSeed: song.artSeed, ws: song.ws, prompt: '', lyrics: '',
+  return karWork('Preparando la pista', async (say, signal) => {
+    const buffer = await karAudio(k, say, signal), { song } = k;
+    signal.throwIfAborted();
+    const fresh = { id: Date.now(), name: song.name + toneTag(k), genre: song.genre, orchStyle: song.orchStyle, bpm: song.bpm, key: toneKey(song.key, k.set.tone), artSeed: song.artSeed, ws: song.ws, prompt: '', lyrics: '',
       instrumental: true, source: 'karaoke', createdAt: new Date().toISOString(), buffer, duration: Math.round(buffer.duration),
       audioBlob: await masterJob('mp3', buffer).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; }) };
     addSong(fresh);
@@ -1240,6 +1248,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="kar-side"><div class="card kar-card"><div class="kar-h"><b>3. Video</b><span id="karTime"></span></div>
       <canvas id="karCanvas" width="${KAR.W}" height="${KAR.H}" role="img" aria-label="Vista previa del video"></canvas>
       <div class="kar-play"><button class="st-chip" id="karPlay"></button><input type="range" class="tick" id="karSeek" min="0" max="1000" value="0" aria-label="Posición"></div>
+      ${karTone.html}
       <div class="two-col"><div><label class="lbl" for="karTitle">Título</label><input class="inp" id="karTitle" maxlength="80"></div><div><label class="lbl" for="karArtist">Artista</label><input class="inp" id="karArtist" maxlength="80"></div></div>
       <div class="kar-themes" id="karThemes" role="group" aria-label="Fondo">${Object.entries(KAR.THEMES).map(([k, t]) => `<button class="st-chip sm" data-v="${k}"><i style="background:${t.bg[0]}"></i>${t.name}</button>`).join('')}<button class="st-chip sm" data-v="image">Mi imagen</button></div><input type="file" id="karImage" accept="image/*" hidden>
       ${karStyle.html}
@@ -1290,7 +1299,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   on('karGuideUp', 'change', e => karUploadGuide(e.target)); on('karGuideRec', 'change', e => { kar.set.guideRec = e.target.checked; karSave(); karSync(); });
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; karLevels(); karSave(); karSync(); });
-  choirPanel.start(); voicePanel.start(); karStyle.start();
+  choirPanel.start(); voicePanel.start(); karStyle.start(); karTone.start();
   on('karChoirFind', 'click', karFindChoir);
   on('karChoirMvsep', 'click', karMvsepChoir);
   on('karChoirSolo', 'click', () => { const k = kar, was = k.solo === 'cor'; karStop(); if (!was) { k.solo = 'cor'; karPlay(); } });

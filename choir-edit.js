@@ -45,8 +45,8 @@ function cutCopy(src, cuts, base) {
 }
 // La voz principal en dos: lo que se deja en el karaoke y el resto, que solo sirve de guía.
 function voiceParts(k) {
-  const keep = k.set.keep || [];
-  if (k.parts?.voc !== k.voc || k.parts.keep !== keep) k.parts = keep.length ? { voc: k.voc, keep, kept: cutCopy(k.voc, keep, 0), rest: cutCopy(k.voc, keep.map(([a, b]) => [a, b, 0])) } : { voc: k.voc, keep, kept: null, rest: k.voc };
+  const keep = k.set.keep || [], voc = karTuned(k, k.voc);
+  if (k.parts?.voc !== voc || k.parts.keep !== keep) k.parts = keep.length ? { voc, keep, kept: cutCopy(voc, keep, 0), rest: cutCopy(voc, keep.map(([a, b]) => [a, b, 0])) } : { voc, keep, kept: null, rest: voc };
   return k.parts;
 }
 // Las segundas voces tal como suenan: retocadas y colocadas a tiempo.

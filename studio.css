@@ -328,6 +328,10 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .cut-head{width:2px;margin-left:-1px;background:var(--txt)}
 .cut-tools .opt{margin:0}
 .cut-edit button:disabled{opacity:.45;cursor:not-allowed}
+.kar-tone{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:0 0 6px}
+.kar-tone .opt-l{min-width:0}
+.kar-tone-b{display:flex;align-items:center;gap:6px}
+.kar-tone-b output{min-width:118px;text-align:center;font-weight:600;font-size:13px}
 .kar-guide{margin:14px 0;padding-top:14px;border-top:1px solid var(--border2)}
 .kar-guide .opt{margin:0 0 8px}
 .kar-guide .btn{margin-top:8px}
