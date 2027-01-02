@@ -1164,11 +1164,13 @@ function karSync() {
   $('karGo').disabled = busy || !k.inst || !lines; $('karKeep').disabled = busy || !k.inst; $('karPlay').disabled = busy || !k.inst; $('karSeek').disabled = busy || !k.inst || !!k.tap;
   $('karNeed').textContent = !k.inst ? 'Falta la pista sin voz.' : !lines ? 'Falta sincronizar la letra.' : '';
   document.querySelectorAll('#karThemes button').forEach(b => { const on = b.dataset.v === (k.image ? 'image' : set.theme); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  karStyle.sync(); karTone.sync(); karClip.sync(); karPost.sync(); cutSync(); karButtons();
+  karStyle.sync(); karTone.sync(); karClip.sync(); karPost.sync(); karBatch.sync(); cutSync(); karButtons();
 }
 
 // ── 3. Audio y video ──
-async function karAudio(k, say, signal) {
+// guide: volumen de la guía para esta vez (varios videos a la vez); sin él, lo que diga la canción.
+async function karAudio(k, say, signal, guide) {
+  if (guide !== undefined) k = Object.assign(Object.create(k), { out: null, set: { ...k.set, guide, guideRec: guide > 0 } });
   await karTuneUp(k, say, signal);
   // La guía es para ensayar: solo se graba si se pide.
   const tracks = karTracks(k).filter(([, v, id]) => v && (id !== 'voc' || k.set.guideRec)), key = tracks.map(([, v, id]) => id + v).join('/') + '/' + k.set.master + '/' + (k.set.tone || 0);
@@ -1187,51 +1189,62 @@ async function karAudio(k, say, signal) {
   k.out = { key, buffer };
   return buffer;
 }
+const karNew = fresh => ({ fresh, format: fresh() });
 async function karFormat(M, buffer, { W, H }) {
   const v = { width: W, height: H, bitrate: 6e6, frameRate: KAR.FPS }, a = { numberOfChannels: buffer.numberOfChannels, sampleRate: buffer.sampleRate };
   const ok = async (vc, ac, rate) => typeof VideoEncoder !== 'undefined' && await M.canEncodeVideo(vc, v) && await M.canEncodeAudio(ac, { ...a, bitrate: rate });
-  if (await ok('avc', 'aac', 192e3)) return { ext: 'mp4', video: 'avc', audio: 'aac', rate: 192e3, format: new M.Mp4OutputFormat({ fastStart: 'in-memory' }) };
-  for (const vc of ['vp9', 'vp8']) if (await ok(vc, 'opus', 160e3)) return { ext: 'webm', video: vc, audio: 'opus', rate: 160e3, format: new M.WebMOutputFormat() };
+  if (await ok('avc', 'aac', 192e3)) return { ext: 'mp4', video: 'avc', audio: 'aac', rate: 192e3, ...karNew(() => new M.Mp4OutputFormat({ fastStart: 'in-memory' })) };
+  for (const vc of ['vp9', 'vp8']) if (await ok(vc, 'opus', 160e3)) return { ext: 'webm', video: vc, audio: 'opus', rate: 160e3, ...karNew(() => new M.WebMOutputFormat()) };
   throw new Error('Este navegador no puede crear videos. Abre Piporadio en Chrome o Edge, en una computadora');
 }
-async function karRender(k, buffer, say, signal) {
+// buffers: uno o varios audios para la misma imagen. Se dibuja y se comprime una sola vez, y sale un video por audio.
+// say(texto, parte hecha de 0 a 1)
+async function karRender(k, buffers, say, signal) {
+  const [buffer] = buffers;
   if (!window.Mediabunny) await masterLoadScript('lib/mediabunny.min.js');
   const M = Mediabunny, shape = karShape(k), f = await karFormat(M, buffer, shape), { FPS } = KAR, total = buffer.duration;
   const c = document.createElement('canvas'); c.width = shape.W; c.height = shape.H;
   const look = karLook(k), start = look.clip ? look.clip[0] : 0; // de un tramo, buffer ya viene recortado
   const g = c.getContext('2d', { alpha: false }), scene = (await karFontReady(k.set), karScene(g, karClip.lines(k), look)), frames = Math.ceil((look.clip ? total : karEndAt(scene, total)) * FPS);
-  const out = new M.Output({ format: f.format, target: new M.BufferTarget() });
-  const video = new M.CanvasSource(c, { codec: f.video, bitrate: 6e6, keyFrameInterval: 2 }), audio = new M.AudioBufferSource({ codec: f.audio, bitrate: f.rate });
-  out.addVideoTrack(video, { frameRate: FPS }); out.addAudioTrack(audio);
-  await out.start();
+  const queue = [], onEncodedPacket = (packet, meta) => { if (buffers.length > 1) queue.push([packet, meta]); };
+  const outs = buffers.map((buf, i) => {
+    const out = new M.Output({ format: i ? f.fresh() : f.format, target: new M.BufferTarget() }), audio = new M.AudioBufferSource({ codec: f.audio, bitrate: f.rate });
+    const video = i ? new M.EncodedVideoPacketSource(f.video) : new M.CanvasSource(c, { codec: f.video, bitrate: 6e6, keyFrameInterval: 2, onEncodedPacket });
+    out.addVideoTrack(video, { frameRate: FPS }); out.addAudioTrack(audio); return { out, video, audio, buf };
+  });
+  const [main, ...rest] = outs, share = async () => { while (queue.length) { const [packet, meta] = queue.shift(); for (const o of rest) await o.video.add(packet, meta); } };
   try {
+    for (const o of outs) await o.out.start();
     const sr = buffer.sampleRate;
     for (let n = 0; n < frames; n++) {
       if (n % FPS === 0) { // audio y video avanzan juntos, de segundo en segundo
         signal.throwIfAborted();
-        const from = n / FPS * sr, len = Math.min(sr, buffer.length - from);
-        if (len > 0) {
-          const part = new AudioBuffer({ length: len, numberOfChannels: buffer.numberOfChannels, sampleRate: sr });
-          for (let ch = 0; ch < buffer.numberOfChannels; ch++) part.copyToChannel(buffer.getChannelData(ch).subarray(from, from + len), ch);
+        for (const { audio, buf } of outs) {
+          const from = n / FPS * sr, len = Math.min(sr, buf.length - from); if (len <= 0) continue;
+          const part = new AudioBuffer({ length: len, numberOfChannels: buf.numberOfChannels, sampleRate: sr });
+          for (let ch = 0; ch < buf.numberOfChannels; ch++) part.copyToChannel(buf.getChannelData(ch).subarray(from, from + len), ch);
           await audio.add(part);
         }
-        say('Creando el video, ' + Math.floor(n / frames * 100) + '%');
+        await share();
+        say('Creando el video, ' + Math.floor(n / frames * 100) + '%', n / frames);
         await new Promise(r => { const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0); }); // deja responder a la página, también en segundo plano
       }
       karDraw(g, scene, start + n / FPS, total);
-      await video.add(n / FPS, 1 / FPS);
+      await main.video.add(n / FPS, 1 / FPS);
     }
-    say('Terminando el video');
-    await out.finalize();
-  } catch (e) { await out.cancel().catch(() => {}); throw e; }
-  return { blob: new Blob([out.target.buffer], { type: 'video/' + f.ext }), ext: f.ext };
+    say('Terminando el video', 1);
+    await main.out.finalize(); await share();
+    for (const o of rest) await o.out.finalize();
+  } catch (e) { for (const o of outs) await o.out.cancel().catch(() => {}); throw e; }
+  return { blobs: outs.map(o => new Blob([o.out.target.buffer], { type: 'video/' + f.ext })), ext: f.ext };
 }
+const karFileName = (k, tags) => (k.set.title || k.song.name).replace(/[\\/:*?"<>|]/g, '_') + toneTag(k).replace(/\)$/, tags + ')');
 function karMakeVideo() {
   const k = kar;
   return karWork('Preparando el audio', async (say, signal) => {
     const buffer = karClip.cut(k, await karAudio(k, say, signal)); signal.throwIfAborted();
-    const { blob, ext } = await karRender(k, buffer, say, signal);
-    const name = (k.set.title || k.song.name).replace(/[\\/:*?"<>|]/g, '_') + toneTag(k).replace(/\)$/, karClip.tag(k) + ')') + '.' + ext, a = $('karPlayer');
+    const { blobs: [blob], ext } = await karRender(k, [buffer], say, signal);
+    const name = karFileName(k, karClip.tag(k)) + '.' + ext, a = $('karPlayer');
     if (a.src) URL.revokeObjectURL(a.src);
     a.src = URL.createObjectURL(blob); $('karVideo').hidden = false; a.classList.toggle('tall', !!k.tall); $('karSize').textContent = name + ' · ' + (blob.size / 1e6).toFixed(0) + ' MB';
     $('karDown').onclick = () => triggerDownload(blob, name);
@@ -1304,6 +1317,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <label class="vc-check"><input type="checkbox" id="karMaster"> <span>Masterizar el audio al volumen de YouTube</span></label>
       <div class="ed-tools kar-go"><button class="btn-pri" id="karGo"><i class="fas fa-film"></i> Crear el video</button><button class="btn" id="karThumbGo"><i class="fas fa-image"></i> Miniatura</button><button class="btn" id="karKeep"><i class="fas fa-music"></i> Guardar solo la pista</button></div>
       <div class="opt-note" id="karNeed"></div>
+      ${karBatch.html}
       <div id="karVideo" hidden><video id="karPlayer" controls playsinline></video><div class="ed-row"><span id="karSize"></span><span class="st-sp"></span><button class="st-chip sm" id="karDown"><i class="fas fa-download"></i> Descargar</button></div></div>
       ${karPost.html}
     </div></div>
@@ -1344,7 +1358,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   on('karGuideUp', 'change', e => karUploadGuide(e.target)); on('karGuideRec', 'change', e => { kar.set.guideRec = e.target.checked; karSave(); karSync(); });
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; karLevels(); karSave(); karSync(); });
-  choirPanel.start(); voicePanel.start(); karStyle.start(); karTone.start(); karClip.start(); karPost.start();
+  choirPanel.start(); voicePanel.start(); karStyle.start(); karTone.start(); karClip.start(); karPost.start(); karBatch.start();
   on('karChoirFind', 'click', karFindChoir);
   on('karChoirMvsep', 'click', karMvsepChoir);
   on('karChoirSolo', 'click', () => { const k = kar, was = k.solo === 'cor'; karStop(); if (!was) { k.solo = 'cor'; karPlay(); } });

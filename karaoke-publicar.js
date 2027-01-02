@@ -1,5 +1,5 @@
 'use strict';
-// Karaoke, para publicar: video vertical (entero o de un tramo) y textos para YouTube.
+// Karaoke, para publicar: video vertical (entero o de un tramo), varios videos de una vez y textos para YouTube.
 // Lo elegido vive en kar (tall, part) y no se guarda con la canción: el karaoke guardado no cambia.
 
 // ── Tramo ──
@@ -77,6 +77,71 @@ const karClip = {
     on('karClipMode', 'click', e => { const b = e.target.closest('button'); if (b) karClip.set({ part: b.dataset.v === 'part' ? kar.part || undefined : null }); });
     on('karClipA', 'change', e => { const i = +e.target.value; karClip.set({ part: [i, Math.max(i, kar.part[1])] }); });
     on('karClipB', 'change', e => karClip.set({ part: [karClip.pair(kar)[0], +e.target.value] }));
+  },
+};
+
+// ── Varios videos de una vez ──
+// Cada formato se dibuja una vez y sirve para todas las voces: tres versiones tardan casi lo mismo que una.
+const KAR_VOICES = [['no', 'Sin voz', 0, 'sin voz'], ['low', 'Con guía bajita', 0.15, 'guía bajita'], ['high', 'Con guía fuerte', 0.5, 'guía fuerte']];
+const karBatch = {
+  pick: { no: true, low: true, high: true, wide: true, tall: false },
+  html: `<details class="kar-more" id="karBatch"><summary>Crear varios videos de una vez</summary>
+        <div class="kar-opt"><span>Voz principal</span>${KAR_VOICES.map(([k, t]) => `<label class="vc-check"><input type="checkbox" data-pick="${k}"> <span>${t}</span></label>`).join('')}</div>
+        <div class="kar-opt"><span>Formato</span><label class="vc-check"><input type="checkbox" data-pick="wide"> <span>Horizontal</span></label><label class="vc-check"><input type="checkbox" data-pick="tall"> <span>Vertical</span></label></div>
+        <div class="opt-note" id="karBatchNote"></div>
+        <button class="btn" id="karBatchGo"><i class="fas fa-film"></i> <span id="karBatchTxt"></span></button>
+        <div id="karBatchList" role="list" aria-label="Videos"></div></details>`,
+  // Lo que se va a hacer, por formato: [{ tall, voices: [...] }]
+  plan(k) {
+    const voices = KAR_VOICES.filter(([v, , g]) => karBatch.pick[v] && (!g || k.voc));
+    return ['wide', 'tall'].filter(f => karBatch.pick[f] && voices.length).map(f => ({ tall: f === 'tall', voices }));
+  },
+  // La misma canción vista en otro formato, sin tocar lo que hay en pantalla.
+  view(k, tall) { const v = Object.assign(Object.create(k), { tall, part: k.part }); if (tall && v.part === undefined && k.set.lines?.length) v.part = karChorus(k.set.lines, k.set.lyrics); return v; },
+  go() {
+    const k = kar, plan = karBatch.plan(k); if (!plan.length || k.busy) return;
+    k.jobs = plan.flatMap(({ tall, voices }) => voices.map(([id, text]) => ({ tall, id, text: (tall ? 'Vertical' : 'Horizontal') + ', ' + text.toLowerCase(), state: 'wait' })));
+    const started = { at: 0 };
+    return karWork('Preparando el audio', async (say, signal) => {
+      try {
+        const sound = new Map(), voices = plan[0].voices, sec = plan.map(p => { const r = karClip.range(karBatch.view(k, p.tall)); return r ? r[1] - r[0] : k.inst.duration; }), all = sec.reduce((a, b) => a + b, 0);
+        for (const [i, [id, text, guide]] of voices.entries()) { sound.set(id, await karAudio(k, () => say('Preparando el audio ' + (i + 1) + ' de ' + voices.length + ' (' + text.toLowerCase() + ')'), signal, guide)); signal.throwIfAborted(); }
+        let before = 0; started.at = Date.now();
+        for (const [i, { tall }] of plan.entries()) {
+          const v = karBatch.view(k, tall), mine = k.jobs.filter(j => j.tall === tall); mine.forEach(j => { j.state = 'now'; }); karBatch.list();
+          const { blobs, ext } = await karRender(v, mine.map(j => karClip.cut(v, sound.get(j.id))), (text, part) => {
+            const done = (before + sec[i] * part) / all, left = done > 0.03 ? (Date.now() - started.at) / done * (1 - done) / 1000 : 0, pct = Math.floor(done * 100) + '%';
+            mine.forEach(j => { j.part = part; }); karBatch.list(); document.title = pct + ' · Piporadio';
+            say('Creando ' + k.jobs.length + (k.jobs.length === 1 ? ' video, ' : ' videos, ') + pct + (left ? left < 60 ? ', falta menos de un minuto' : ', faltan unos ' + Math.ceil(left / 60) + ' min' : ''));
+          }, signal);
+          before += sec[i];
+          for (const [n, j] of mine.entries()) {
+            Object.assign(j, { state: 'done', blob: blobs[n], name: karFileName(v, ', ' + KAR_VOICES.find(x => x[0] === j.id)[3] + karClip.tag(v)) + '.' + ext });
+            triggerDownload(j.blob, j.name); karBatch.list(); await new Promise(r => setTimeout(r, 400)); // seguidas, el navegador puede saltarse alguna
+          }
+        }
+        k.set.made = Date.now(); karSave(); toast('🎬 ' + (k.jobs.length === 1 ? 'Tu video está listo' : 'Tus ' + k.jobs.length + ' videos están listos'), 8000);
+      } finally { const at = PAGES[document.body.dataset.page]; document.title = (at ? at + ' · ' : '') + 'Piporadio'; for (const j of k.jobs) if (j.state !== 'done') j.state = 'stop'; karBatch.list(); }
+    });
+  },
+  list() {
+    const k = kar, box = $('karBatchList'), jobs = k?.jobs || [];
+    const key = jobs.map(j => j.state + Math.floor((j.part || 0) * 100)).join() + (k?.song.id || ''); if (box.dataset.key === key) return; box.dataset.key = key;
+    const say = j => ({ wait: 'En espera', now: 'Creando, ' + Math.floor((j.part || 0) * 100) + '%', stop: 'Sin terminar', done: j.blob && Math.max(1, Math.round(j.blob.size / 1e6)) + ' MB' })[j.state];
+    box.innerHTML = jobs.map((j, i) => `<div class="kar-job ${j.state}" role="listitem"><i class="fas fa-${{ wait: 'clock', now: 'spinner fa-spin', stop: 'xmark', done: 'circle-check' }[j.state]}"></i><span>${j.text}</span><small>${say(j)}</small>${j.state === 'done' ? `<button class="st-chip sm" data-job="${i}"><i class="fas fa-download"></i> Descargar</button>` : ''}</div>`).join('');
+  },
+  sync() {
+    const k = kar, busy = !!k.busy, n = karBatch.plan(k).reduce((a, p) => a + p.voices.length, 0), ready = k.inst && k.set.lines?.length;
+    for (const e of document.querySelectorAll('#karBatch [data-pick]')) { const v = KAR_VOICES.find(x => x[0] === e.dataset.pick), off = !!v?.[2] && !k.voc; e.checked = karBatch.pick[e.dataset.pick] && !off; e.disabled = busy || off; }
+    $('karBatchTxt').textContent = n === 1 ? 'Crear 1 video' : 'Crear ' + n + ' videos'; $('karBatchGo').disabled = busy || !n || !ready;
+    const v = karBatch.pick.tall && ready && karBatch.view(k, true), r = v && karClip.range(v);
+    $('karBatchNote').textContent = (!k.voc ? 'Para las versiones con guía, sube la voz principal. ' : '') + (v ? 'Vertical: ' + (r ? 'el tramo de ' + fmtT(Math.round(r[1] - r[0])) + '. Cámbialo arriba, en «Vertical». ' : 'la canción completa. ') : '') + 'Puedes dejarlo trabajando en otra pestaña. Si el navegador pregunta, permite descargar varios archivos.';
+    karBatch.list(); for (const b of document.querySelectorAll('#karBatchList button')) b.disabled = false; // lo ya hecho se puede descargar mientras sigue
+  },
+  start() {
+    $('karBatch').addEventListener('change', e => { if (e.target.dataset.pick) { karBatch.pick[e.target.dataset.pick] = e.target.checked; karBatch.sync(); } });
+    $('karBatchGo').addEventListener('click', () => karBatch.go());
+    $('karBatchList').addEventListener('click', e => { const b = e.target.closest('button'), j = b && kar.jobs?.[b.dataset.job]; if (j?.blob) triggerDownload(j.blob, j.name); });
   },
 };
 

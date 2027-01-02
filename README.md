@@ -21,7 +21,7 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 - 🎁 **Canciones por ocasión** (`ocasion.js`, `ocasion.css`) — con un nombre y una anécdota prepara letra, título y estilo para pegar en Suno o crear en la app; la letra la escribe Claude con la clave del usuario
 - 🎤 **Cover, rehacer un tramo y alargar** (`remix.js`) — cambia la letra, el estilo o la voz de una canción con Suno
 - ✂️ **Cortar, fundir, velocidad e invertir** (`editor.js`) — en el navegador y siempre sobre una copia
-- 🎤 **Karaoke** (`karaoke.js`, `karaoke-estilo.js`) — letra sincronizada y video de 1080p con seis letras, colores, duetos, cambio de tono, video vertical (entero o de un tramo), textos para YouTube, logo, mensaje de cierre y miniatura para YouTube
+- 🎤 **Karaoke** (`karaoke.js`, `karaoke-estilo.js`) — letra sincronizada y video de 1080p con seis letras, colores, duetos, cambio de tono, video vertical (entero o de un tramo), varios videos de una vez, textos para YouTube, logo, mensaje de cierre y miniatura para YouTube
 - 🎙️ **Cantar** (`cantar.js`, `cantar.css`) — reproductor con cola para tus karaokes y los de YouTube, con su reproductor oficial; se busca con una clave gratis de YouTube Data API v3 o se pegan enlaces
 - 🗂️ **Librería** (`inicio.js`) — búsqueda, filtros y descarga de todas las canciones en un ZIP
 
