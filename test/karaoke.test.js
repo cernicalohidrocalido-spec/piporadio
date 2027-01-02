@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ctx = vm.createContext({ crypto: globalThis.crypto, TextDecoder, TextEncoder, Blob, Response, DecompressionStream, document: { addEventListener() {} }, console, indexedDB: undefined });
-for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke-publicar.js', 'karaoke-lote.js', 'karaoke-pasos.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
+for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke-limpiar.js', 'karaoke-publicar.js', 'karaoke-lote.js', 'karaoke-pasos.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 // Respuesta de ElevenLabs con una palabra cada medio segundo
 const reply = (text, at = w => w * 0.5) => {

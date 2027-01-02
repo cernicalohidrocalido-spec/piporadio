@@ -477,3 +477,7 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 @media(max-width:1100px){.mez-t{grid-template-columns:minmax(0,1fr) auto}.mez-t canvas,.mez-v{grid-column:1/-1}.mez-fx{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.mez-b{grid-column:1/-1}.mez-bar .seg{width:100%}.mez-bar .seg button{flex:1}.mez-end .btn-pri{width:100%}}
 .mez-t .st-chip.on{background:var(--accent-soft);border-color:var(--gold);color:var(--txt)}
+.mez-tools .btn.on{background:var(--accent-soft);border-color:var(--gold)}
+.mez-cl{grid-column:1/-1;margin:0}
+.mez-t:hover{border-left-color:var(--c)}
+.kar-clean{margin-top:0}.kar-clean>span{font-weight:600}

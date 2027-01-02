@@ -21,7 +21,7 @@ function toneKey(key, n) {
 }
 // El audio en el tono elegido. Mientras no esté hecho, el original.
 function karTuned(k, buf) { const d = k.set.tone && buf && TONE.done.get(buf); return d && d.tone === k.set.tone ? d.buf : buf; }
-const karToneTodo = k => !k.set.tone ? [] : [[k.inst], [k.voc, true], [k.cor?.raw, true]].filter(([b]) => b && karTuned(k, b) === b);
+const karToneTodo = k => !k.set.tone ? [] : [[karInst(k)], [k.voc, true], [k.cor?.raw, true]].filter(([b]) => b && karTuned(k, b) === b);
 function karTunedChoir(k) { // las segundas voces, con sus retoques y a su tiempo
   const { raw, rec, buf } = k.cor, now = karTuned(k, raw); if (now === raw) return buf;
   if (k.cor.tuned?.from !== now) k.cor.tuned = { from: now, buf: choirBuild(now, rec) };
@@ -43,6 +43,7 @@ function toneShift(src, tone, voice, tell, signal) {
   }).finally(() => w.terminate());
 }
 async function karTuneUp(k, say, signal) {
+  await karCleanUp(k, say, signal);
   const todo = karToneTodo(k), { tone } = k.set; if (!todo.length) return;
   say('Cambiando el tono');
   const at = todo.map(() => 0);
@@ -53,8 +54,8 @@ async function karTuneUp(k, say, signal) {
 // Para escuchar: prepara el tono y sigue donde estaba.
 async function karTunePlay(k) {
   const { solo, until, back } = k;
-  await karWork('Cambiando el tono', (say, signal) => karTuneUp(k, say, signal));
-  const ok = kar === k && !k.busy && !k.src && !karToneTodo(k).length && $('page-karaoke').classList.contains('active');
+  await karWork('Preparando el audio', (say, signal) => karTuneUp(k, say, signal));
+  const ok = kar === k && !k.busy && !k.src && !karCleanTodo(k) && !karToneTodo(k).length && $('page-karaoke').classList.contains('active');
   Object.assign(k, ok ? { solo, until, back } : { solo: false, until: 0 });
   if (ok) karPlay(); else if (kar === k) cutSync();
 }

@@ -502,7 +502,7 @@ async function karGiveBack(k) { // deja la voz como estaba antes de separarla
 async function karSetChoir(k, rec) { await karLoadChoir(k, rec); return karPut(k.song.id + '/coros', rec); }
 // Lo que suena, en el tono elegido (karaoke-tono.js): la pista, las segundas voces, las partes de la voz que se dejaron y, si se quiere, el resto de guía.
 function karTracks(k) {
-  const { set } = k, tuned = b => k.tap ? b : karTuned(k, b), inst = tuned(k.inst), cor = k.cor && (k.tap ? k.cor.buf : karTunedChoir(k));
+  const { set } = k, tuned = b => k.tap ? b : karTuned(k, b), inst = tuned(k.tap ? k.inst : karInst(k)), cor = k.cor && (k.tap ? k.cor.buf : karTunedChoir(k));
   const still = k.inst ? [[inst, 0, 'inst']] : [];
   if (k.solo === 'cor' && k.cor) return [...still, [cor, 1, 'cor']];
   if (k.solo === 'voc' && k.voc) return [...still, [tuned(k.voc), 1, 'voc']];
@@ -592,7 +592,7 @@ function karCleanSet(x) {
   const lines = (Array.isArray(x.lines) ? x.lines : []).slice(0, 2000).map(l => [(Array.isArray(l?.w) ? l.w : []).filter(w => Array.isArray(w) && typeof w[0] === 'string' && w[0] && Number.isFinite(w[1]) && Number.isFinite(w[2])).map(w => [w[0].slice(0, 200), w[1], w[2]]), l?.v]).filter(([w]) => w.length).map(([w, v]) => karLine(w, v));
   const color = v => /^#[\da-f]{6}$/i.test(v) ? v : '';
   return { title: str(x.title, 80), artist: str(x.artist, 80), lyrics: str(x.lyrics, 20000), lines: lines.length ? lines : null, theme: Object.hasOwn(KAR.THEMES, x.theme) ? x.theme : 'noche',
-    guide: num(x.guide, 0, 1, 0), guideRec: x.guideRec === true, keep: cutClean(x.keep, 0), choir: x.choir !== false, choirVol: num(x.choirVol, 0, 1.5, 1), master: x.master !== false, shift: num(x.shift, -3, 3, 0), tone: Math.round(num(x.tone, -6, 6, 0)),
+    guide: num(x.guide, 0, 1, 0), guideRec: x.guideRec === true, keep: cutClean(x.keep, 0), choir: x.choir !== false, choirVol: num(x.choirVol, 0, 1.5, 1), master: x.master !== false, shift: num(x.shift, -3, 3, 0), tone: Math.round(num(x.tone, -6, 6, 0)), ...(x.clean === 1 || x.clean === 2 ? { clean: x.clean } : {}),
     font: Object.hasOwn(KAR.FONTS, x.font) ? x.font : 'clara', size: Object.hasOwn(KAR.SIZES, x.size) ? x.size : 'm', sung: color(x.sung), sung2: color(x.sung2), motion: x.motion === true, duet: x.duet === true, names: [0, 1].map(i => str(x.names?.[i], 30)),
     uid: /^[\w-]{8,64}$/.test(x.uid) ? x.uid : crypto.randomUUID(), at: num(x.at, 0, Date.now(), Date.now()), ...(x.made ? { made: num(x.made, 0, Date.now(), 1) } : {}) };
 }
@@ -1110,7 +1110,7 @@ function karPlay() {
   if (k.src) return karStop();
   const tap = k.tap, tracks = tap && !k.voc ? [[k.orig, 1]] : k.inst || (k.solo === 'cor' && k.cor) ? karTracks(k) : null;
   if (!tracks) { toast('🎤 Sube primero la pista sin voz'); return; }
-  if (!tap && karToneTodo(k).length) return karTunePlay(k);
+  if (!tap && (karCleanTodo(k) || karToneTodo(k).length)) return karTunePlay(k);
   if (S.playing) togglePlay();
   k.played = k.set.tone || 0;
   const ctx = getCtx(), out = ctx.createGain(); out.gain.value = volume() || 0.8; out.connect(ctx.destination);
@@ -1188,7 +1188,7 @@ function karSync() {
   $('karGo').disabled = busy || !k.inst || !lines; $('karKeep').disabled = busy || !k.inst; $('karPlay').disabled = busy || !k.inst; $('karSeek').disabled = busy || !k.inst || !!k.tap;
   $('karNeed').textContent = !k.inst ? 'Falta la pista sin voz.' : !lines ? 'Falta sincronizar la letra.' : '';
   document.querySelectorAll('#karThemes button').forEach(b => { const on = b.dataset.v === (k.image ? 'image' : set.theme); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  karSteps.sync(); karStyle.sync(); karTone.sync(); karClip.sync(); karPost.sync(); karRes.sync(); karBatch.sync(); cutSync(); karButtons();
+  karSteps.sync(); karStyle.sync(); karTone.sync(); karClean.sync(); karClip.sync(); karPost.sync(); karRes.sync(); karBatch.sync(); cutSync(); karButtons();
 }
 
 // ── 3. Audio y video ──
@@ -1197,7 +1197,7 @@ async function karAudio(k, say, signal, guide) {
   if (guide !== undefined) k = Object.assign(Object.create(k), { out: null, set: { ...k.set, guide, guideRec: guide > 0 } });
   await karTuneUp(k, say, signal);
   // La guía es para ensayar: solo se graba si se pide.
-  const tracks = karTracks(k).filter(([, v, id]) => v && (id !== 'voc' || k.set.guideRec)), key = tracks.map(([, v, id]) => id + v).join('/') + '/' + k.set.master + '/' + (k.set.tone || 0);
+  const tracks = karTracks(k).filter(([, v, id]) => v && (id !== 'voc' || k.set.guideRec)), key = tracks.map(([, v, id]) => id + v).join('/') + '/' + k.set.master + '/' + (k.set.tone || 0) + '/' + (k.set.clean || 0);
   if (k.out?.key === key) return k.out.buffer;
   let buffer = await karMix(tracks, k.inst.length);
   if (k.set.tone && !k.set.master) { // al cambiar el tono los picos crecen un poco: que no se recorten
@@ -1338,8 +1338,8 @@ document.addEventListener('DOMContentLoaded', () => {
           <label class="vc-check"><input type="checkbox" id="karGuideRec"> <span>Grabar también la guía en el video y en la pista guardada</span></label>${voicePanel.html}</div>
         <label class="btn st-up" id="karGuideBtn"><i class="fas fa-microphone"></i> <span id="karGuideTxt"></span><input type="file" id="karGuideUp" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label>
         <div class="opt-note" id="karGuideNote"></div></details>
-        <div class="card kar-card">${karTone.html}
-      <label class="vc-check"><input type="checkbox" id="karMaster"> <span>Masterizar el audio al volumen de YouTube</span></label></div></section>
+        <div class="card kar-card">${karClean.html}${karTone.html}
+      <label class="vc-check"><input type="checkbox" id="karMaster"> <span>Masterizar: equilibra el tono y lo deja al volumen de YouTube</span></label></div></section>
       <section data-step="letra"><div class="card kar-card"><div class="kar-h"><b>Letra</b><span id="karLineState"></span></div>
         <div id="karSyncBox"><textarea class="inp textarea" id="karLyrics" rows="9" placeholder="Pega aquí la letra tal como se canta, un renglón por frase" aria-label="Letra"></textarea>
           <div class="opt-note" id="karStale" hidden>La letra cambió. Sincronízala otra vez para que el video la use.</div>
@@ -1404,7 +1404,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   on('karGuideUp', 'change', e => karUploadGuide(e.target)); on('karGuideRec', 'change', e => { kar.set.guideRec = e.target.checked; karSave(); karSync(); });
   on('karGuide', 'input', e => { kar.set.guide = e.target.value / 100; karLevels(); karSave(); karSync(); });
-  choirPanel.start(); voicePanel.start(); karSteps.start(); karStyle.start(); karTone.start(); karClip.start(); karPost.start(); karRes.start(); karBatch.start(); lote.start();
+  choirPanel.start(); voicePanel.start(); karSteps.start(); karStyle.start(); karTone.start(); karClean.start(); karClip.start(); karPost.start(); karRes.start(); karBatch.start(); lote.start();
   on('karChoirFind', 'click', karFindChoir);
   on('karChoirMvsep', 'click', karMvsepChoir);
   on('karChoirSolo', 'click', () => { const k = kar, was = k.solo === 'cor'; karStop(); if (!was) { k.solo = 'cor'; karPlay(); } });

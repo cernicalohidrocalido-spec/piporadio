@@ -152,6 +152,11 @@ function peakEnvelope(chs) {
 
 const maxOf = a => { let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; };
 
+const WAVES = new Map();
+function waves(n) { // cosenos y senos de una FFT, una sola vez por tamaño
+  if (!WAVES.has(n)) WAVES.set(n, [Math.cos, Math.sin].map(f => Float64Array.from({ length: n / 2 }, (_, k) => f(-2 * Math.PI * k / n))));
+  return WAVES.get(n);
+}
 function fft(re, im) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
@@ -160,10 +165,11 @@ function fft(re, im) {
     j ^= b;
     if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
   }
+  const [C, S] = waves(n);
   for (let len = 2; len <= n; len <<= 1) {
-    const a = -2 * Math.PI / len, h = len >> 1;
+    const d = n / len, h = len >> 1;
     for (let k = 0; k < h; k++) {
-      const c = Math.cos(a * k), s = Math.sin(a * k);
+      const c = C[k * d], s = S[k * d];
       for (let i = k; i < n; i += len) {
         const j = i + h, x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c;
         re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y;
@@ -543,7 +549,79 @@ function profile(chs, sr) {
   return { spec: octaveSpectrum(chs, sr).map(v => Math.round(v * 100) / 100), lufs: Math.round(lufs * 10) / 10 };
 }
 
-const api = { analyze, profile, toneDistance, estimateTempo, master, encodeMp3, octaveSpectrum, BANDS, GENRES: Object.keys(GENRE_TILT) };
+// ── Limpiar una pista ───────────────────────────────────────
+
+/**
+ * Suaviza lo que queda en una pista después de separarla con IA. Devuelve { channels, cut }.
+ *  1. Restos de la voz. Con la voz aparte (voice, mono y a la vez que la pista) se mira, trozo a trozo, qué parte
+ *     de la pista se mueve igual que la voz (coherencia) y va mucho más baja que ella: eso se coló, y se resta.
+ *     Un instrumento que coincide con la voz no se mueve igual, así que se respeta. Si no van a la vez, no hace nada.
+ *  2. Pitidos agudos: picos estrechos y muy cortos por encima de 3,5 kHz. Las notas sostenidas y los golpes se respetan.
+ * force: 0..1. cut: dB que se quitaron de media por encima de 3,5 kHz.
+ */
+function cleanTrack(chs, sr, voice, force, progress) {
+  const N = 2048, H = N / 4, K = N / 2, n = chs[0].length, T = Math.ceil(n / H) + 3, W = 17, MID = 8, SIDE = 4;
+  const win = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)), hz = sr / N;
+  const from = Math.ceil(180 / hz), high = Math.ceil(3500 / hz), re = new Float64Array(N), im = new Float64Array(N);
+  const load = (a, b, t) => { const s = (t - 3) * H; for (let i = 0; i < N; i++) { const j = s + i, ok = j >= 0 && j < n; re[i] = ok ? (a[j] || 0) * win[i] : 0; im[i] = ok && b ? (b[j] || 0) * win[i] : 0; } fft(re, im); };
+  // Los 17 instantes alrededor del que se trata: M, volumen de la pista; lo demás, para la coherencia.
+  const ring = Array.from({ length: W }, () => ({ t: -1, M: new Float32Array(K), P: new Float32Array(K), v: new Float32Array(K), lr: new Float32Array(K), li: new Float32Array(K), rr: new Float32Array(K), ri: new Float32Array(K) }));
+  const zero = new Float32Array(K), blank = { M: zero, P: zero, v: zero, lr: zero, li: zero, rr: zero, ri: zero };
+  const at = t => { const f = ring[((t % W) + W) % W]; return f.t === t ? f : blank; };
+  const read = t => {
+    const f = ring[t % W]; f.t = t; load(chs[0], chs[1], t);
+    const Lr = new Float32Array(K), Li = new Float32Array(K), Rr = new Float32Array(K), Ri = new Float32Array(K);
+    for (let k = 1; k < K; k++) { // los dos canales salen de la misma FFT
+      const a = re[k], b = im[k], c = re[N - k], d = im[N - k];
+      Lr[k] = (a + c) / 2; Li[k] = (b - d) / 2; Rr[k] = (b + d) / 2; Ri[k] = (c - a) / 2;
+      f.P[k] = Lr[k] ** 2 + Li[k] ** 2 + Rr[k] ** 2 + Ri[k] ** 2; f.M[k] = Math.sqrt(f.P[k]);
+    }
+    if (!voice) return;
+    load(voice, null, t);
+    for (let k = 1; k < K; k++) { const x = re[k], y = im[k]; f.v[k] = x * x + y * y; f.lr[k] = Lr[k] * x + Li[k] * y; f.li[k] = Li[k] * x - Lr[k] * y; f.rr[k] = Rr[k] * x + Ri[k] * y; f.ri[k] = Ri[k] * x - Rr[k] * y; }
+  };
+  const KEYS = ['P', 'v', 'lr', 'li', 'rr', 'ri'], sum = Object.fromEntries(KEYS.map(x => [x, new Float64Array(K)]));
+  const floor = lin(-8 - 14 * force), chirp = lin(-3 - 9 * force), out = chs.map(() => new Float32Array(n)), norm = 1 / (1.5 * N), g = new Float32Array(K), sm = new Float32Array(K).fill(1), med = new Float32Array(25);
+  let inE = 0, outE = 0;
+  for (let t = 0; t < Math.min(MID, T); t++) read(t);
+  for (let t = 0; t < T; t++) {
+    if (t + MID < T) read(t + MID);
+    const now = at(t); g.fill(1);
+    if (voice) {
+      for (const x of KEYS) { const s = sum[x]; s.fill(0); for (let d = -SIDE; d <= SIDE; d++) { const a = at(t + d)[x]; for (let k = from - 2; k < K; k++) s[k] += a[k]; } }
+      const box = (s, k) => s[k - 2] + s[k - 1] + s[k] + s[k + 1] + s[k + 2];
+      for (let k = from; k < K - 2; k++) {
+        const pv = box(sum.v, k), pm = box(sum.P, k); if (!(pv > 1e-9) || !(pm > 1e-12)) continue;
+        const c = box(sum.lr, k) ** 2 + box(sum.li, k) ** 2 + box(sum.rr, k) ** 2 + box(sum.ri, k) ** 2;
+        const same = Math.min(1, Math.max(0, (c / (pv * pm) - 0.3) / 0.7)), level = Math.sqrt(c) / pv; // level: cuánto más baja que la voz
+        if (!same) continue;
+        const sure = Math.max(0, Math.min(1, (0.6 - level) / 0.25));
+        g[k] = Math.max(floor, Math.pow(1 - same * sure, 0.5 + force));
+      }
+    }
+    if (force > 0) for (let k = high; k < K - 13; k++) {
+      const M = now.M, m = M[k]; if (m < M[k - 1] || m < M[k + 1]) continue;
+      for (let i = 0; i < 25; i++) med[i] = M[k - 12 + i];
+      const base = med.sort()[12] * 3.5; if (m <= base) continue;
+      const near = d => { const a = at(t + d).M; return Math.max(a[k - 1], a[k], a[k + 1]); };
+      if (Math.max(near(-MID), near(MID)) > m * 0.5) continue; // una nota que sigue sonando
+      const c = Math.max(chirp, base / m); for (let i = -2; i <= 2; i++) g[k + i] = Math.min(g[k + i], c);
+    }
+    // Sin saltos entre frecuencias vecinas ni entre instantes: así no aparecen burbujeos nuevos.
+    let p = g[from];
+    for (let k = from; k < K; k++) { const a = (p + 2 * g[k] + (k < K - 1 ? g[k + 1] : g[k])) / 4; p = g[k]; sm[k] += (a - sm[k]) * 0.6; }
+    load(chs[0], chs[1], t);
+    for (let k = from; k < K; k++) { const v = sm[k]; re[k] *= v; im[k] *= v; re[N - k] *= v; im[N - k] *= v; if (k >= high) { inE += now.P[k]; outE += now.P[k] * v * v; } }
+    for (let i = 0; i < N; i++) im[i] = -im[i]; // inversa con la misma FFT
+    fft(re, im);
+    const s = (t - 3) * H;
+    for (let i = Math.max(0, -s), e = Math.min(N, n - s); i < e; i++) { out[0][s + i] += re[i] * win[i] * norm; if (out[1]) out[1][s + i] -= im[i] * win[i] * norm; }
+    if (progress && !(t % 500)) progress(100 * t / T, 'Limpiando la pista');
+  }
+  return { channels: out, cut: inE > 0 ? -10 * Math.log10(Math.max(outE, 1e-20) / inE) : 0 };
+}
+
+const api = { cleanTrack, analyze, profile, toneDistance, estimateTempo, master, encodeMp3, octaveSpectrum, BANDS, GENRES: Object.keys(GENRE_TILT) };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else root.PipoMaster = api;
 
@@ -557,6 +635,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScop
       if (op === 'analyze') result = { ...analyze(channels, sr), bpm: estimateTempo(channels, sr) };
       else if (op === 'profile') result = profile(channels, sr);
       else if (op === 'master') { result = master(channels, sr, options, progress); transfer = result.channels.map(c => c.buffer); }
+      else if (op === 'clean') { result = cleanTrack(channels, sr, options.voice, options.force, progress); transfer = result.channels.map(c => c.buffer); }
       else if (op === 'mp3') {
         if (!root.lamejs) root.importScripts('lib/lame.min.js');
         result = encodeMp3(channels, sr, options?.kbps || 320, progress);

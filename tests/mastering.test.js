@@ -136,3 +136,15 @@ test('referencia igual a la canción: casi no toca el tono', () => {
 });
 
 test('silencio: error claro', () => assert.throws(() => M.master([new Float32Array(SR * 2)], SR, OPTS), /silencio/));
+
+test('limpiar quita lo que se coló de la voz y respeta la música', () => {
+  const n = 6 * SR, inst = [0, 1].map(c => sine(220, 0.1, 6, SR, c).map((v, i) => (i / SR) % 3 < 2 ? v : 0)); let ph = 0;
+  const voz = Float32Array.from({ length: n }, (_, i) => { ph += 2 * Math.PI * (300 + 60 * Math.sin(i / SR * 3)) / SR; let v = 0; for (let k = 1; k < 20; k++) v += Math.sin(k * ph) / k; return v * 0.1; });
+  const pausa = x => { let e = 0; for (let i = 0; i < n; i++) if ((i / SR) % 3 > 2.2 && (i / SR) % 3 < 2.8) e += x[i] ** 2; return 10 * Math.log10(e + 1e-12); };
+  const sucia = inst.map(x => x.map((v, i) => v + 0.05 * voz[i]));
+  const r = M.cleanTrack(sucia, SR, voz, 0.35);
+  assert.ok(pausa(sucia[0]) - pausa(r.channels[0]) > 6, 'el resto baja más de 6 dB');
+  const igual = (a, b) => { let e = 0, s = 0; for (let i = 0; i < n; i++) { e += (a[i] - b[i]) ** 2; s += b[i] ** 2; } return 10 * Math.log10(e / s); };
+  for (const v of [voz, null]) assert.ok(igual(M.cleanTrack(inst, SR, v, 1).channels[1], inst[1]) < -35, 'una pista limpia queda igual');
+  assert.ok(igual(M.cleanTrack(inst, SR, null, 0).channels[0], inst[0]) < -100);
+});

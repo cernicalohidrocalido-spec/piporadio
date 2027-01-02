@@ -1803,6 +1803,7 @@ Ej: 'Balada de pop rock con piano suave, guitarras limpias con delay, bajo groov
 <script src="choir-edit.js"></script>
 <script src="karaoke-estilo.js"></script>
 <script src="karaoke-tono.js"></script>
+<script src="karaoke-limpiar.js"></script>
 <script src="karaoke-publicar.js"></script>
 <script src="karaoke-lote.js"></script>
 <script src="karaoke-pasos.js"></script>
@@ -5320,6 +5321,7 @@ async function masterJob(op, buffer, options, onProgress) {
     if (op === 'mp3' && !window.lamejs) await masterLoadScript('lib/lame.min.js');
     await sleep(50);
     if (op === 'analyze') return { ...PipoMaster.analyze(channels, sr), bpm: PipoMaster.estimateTempo(channels, sr) };
+    if (op === 'clean') return PipoMaster.cleanTrack(channels, sr, options.voice, options.force);
     if (op === 'mp3') return PipoMaster.encodeMp3(channels, sr, options?.kbps || 320);
     return PipoMaster.master(channels, sr, options, onProgress);
   }
