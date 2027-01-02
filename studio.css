@@ -327,6 +327,37 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-hist small::first-letter{text-transform:uppercase}
 .kar-hist .st-chip{margin:0;white-space:nowrap}
 .kar-choir>.btn{margin:0 8px 8px 0}
+/* ── Karaoke: varias canciones ── */
+.kar-bars{position:sticky;bottom:0;display:grid;gap:8px;z-index:2}
+.kar-bars .kar-busy{position:static}
+.lote-up.over{outline:2px dashed var(--gold);outline-offset:-2px}
+.lote-up .ed-tools .inp{min-width:0}
+.st-up.off{opacity:.45;pointer-events:none}
+.lote-bad{color:var(--ne)}
+.lote-row{border-top:1px solid var(--border2);padding:10px 0}
+.lote-row:first-child{margin-top:12px}
+.lote-top{display:flex;align-items:center;gap:10px}
+.lote-top>input{width:18px;height:18px;flex-shrink:0}
+.lote-name{flex:1 1 200px;min-width:0}
+.lote-name .inp{width:100%;padding:5px 8px;font-size:14.5px;font-weight:600;background:none;border-color:transparent}
+.lote-name .inp:hover,.lote-name .inp:focus{border-color:var(--border2);background:var(--bg3)}
+.lote-name small{display:block;padding:0 9px;font-size:12.5px;color:var(--txt2)}
+.lote-state{flex:1 1 170px;min-width:0;font-size:13px;line-height:1.35;color:var(--txt2)}
+.lote-state.see,.lote-state.now{color:var(--gold);font-weight:600}
+.lote-state.ok{color:#2a9d60;font-weight:600}
+.lote-state.bad{color:var(--ne)}
+.lote-acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.lote-acts .st-chip{margin:0;white-space:nowrap}
+#page-karaoke .lote-row .textarea{min-height:0;height:auto;resize:vertical;margin:10px 0 2px}
+#lotePrepBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;border-top:1px solid var(--border2);padding-top:14px}
+#lotePrepBox .opt-note{margin:0}
+#loteArtist{flex:1;max-width:320px}
+#loteLogo{width:80px;height:40px;border-radius:8px;background:#16181d}
+.lote-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:14px;padding:10px 14px}
+.lote-strip .st-chip{margin:0}
+.lote-strip span{flex:1;font-size:13.5px;color:var(--txt2)}
+@media(max-width:760px){.lote-up .ed-tools{flex-direction:column}.lote-up .ed-tools>*{width:100%;flex:none}.lote-top{flex-wrap:wrap}.lote-name{flex-basis:70%}.lote-state{flex-basis:100%;padding-left:28px}.lote-acts{padding-left:22px;flex-wrap:wrap}}
+
 /* ── Voces por partes ── */
 .cut-edit{margin:14px 0 4px}
 .cut-h{align-items:center;margin-bottom:8px;font-size:14.5px}

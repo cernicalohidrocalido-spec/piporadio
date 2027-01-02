@@ -83,6 +83,8 @@ const karClip = {
 // ── Varios videos de una vez ──
 // Cada formato se dibuja una vez y sirve para todas las voces: tres versiones tardan casi lo mismo que una.
 const KAR_VOICES = [['no', 'Sin voz', 0, 'sin voz'], ['low', 'Con guía bajita', 0.15, 'guía bajita'], ['high', 'Con guía fuerte', 0.5, 'guía fuerte']];
+// Cuánto falta, según lo que ya se hizo desde at.
+function karLeft(at, done) { const left = done > 0.03 ? (Date.now() - at) / done * (1 - done) / 1000 : 0; return !left ? '' : left < 60 ? ', falta menos de un minuto' : ', faltan unos ' + Math.ceil(left / 60) + ' min'; }
 const karBatch = {
   pick: { no: true, low: true, high: true, wide: true, tall: false },
   html: `<details class="kar-more" id="karBatch"><summary>Crear varios videos de una vez</summary>
@@ -98,28 +100,35 @@ const karBatch = {
   },
   // La misma canción vista en otro formato, sin tocar lo que hay en pantalla.
   view(k, tall) { const v = Object.assign(Object.create(k), { tall, part: k.part }); if (tall && v.part === undefined && k.set.lines?.length) v.part = karChorus(k.set.lines, k.set.lyrics); return v; },
+  // Crea los videos de una canción. on: { say, signal, start(vertical), step(vertical, parte, parte de todo), file(vertical, voz, video, nombre) }
+  async make(k, plan, { say, signal, start, step, file }) {
+    const sound = new Map(), voices = plan[0].voices, sec = plan.map(p => { const r = karClip.range(karBatch.view(k, p.tall)); return r ? r[1] - r[0] : k.inst.duration; }), all = sec.reduce((a, b) => a + b, 0);
+    for (const [i, [id, text, guide]] of voices.entries()) { sound.set(id, await karAudio(k, () => say('Preparando el audio ' + (i + 1) + ' de ' + voices.length + ' (' + text.toLowerCase() + ')'), signal, guide)); signal.throwIfAborted(); }
+    let before = 0;
+    for (const [i, { tall }] of plan.entries()) {
+      const v = karBatch.view(k, tall); start(tall);
+      const { blobs, ext } = await karRender(v, voices.map(([id]) => karClip.cut(v, sound.get(id))), (text, part) => step(tall, part, (before + sec[i] * part) / all), signal);
+      before += sec[i];
+      for (const [n, [id, , , tag]] of voices.entries()) await file(tall, id, blobs[n], karFileName(v, ', ' + tag + karClip.tag(v)) + '.' + ext);
+    }
+  },
   go() {
     const k = kar, plan = karBatch.plan(k); if (!plan.length || k.busy) return;
     k.jobs = plan.flatMap(({ tall, voices }) => voices.map(([id, text]) => ({ tall, id, text: (tall ? 'Vertical' : 'Horizontal') + ', ' + text.toLowerCase(), state: 'wait' })));
     const started = { at: 0 };
     return karWork('Preparando el audio', async (say, signal) => {
       try {
-        const sound = new Map(), voices = plan[0].voices, sec = plan.map(p => { const r = karClip.range(karBatch.view(k, p.tall)); return r ? r[1] - r[0] : k.inst.duration; }), all = sec.reduce((a, b) => a + b, 0);
-        for (const [i, [id, text, guide]] of voices.entries()) { sound.set(id, await karAudio(k, () => say('Preparando el audio ' + (i + 1) + ' de ' + voices.length + ' (' + text.toLowerCase() + ')'), signal, guide)); signal.throwIfAborted(); }
-        let before = 0; started.at = Date.now();
-        for (const [i, { tall }] of plan.entries()) {
-          const v = karBatch.view(k, tall), mine = k.jobs.filter(j => j.tall === tall); mine.forEach(j => { j.state = 'now'; }); karBatch.list();
-          const { blobs, ext } = await karRender(v, mine.map(j => karClip.cut(v, sound.get(j.id))), (text, part) => {
-            const done = (before + sec[i] * part) / all, left = done > 0.03 ? (Date.now() - started.at) / done * (1 - done) / 1000 : 0, pct = Math.floor(done * 100) + '%';
-            mine.forEach(j => { j.part = part; }); karBatch.list(); document.title = pct + ' · Piporadio';
-            say('Creando ' + k.jobs.length + (k.jobs.length === 1 ? ' video, ' : ' videos, ') + pct + (left ? left < 60 ? ', falta menos de un minuto' : ', faltan unos ' + Math.ceil(left / 60) + ' min' : ''));
-          }, signal);
-          before += sec[i];
-          for (const [n, j] of mine.entries()) {
-            Object.assign(j, { state: 'done', blob: blobs[n], name: karFileName(v, ', ' + KAR_VOICES.find(x => x[0] === j.id)[3] + karClip.tag(v)) + '.' + ext });
-            triggerDownload(j.blob, j.name); karBatch.list(); await new Promise(r => setTimeout(r, 400)); // seguidas, el navegador puede saltarse alguna
-          }
-        }
+        await karBatch.make(k, plan, { say, signal,
+          start(tall) { k.jobs.forEach(j => { if (j.tall === tall) j.state = 'now'; }); karBatch.list(); },
+          step(tall, part, done) {
+            started.at ||= Date.now();
+            k.jobs.forEach(j => { if (j.tall === tall) j.part = part; }); karBatch.list(); document.title = Math.floor(done * 100) + '% · Piporadio';
+            say('Creando ' + k.jobs.length + (k.jobs.length === 1 ? ' video, ' : ' videos, ') + Math.floor(done * 100) + '%' + karLeft(started.at, done));
+          },
+          async file(tall, id, blob, name) {
+            Object.assign(k.jobs.find(j => j.tall === tall && j.id === id), { state: 'done', blob, name });
+            triggerDownload(blob, name); karBatch.list(); await new Promise(r => setTimeout(r, 400)); // seguidas, el navegador puede saltarse alguna
+          } });
         k.set.made = Date.now(); karSave(); toast('🎬 ' + (k.jobs.length === 1 ? 'Tu video está listo' : 'Tus ' + k.jobs.length + ' videos están listos'), 8000);
       } finally { const at = PAGES[document.body.dataset.page]; document.title = (at ? at + ' · ' : '') + 'Piporadio'; for (const j of k.jobs) if (j.state !== 'done') j.state = 'stop'; karBatch.list(); }
     });
@@ -147,11 +156,11 @@ const karBatch = {
 
 // ── Textos para YouTube ──
 // Límites de YouTube: título 100, descripción 5000 (sin < ni >) y etiquetas 500 entre todas.
-function karPostText({ title, artist, genre, lyrics, tone = 0, tall = false }) {
+function karPostText({ title, artist, genre, lyrics, tone = 0, tall = false, guide = false }) {
   const clean = s => (s || '').replace(/[<>]/g, '').replace(/[ \t]+/g, ' ').trim(), cap = (s, n) => s.length <= n ? s : s.slice(0, n - 1).trimEnd() + '…';
   title = clean(title) || 'Karaoke'; artist = clean(artist); genre = genre === 'Audio' ? '' : clean(genre);
   const hash = s => '#' + karWordsCap(s), key = tone ? ', ' + toneText(tone) : '', words = karLyrics(lyrics || '').map(clean);
-  const tail = ' (Karaoke' + (tall ? '' : ' con letra') + key + ')', by = artist ? ' - ' + artist : '';
+  const tail = ' (Karaoke' + (tall ? '' : ' con letra') + (guide ? (tall ? ' con' : ' y') + ' voz guía' : '') + key + ')', by = artist ? ' - ' + artist : '';
   const head = (title + by + tail).length <= 100 ? title + by + tail : cap(title, 100 - tail.length) + tail;
   const tags = ['#Karaoke', tall && '#Shorts', artist && hash(artist), genre && hash(genre)].filter(x => x && x.length > 1);
   const spanish = /[ñ¿¡]|\b(que|los|las|por|para|con|una|mi|tu)\b/i.test(words.join(' '));
