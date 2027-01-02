@@ -311,6 +311,7 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 #karStale{color:var(--ne);font-weight:600}
 #karCanvas,#karPlayer{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#000}
 #karCanvas.tall,#karPlayer.tall{aspect-ratio:9/16;width:auto;max-width:100%;height:min(62vh,560px);margin:0 auto}
+#karCanvas.square,#karPlayer.square{aspect-ratio:1;width:auto;max-width:100%;height:auto;max-height:min(56vh,460px);margin:0 auto}
 .kar-shape{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
 .kar-clip{width:100%}
 .kar-clip .two-col{margin:10px 0 6px}
@@ -345,7 +346,7 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-busy.bad{border-color:#e5484d}.kar-busy.bad svg,.kar-busy.bad i{display:none}
 @media(max-width:1000px){.kar-grid{grid-template-columns:minmax(0,1fr)}.kar-side{position:static;order:-1}.kar-side .card{margin-bottom:0}}
 /* En el celular la vista previa acompaña al elegir el aspecto */
-@media(max-width:1000px){#karWork[data-step=aspecto] .kar-side:not(:has(.tall)){position:sticky;top:0;z-index:3}}
+@media(max-width:1000px){#karWork[data-step=aspecto] .kar-side:not(:has(.tall,.square)){position:sticky;top:0;z-index:3}}
 @media(max-width:760px){.kar-how{grid-template-columns:repeat(2,minmax(0,1fr))}.kar-steps{gap:6px}.kar-steps button{flex-direction:column;gap:5px;padding:8px 2px;text-align:center}.kar-steps small{display:none}.kar-steps b{font-size:13px}.kar-top b{font-size:17px}}
 @media(max-width:560px){.kar-row{flex-wrap:wrap}.kar-row .kar-text{flex-basis:70%}.kar-pick{flex-wrap:wrap}}
 #karHistList{max-height:420px;overflow:auto;margin:8px 0}

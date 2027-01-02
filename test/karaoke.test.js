@@ -206,13 +206,13 @@ test('textos para YouTube: dentro de los límites y sin signos que no acepta', (
   assert.equal(plain(ctx.karPostText({})).title, 'Karaoke (Karaoke con letra)');
 });
 test('varios videos: cada formato con sus voces, y sin la voz principal no hay versiones con guía', () => {
-  const plan = code => plain(vm.runInContext(code, ctx)).map(p => [p.tall, p.voices.map(v => v[0]).join()]);
-  assert.deepEqual(plan('karBatch.plan({ voc: {} })'), [[false, 'no,low,high']]);
-  assert.deepEqual(plan('karBatch.pick.tall = true; karBatch.plan({ voc: null })'), [[false, 'no'], [true, 'no']]);
+  const plan = code => plain(vm.runInContext(code, ctx)).map(p => [p.form, p.voices.map(v => v[0]).join()]);
+  assert.deepEqual(plan('karBatch.plan({ voc: {} })'), [['wide', 'no,low,high']]);
+  assert.deepEqual(plan('karBatch.pick.tall = true; karBatch.plan({ voc: null })'), [['wide', 'no'], ['tall', 'no']]);
   assert.deepEqual(plan('karBatch.pick.no = false; karBatch.plan({ voc: null })'), []);
   // La vista vertical no cambia la canción abierta y propone el coro si aún no se eligió tramo
   ctx.song = { set: { lines: ['uno', 'dos', 'tres'].map((t, i) => ctx.karSpread(t, i * 4, i * 4 + 3)), lyrics: 'uno\n[Coro]\ndos\ntres' } };
-  assert.deepEqual(plain(vm.runInContext('(() => { const v = karBatch.view(song, true); return [v.tall, v.part, song.tall ?? null, song.part ?? null]; })()', ctx)), [true, [1, 2], null, null]);
+  assert.deepEqual(plain(vm.runInContext('(() => { const v = karBatch.view(song, "tall"); return [v.form, v.part, song.form ?? null, song.part ?? null]; })()', ctx)), ['tall', [1, 2], null, null]);
 });
 
 test('reparte los archivos subidos entre sus canciones', () => {
@@ -226,9 +226,9 @@ test('reparte los archivos subidos entre sus canciones', () => {
 });
 test('la letra de un .lrc queda sin tiempos', () => assert.equal(vm.runInContext('loteLyrics("\uFEFF[ti:Amor]\\r\\n[00:12.50]Hola amor\\r\\n[Coro]\\r\\n[00:15.00]Ven")', ctx), 'Hola amor\n[Coro]\nVen'));
 test('los textos del paquete nombran cada video y avisan de la guía', () => {
-  ctx.files = [{ tall: false, guide: false, name: 'a.mp4' }, { tall: false, guide: true, name: 'b.mp4' }, { tall: true, guide: false, name: 'c.mp4' }, { tall: false, guide: 'full', name: 'd.mp4' }];
+  ctx.files = [{ form: 'wide', guide: false, name: 'a.mp4' }, { form: 'wide', guide: true, name: 'b.mp4' }, { form: 'tall', guide: false, name: 'c.mp4' }, { form: 'square', guide: false, name: 'e.mp4' }, { form: 'wide', guide: 'full', name: 'd.mp4' }];
   const t = vm.runInContext('lotePosts({ title: "Amor", artist: "Pipo", lyrics: "hola\\namor" }, files, "m.jpg")', ctx);
-  for (const x of ['Archivo: a.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra)', 'Archivo: b.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra y voz guía)', 'Archivo: d.mp4\r\nTítulo: Amor - Pipo (Letra)', 'Miniatura: m.jpg', 'Archivo: c.mp4', '#Shorts']) assert.ok(t.includes(x), x);
+  for (const x of ['Archivo: a.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra)', 'Archivo: b.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra y voz guía)', 'Archivo: d.mp4\r\nTítulo: Amor - Pipo (Letra)', 'Miniatura: m.jpg', 'Archivo: c.mp4', '#Shorts', 'VIDEOS CUADRADOS (Instagram y Facebook)\r\n\r\nArchivo: e.mp4\r\nTítulo: Amor - Pipo (Karaoke)']) assert.ok(t.includes(x), x);
 });
 test('tamaño del video: medidas exactas, peso aproximado y nombre', () => {
   const run = code => plain(vm.runInContext(code, ctx));
