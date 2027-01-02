@@ -72,12 +72,15 @@ figure{margin:0}figcaption{color:var(--soft);margin-top:12px;font-size:16px}figc
 .tr span{display:flex;justify-content:space-between;gap:12px;font-weight:600}.tr em{font-style:normal;color:var(--amber)}
 .tr svg{display:block;width:100%;height:44px;margin-top:8px;fill:var(--amber)}.tr.off{opacity:.62}.tr.off svg{fill:#8d84b5}.tr.off em{color:#fff}
 .steps{background:#fff3d6}.soon{margin-top:38px;background:#fff;border-radius:14px;padding:20px 24px;max-width:1180px}
-.open{background:var(--amber)}.open p{font-size:19px;margin-top:14px}
+.price{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:32px;border-radius:20px;overflow:hidden}
+.price div{padding:clamp(24px,3vw,40px);background:#f3f4f6}.price div:nth-child(2){background:var(--amber)}.price div:nth-child(3){background:var(--night);color:#fff}
+.price strong{display:block;font-size:clamp(40px,5vw,60px);line-height:1.1;letter-spacing:-.03em}
+.soon2{margin-top:20px}
 details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border-bottom:1px solid var(--line)}
 summary{font-weight:600;font-size:18px;padding:14px 0;cursor:pointer}details p{padding-bottom:18px;color:var(--soft)}
 .faq h2{margin-bottom:26px}
 footer{background:var(--ink);color:#d5d9e0;font-size:15px;padding-block:30px!important}
-@media(max-width:820px){.hero,.f{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:minmax(0,1fr)}.pack{grid-template-columns:1fr 1fr}.tall{grid-column:2}.more{grid-template-columns:1fr 1fr}.stagebox{height:auto;grid-template-rows:auto}.stage{width:100%;height:auto}.stage.v{width:auto;height:430px}.f img{order:2}}
+@media(max-width:820px){.price{grid-template-columns:minmax(0,1fr)}.hero,.f{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:minmax(0,1fr)}.pack{grid-template-columns:1fr 1fr}.tall{grid-column:2}.more{grid-template-columns:1fr 1fr}.stagebox{height:auto;grid-template-rows:auto}.stage{width:100%;height:auto}.stage.v{width:auto;height:430px}.f img{order:2}}
 @media(max-width:480px){.pack{grid-template-columns:minmax(0,1fr)}.tall{grid-area:auto}.tall .scr{width:200px;font-size:20px}.more{grid-template-columns:minmax(0,1fr)}.hero .btn{width:100%}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
@@ -121,9 +124,14 @@ footer{background:var(--ink);color:#d5d9e0;font-size:15px;padding-block:30px!imp
 <li><h3>Publica</h3><p>Descargas los videos, la miniatura y los textos, y los subes a tu canal.</p></li></ol>
 <p class="soon"><strong>¿Tienes varias canciones?</strong> Súbelas juntas y recibe el paquete de cada una.</p></section>
 
-<section class="band open"><h2>Abrimos pronto</h2><p>Estamos afinando los últimos detalles. Todavía no recibimos canciones.</p></section>
+<section class="band" id="precio"><h2>Precios de apertura, próximamente</h2>
+<div class="price">
+<div><h3>Tu primera canción</h3><strong>Gratis</strong><p>El paquete completo, para que oigas el resultado.</p></div>
+<div><h3>Primeros 50 clientes</h3><strong>5 USD</strong><p>al mes, por 20 canciones.</p></div>
+<div><h3>Precio normal</h3><strong>8 USD</strong><p>al mes, por 20 canciones.</p></div></div>
+<p class="soon2">Todavía no recibimos canciones ni pagos. Estamos afinando los últimos detalles.</p></section>
 
-<section class="band faq"><h2>Preguntas</h2><div>
+<section class="band faq" style="padding-top:0"><h2>Preguntas</h2><div>
 <details open><summary>¿Qué necesito?</summary><p>La canción, la pista sin voz y la letra. Lo mejor es el ZIP de pistas separadas, porque ahí pueden venir los coros.</p></details>
 <details><summary>¿Puedo publicar el video?</summary><p>Depende de las condiciones del programa donde la hiciste. Muchos piden un plan de pago para el uso comercial. La canción y la letra deben ser tuyas o tener permiso.</p></details>
 <details><summary>¿Voy a ganar dinero en YouTube?</summary><p>No podemos prometerlo. YouTube tiene reglas propias para la música hecha con IA y pueden cambiar.</p></details>
