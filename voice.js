@@ -487,7 +487,7 @@ async function loadVoices(quiet) {
   } catch (e) { if (!quiet) toast('⚠️ ' + e.message, 7000); }
   renderVoices();
 }
-function cloneFromTake() { // la grabación de Voice Seed ya está lista: solo falta el nombre y el permiso
+function cloneFromTake() { // la grabación de Mi voz ya está lista: solo falta el nombre y el permiso
   $('cloneBox').open = true; $('cloneFiles').value = '';
   $('cloneBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   $('cloneName').focus({ preventScroll: true });
@@ -610,7 +610,7 @@ function vcPick(e) {
   const list = (window._elevenVoices || []).filter(isMyVoice), cur = myVoice();
   if (cur && !list.some(v => v.voice_id === cur.id)) list.unshift({ voice_id: cur.id, name: cur.name });
   popMenu(at, [...list.map(v => ['fa-microphone-lines', v.name, () => { if (v.voice_id !== cur?.id) pickVoice(v.voice_id); vcUse(true); }]),
-    ['fa-gear', list.length ? 'Administrar voces' : 'Aún no tienes voces. Abrir Voice Seed', () => nav('voiceseed')]]);
+    ['fa-gear', list.length ? 'Administrar voces' : 'Aún no tienes voces. Abrir Mi voz', () => nav('voiceseed')]]);
 }
 async function vcCreate() {
   const name = val('vcName'), take = vcTake, btn = $('vcGo'), label = btn.innerHTML;

@@ -422,7 +422,7 @@ function cloudShow() {
   card.innerHTML = '<div class="card-title"><i class="fas fa-cloud"></i> Tus proyectos en la nube</div>' + (on
     ? `<div role="status"><b>${esc(word)}</b></div>${err && !busy ? `<div class="opt-note">${esc(err)}</div>` : ''}
       <div class="credits-bar" style="margin:10px 0 6px"><div class="credits-fill" style="width:${Math.min(100, used / max * 100)}%"></div></div>
-      <div class="opt-note">${Math.round(used / 1e6)} de ${Math.round(max / 1e6)} MB usados. Entra a Piporadio en otra computadora con tu usuario y contraseña, y ahí estarán tus karaokes y canciones. Tus claves de Suno, ElevenLabs y Anthropic no se suben: ponlas una vez en cada computadora.</div>
+      <div class="opt-note">${Math.round(used / 1e6)} de ${Math.round(max / 1e6)} MB usados. Entra a Piporadio en otra computadora con tu usuario y contraseña, y ahí estarán tus karaokes y canciones. Tus claves no se suben: ponlas una vez en cada computadora.</div>
       <button class="btn" id="cloudNow" ${busy ? 'disabled' : ''}><i class="fas fa-rotate"></i> Sincronizar ahora</button>`
     : on === false ? `<div class="opt-note">Todavía no está activada, así que tus proyectos viven solo en este navegador. Se activa una vez, es gratis y queda privada:</div>
       <ol class="opt-note" style="padding-left:20px"><li>En Vercel abre el proyecto piporadio y entra en <b>Storage</b>.</li><li>Pulsa <b>Create Storage</b>, elige <b>Blob</b> y <b>Continue</b>.</li><li>Elige <b>Private</b> y créalo conectado al proyecto.</li><li>En <b>Deployments</b>, en la última publicación, pulsa <b>⋯</b> y <b>Redeploy</b>.</li></ol>

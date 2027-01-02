@@ -102,7 +102,7 @@ test('la copia es un ZIP válido y lo ajeno se limpia al recuperarla', async () 
   const back = await ctx.unzip(await zip.arrayBuffer());
   assert.deepEqual(back.map(f => [f.name, Buffer.from(f.data).toString()]), [['karaoke.json', '{"a":1}'], ['canción.mp3', 'abc']]);
   const c = plain(ctx.karCleanSet({ title: 5, theme: 'constructor', guide: 9, lines: [{ w: [['hola', 1, 2], ['x', 'y', 3]] }, { w: 'no' }, null], extra: 1 }));
-  assert.equal(c.title, ''); assert.equal(c.theme, 'noche'); assert.equal(c.guide, 0.6); assert.equal(c.extra, undefined);
+  assert.equal(c.title, ''); assert.equal(c.theme, 'noche'); assert.equal(c.guide, 1); assert.equal(c.guideRec, false); assert.equal(c.extra, undefined);
   assert.deepEqual(c.lines, [{ a: 1, b: 2, w: [['hola', 1, 2]] }]);
   assert.equal(plain(ctx.karCleanSet(null)).lines, null);
 });
@@ -127,4 +127,27 @@ test('solo cambia el volumen de los tramos, sin saltos bruscos', () => {
 test('de una copia solo entran tramos con sentido', () => {
   assert.deepEqual(plain(ctx.cutClean([[1, 2, 0], [3, 2, 0], 'x', [4, 5, 9], [NaN, 1, 1], [-1, 2, 0]])), [[1, 2, 0], [4, 5, 1.5]]);
   assert.deepEqual(plain(ctx.cutClean(null)), []);
+});
+
+// ── Auto split de Suno ──
+test('reconoce las pistas aunque el título lleve «voz» y venga la canción entera', () => {
+  const T = 'Todo se acabo mvoz', names = [T + '.wav', ...['Vocals', 'Backing Vocals', 'Drums', 'Bass'].map(x => T + ' (' + x + ').wav')];
+  const tails = plain(ctx.karTails(names));
+  assert.equal(tails[0], ''); assert.ok(!/mvoz/.test(tails.join()));
+  assert.deepEqual(tails.map(x => vm.runInContext('karWhole', ctx)(x)), [true, false, false, false, false]);
+  assert.deepEqual(plain(ctx.karChoirs(names)), [false, false, true, false, false]);
+});
+test('distingue instrumento y versión', () => {
+  const p = x => plain(ctx.karPart(x));
+  for (const [x, part, v] of [['(Backing Vocals)', 'backing vocals', 1], ['Backing Vocals V2', 'backing vocals', 2], ['(Drums) (2)', 'drums', 2], ['3 Bass', 'bass', 1], ['(Synth_v10)', 'synth', 10], ['FX', 'fx', 1]])
+    assert.deepEqual(p(x), { part, v }, x);
+});
+
+test('de la voz principal solo queda lo que se deja', () => {
+  const sr = 1000, d = new Float32Array(10 * sr).fill(1), g = d.slice(), keep = plain(ctx.cutSet(plain(ctx.cutSet([], 2, 6, 1, 0)), 3, 4, 0, 0));
+  assert.deepEqual(keep, [[2, 3, 1], [4, 6, 1]]);
+  ctx.cutApply(d, sr, keep, 0); ctx.cutApply(g, sr, keep.map(([a, b]) => [a, b, 0]));
+  assert.deepEqual([1, 2.5, 3.5, 5, 8].map(t => d[t * sr]), [0, 1, 0, 1, 0]);
+  for (let i = 0; i < d.length; i++) assert.ok(Math.abs(d[i] + g[i] - 1) < 1e-5); // la guía y lo que se queda suman la voz
+  assert.deepEqual(plain(ctx.cutClean([[1, 2, 1], [3, 4, 0]], 0)), [[1, 2, 1]]);
 });

@@ -104,9 +104,9 @@ async function openExtend(s) {
   $('edMore').value = ''; $('edStyle').value = s.prompt || '';
   await openWave(s, 'extend', 'Alargar');
 }
-function closeEditor(force) {
+async function closeEditor(force) {
   if (!ed || ed.busy) return;
-  if (!force && ed.undo.length && !confirm('¿Cerrar sin guardar los cambios?')) return;
+  if (!force && ed.undo.length) { const was = ed; if (!await ask('¿Cerrar sin guardar los cambios?', { ok: 'Cerrar sin guardar', danger: true }) || ed !== was || ed.busy) return; }
   edStop(); ed = null;
   $('edModal').classList.remove('on');
 }
