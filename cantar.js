@@ -316,7 +316,7 @@ async function cantSearch(q) {
 function cantAct(e) {
   const b = e.target.closest('[data-act]'), i = +b?.closest('li')?.dataset.i, x = cantItems()[i]; if (!x) return;
   const act = b.dataset.act;
-  if (act === 'fix') return openKaraoke(cantSong(x));
+  if (act === 'fix') return openKaraoke(cantSong(x), 'letra');
   if (act === 'add') return cantAdd(x);
   if (act === 'keep') { const at = cant.saved.findIndex(y => cantSame(x, y)); if (at < 0) cant.saved.unshift({ ...x }); else cant.saved.splice(at, 1); cantStore(); return cantList(); }
   if (cant.tab === 'queue') {

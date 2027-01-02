@@ -272,7 +272,38 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:16px}
 .kar-h span{font-size:13px;color:var(--txt2)}
 .kar-h .fa-circle-check{color:#2fb36d}
-.kar-top{margin-bottom:0}
+.kar-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.kar-top .st-chip{margin:0;flex-shrink:0}
+.kar-top b{flex:1;min-width:0;font-family:var(--fd);font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kar-top span{font-size:13px;color:var(--txt2);white-space:nowrap}
+.kar-top .fa-circle-check{color:#2fb36d}
+.kar-drop{display:flex;flex-direction:column;align-items:center;gap:6px;padding:38px 20px;margin-bottom:14px;border:2px dashed var(--gold);background:var(--accent-soft);text-align:center;cursor:pointer;position:relative}
+.kar-bg{margin:16px 0 -4px}
+#karDrop:hover,#karDrop.over,#karDrop:focus-within{border:2px solid var(--gold)}
+.kar-drop>i,.kar-drop>svg{font-size:40px;color:var(--gold);margin-bottom:6px}
+.kar-drop b{font-size:18px}
+.kar-drop span{font-size:14px;line-height:1.5;color:var(--txt2)}
+.kar-drop input{position:absolute;width:1px;height:1px;opacity:0}
+.kar-how,.kar-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.kar-how>div,.kar-steps button{display:flex;align-items:center;gap:10px;text-align:left}
+.kar-how>div{padding:4px 6px 8px}
+.kar-how span,.kar-steps span{min-width:0;font-size:13px;line-height:1.35;color:var(--txt2)}
+.kar-how b,.kar-steps b{display:block;font-size:14.5px;color:var(--txt)}
+.kar-how i,.kar-steps i{flex-shrink:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;background:var(--bg4,var(--bg3));color:var(--txt2)}
+.kar-steps button{padding:10px 12px;border:1px solid var(--border2);border-radius:13px;background:var(--bg1);color:var(--txt);font:inherit;cursor:pointer}
+.kar-steps button:hover{border-color:var(--gold)}
+.kar-steps small{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kar-steps .done i{background:#2fb36d;color:#fff}
+.kar-steps .on{border-color:var(--gold);background:var(--accent-soft)}
+.kar-steps .on i{background:var(--gold);color:var(--bg1)}
+.kar-fold summary{cursor:pointer;font-size:16px;font-weight:700}
+.kar-fold summary small{margin-left:8px;font-size:13px;font-weight:500;color:var(--txt2)}
+.kar-fold summary .fa-circle-check{color:#2fb36d}
+.kar-fold[open] summary{margin-bottom:14px}
+.kar-fold>.btn{margin:0 8px 8px 0}
+#karNext{width:100%;min-height:46px;justify-content:center;gap:8px;margin-bottom:14px}
+#karTime{font-size:13px;color:var(--txt2);white-space:nowrap}
+.kar-side .kar-play{margin-bottom:0}
 #page-karaoke .ed-tools>*{flex:1;justify-content:center;white-space:nowrap}
 #page-karaoke .ed-tools{margin:0 0 8px}
 #page-karaoke .textarea{min-height:200px;margin-bottom:10px}
@@ -312,13 +343,12 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-busy{position:sticky;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg1);border:1px solid var(--border2);border-radius:14px;box-shadow:var(--shadow-lg)}
 .kar-busy span{flex:1}
 .kar-busy.bad{border-color:#e5484d}.kar-busy.bad svg,.kar-busy.bad i{display:none}
-@media(max-width:1000px){.kar-grid{grid-template-columns:minmax(0,1fr)}.kar-side{position:static}}
+@media(max-width:1000px){.kar-grid{grid-template-columns:minmax(0,1fr)}.kar-side{position:static;order:-1}.kar-side .card{margin-bottom:0}}
+/* En el celular la vista previa acompaña al elegir el aspecto */
+@media(max-width:1000px){#karWork[data-step=aspecto] .kar-side:not(:has(.tall)){position:sticky;top:0;z-index:3}}
+@media(max-width:760px){.kar-how{grid-template-columns:repeat(2,minmax(0,1fr))}.kar-steps{gap:6px}.kar-steps button{flex-direction:column;gap:5px;padding:8px 2px;text-align:center}.kar-steps small{display:none}.kar-steps b{font-size:13px}.kar-top b{font-size:17px}}
 @media(max-width:560px){.kar-row{flex-wrap:wrap}.kar-row .kar-text{flex-basis:70%}.kar-pick{flex-wrap:wrap}}
-.kar-choir{margin-top:14px;padding-top:14px;border-top:1px solid var(--border2)}
-#karHist{margin-bottom:14px}
-#karHist summary{cursor:pointer;font-weight:700;font-size:16px}
-#karHist summary span{color:var(--txt2);font-weight:500;font-size:13px}
-#karHistList{max-height:320px;overflow:auto;margin:8px 0}
+#karHistList{max-height:420px;overflow:auto;margin:8px 0}
 .kar-hist{display:flex;align-items:center;gap:6px;padding:8px;border-radius:10px}
 .kar-hist.on{background:var(--accent-soft)}
 .kar-hist>div{flex:1;min-width:0}
@@ -326,7 +356,6 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-hist small{display:block;color:var(--txt2);font-size:12.5px}
 .kar-hist small::first-letter{text-transform:uppercase}
 .kar-hist .st-chip{margin:0;white-space:nowrap}
-.kar-choir>.btn{margin:0 8px 8px 0}
 /* ── Karaoke: varias canciones ── */
 .kar-bars{position:sticky;bottom:0;display:grid;gap:8px;z-index:2}
 .kar-bars .kar-busy{position:static}
@@ -376,7 +405,6 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-tone .opt-l{min-width:0}
 .kar-tone-b{display:flex;align-items:center;gap:6px}
 .kar-tone-b output{min-width:118px;text-align:center;font-weight:600;font-size:13px}
-.kar-guide{margin:14px 0;padding-top:14px;border-top:1px solid var(--border2)}
 .kar-guide .opt{margin:0 0 8px}
 .kar-guide .btn{margin-top:8px}
 .kar-guide .off{opacity:.45;cursor:not-allowed}
@@ -385,7 +413,6 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-more summary{cursor:pointer;font-size:14.5px;font-weight:600}
 .kar-more summary small{font-size:13px;font-weight:500;color:var(--txt2);margin-left:6px}
 .kar-more[open] summary{margin-bottom:12px}
-.kar-guide{border-top:1px solid var(--border);padding-top:14px}
 .kar-opt{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:12px 0;font-size:14px}
 .kar-opt>span{min-width:112px}
 .kar-opt .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}

@@ -273,7 +273,7 @@ const lote = {
     this.load(); this.many = false; const it = this.list.find(x => x.id === song.id);
     if (it && this.set(song).lines?.length) { it.seen = true; this.save(); }
   },
-  async open(it) { await openKaraoke(this.song(it)); if (this.errs.has(it.id)) toast('⚠️ ' + this.errs.get(it.id), 8000); },
+  async open(it) { await openKaraoke(this.song(it), 'letra'); if (this.errs.has(it.id)) toast('⚠️ ' + this.errs.get(it.id), 8000); },
   next() { const list = this.items(), at = list.findIndex(x => x.id === kar?.song.id); return [...list.slice(at + 1), ...list.slice(0, Math.max(0, at))].find(it => !it.seen && !this.state(it).need); },
   async lookAll() { // el aspecto de la canción abierta, en todas las de la lista
     const k = kar, rest = this.items().filter(it => it.id !== k.song.id);
@@ -381,7 +381,7 @@ const lote = {
     on('loteClip', 'click', e => { const v = e.target.closest('button')?.dataset.v; if (v) pick({ clip: v }); }); on('loteTo', 'click', e => { const v = e.target.closest('button')?.dataset.v; if (v) pick({ to: v }); });
     on('loteArtist', 'change', e => { const artist = e.target.value.trim(); store.set('pr_kar_artist', artist); for (const it of this.items()) this.write(this.song(it), { artist }); });
     on('loteLogoUp', 'change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { await karBrand.pick(f); this.paint(); } });
-    on('loteBack', 'click', () => this.mode(true)); on('loteNext', 'click', () => { const it = this.next(); if (it) this.open(it); }); on('loteLook', 'click', () => this.lookAll());
+    on('loteBack', 'click', () => this.mode(true)); on('loteNext', 'click', () => { const it = this.next(); if (it) { this.open(it); karSteps.top(); } }); on('loteLook', 'click', () => this.lookAll());
     addEventListener('beforeunload', e => { this.flush(); if (this.busy) e.preventDefault(); });
   },
 };

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ctx = vm.createContext({ crypto: globalThis.crypto, TextDecoder, TextEncoder, Blob, Response, DecompressionStream, document: { addEventListener() {} }, console, indexedDB: undefined });
-for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke-publicar.js', 'karaoke-lote.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
+for (const f of ['voice.js', 'choir-edit.js', 'karaoke-tono.js', 'karaoke-publicar.js', 'karaoke-lote.js', 'karaoke-pasos.js', 'karaoke.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 // Respuesta de ElevenLabs con una palabra cada medio segundo
 const reply = (text, at = w => w * 0.5) => {
@@ -240,4 +240,12 @@ test('tamaño del video: medidas exactas, peso aproximado y nombre', () => {
   run('karRes.learn(karRes.now(), (13e6 + 192e3) * 30 / 8, 30, 192e3); 0'); // pesó la mitad de lo previsto
   assert.equal(run('karRes.about(240)'), 'unos 400 MB');
   run('karRes.off.add("2160")'); assert.equal(run('karRes.id()'), 1080); // si el navegador no puede, el normal
+});
+test('pasos: se abre en el primero al que le falta algo', () => {
+  const first = (inst, lines, made) => { ctx.k = { inst, set: { lines, made, theme: 'noche' }, song: {} }; return vm.runInContext('karSteps.first(k)', ctx); };
+  assert.deepEqual([first(null, [1]), first({}, null), first({}, [1]), first({}, [1], 5)], ['audio', 'letra', 'aspecto', 'video']);
+  assert.deepEqual(plain(vm.runInContext('Object.values(karSteps.state(k))', ctx)), [[true, 'Lista'], [true, '1 renglón'], [true, 'Noche'], [true, 'Creado']]);
+  // Al abrir: la pista manda sobre el paso pedido, y no se mueve a quien ya eligió otro
+  const open = k => { ctx.k = { set: {}, ...k }; vm.runInContext("$ = () => ({}); karSteps.open(k, 'letra', true)", ctx); return ctx.k.step; };
+  assert.deepEqual([open({}), open({ inst: {} }), open({ moved: true, step: 'video' })], ['audio', 'letra', 'video']);
 });
