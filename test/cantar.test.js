@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const calls = []; let answer;
-const ctx = vm.createContext({ document: { addEventListener() {} }, console, URLSearchParams, getAPIKey: () => 'clave', fetch: async (url, o) => { calls.push([url, o]); return answer(url); } });
+const ctx = vm.createContext({ document: { addEventListener() {} }, console, URLSearchParams, getAPIKey: () => 'clave', store: { set() {}, get: (k, d) => d }, fetch: async (url, o) => { calls.push([url, o]); return answer(url); } });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'cantar.js'), 'utf8'), ctx);
 const plain = x => JSON.parse(JSON.stringify(x));
 const ID = 'M7lc1UVf-VE';
@@ -38,3 +38,8 @@ test('la cola guardada descarta lo que no entiende', () => {
   assert.deepEqual(plain(ctx.cantClean({})), []);
 });
 test('no choca con el nombre YT que declara el script de YouTube', () => assert.doesNotThrow(() => vm.runInContext("if (!window['YT']) var YT = { loading: 0 };", Object.assign(ctx, { window: {} }))));
+test('las búsquedas guardadas caducan a los 30 días y se limpian al leerlas', () => {
+  const day = 864e5, list = [{ t: 'y', id: ID }], now = 100 * day;
+  assert.deepEqual(plain(ctx.ytLoad([{ q: 'nueva', at: 90 * day, list }, { q: 'vieja', at: 60 * day, list }, { q: 'rota', at: 99 * day, list: [{ t: 'y', id: '<' }] }, null, { q: 5 }], now)).map(x => x.q), ['nueva']);
+  assert.deepEqual(plain(ctx.ytLoad('x', now)), []);
+});

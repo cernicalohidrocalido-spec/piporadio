@@ -9,7 +9,7 @@
 // YOUTUBE: ENLACES Y BÚSQUEDA
 // ════════════════════════════════════════════
 // No puede llamarse YT: ese nombre lo declara el script de YouTube y chocarían.
-const TUBE = { API: 'https://www.googleapis.com/youtube/v3/', FRESH: 30 * 864e5, found: new Map() };
+const TUBE = { API: 'https://www.googleapis.com/youtube/v3/', FRESH: 30 * 864e5, found: [] };
 const ytOk = id => /^[\w-]{11}$/.test(id || '');
 // El video de un enlace, o '' si no es de YouTube. Una lista sin video no sirve.
 function ytId(text) {
@@ -39,15 +39,20 @@ async function ytGet(path, params, key = getAPIKey('youtube')) {
   if (!r.ok || !body) throw new Error(ytWhy(r.status, body));
   return body;
 }
+// Últimas búsquedas con sus resultados, la más nueva primero: [{ q, at, list }]. Se guardan en el navegador.
+const ytKey = q => ytQuery(q.trim()).toLowerCase();
+const ytRecall = (q, now = Date.now()) => TUBE.found.find(x => ytKey(x.q) === ytKey(q) && now - x.at < TUBE.FRESH)?.list;
+function ytRemember(q, list) { if (list.length) { TUBE.found = [{ q: q.trim(), at: Date.now(), list }, ...TUBE.found.filter(x => ytKey(x.q) !== ytKey(q))].slice(0, 10); store.set('pr_yt_busq', TUBE.found); } }
+function ytLoad(saved, now = Date.now()) { return (Array.isArray(saved) ? saved : []).filter(x => typeof x?.q === 'string' && now - x.at < TUBE.FRESH).map(x => ({ q: x.q, at: x.at, list: cantClean(x.list) })).filter(x => x.list.length); }
 async function ytSearch(q) {
-  const key = ytQuery(q).toLowerCase(); if (TUBE.found.has(key)) return TUBE.found.get(key); // repetirla gastaría otra de las 100
+  const had = ytRecall(q); if (had) return had; // repetirla gastaría otra de las 100
   const { items = [] } = await ytGet('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 20, q: ytQuery(q) });
   const list = items.filter(x => ytOk(x.id?.videoId)).map(x => ({ t: 'y', id: x.id.videoId, title: ytPlain(x.snippet?.title), by: ytPlain(x.snippet?.channelTitle), at: Date.now() }));
   if (list.length) { // la duración va aparte; si falla, la lista sirve igual
     const more = await ytGet('videos', { part: 'contentDetails', id: list.map(x => x.id).join(',') }).catch(() => ({}));
     for (const v of more.items || []) { const x = list.find(y => y.id === v.id); if (x) x.sec = ytSeconds(v.contentDetails?.duration); }
   }
-  TUBE.found.set(key, list);
+  ytRemember(q, list);
   return list;
 }
 async function testYouTubeKey() {
@@ -75,10 +80,10 @@ async function ytFill(list) {
 // COLA
 // ════════════════════════════════════════════
 // Cada elemento: { t: 'k', id } (karaoke de esta Librería) o { t: 'y', id, title, by, sec, at } (YouTube).
-const cant = { tab: 'mine', queue: [], saved: [], cur: null, phase: 'idle', run: 0, k: null, yt: null, q: '', found: null, note: '', covers: new Map(), ready: new Set() };
+const cant = { tab: 'mine', queue: [], saved: [], played: [], cur: null, phase: 'idle', run: 0, k: null, yt: null, q: '', found: null, note: '', covers: new Map(), ready: new Set() };
 const cantSame = (a, b) => !!a && !!b && a.t === b.t && a.id === b.id;
 function cantClean(list) { return (Array.isArray(list) ? list : []).filter(x => x?.t === 'k' ? Number.isFinite(x.id) : x?.t === 'y' && ytOk(x.id)); }
-function cantStore() { store.set('pr_cola', cant.queue); store.set('pr_yt', cant.saved); }
+function cantStore() { store.set('pr_cola', cant.queue); store.set('pr_yt', cant.saved); store.set('pr_yt_vistos', cant.played); }
 const cantSong = x => x?.t === 'k' ? songById(x.id) : null;
 const cantName = x => x.t === 'k' ? cantSong(x)?.karaoke?.title || cantSong(x)?.name || 'Karaoke' : x.title || 'Video de YouTube';
 const cantBy = x => x.t === 'k' ? cantSong(x)?.karaoke?.artist || 'Hecho en Piporadio' : x.by || 'YouTube';
@@ -104,6 +109,7 @@ function cantHalt() { // deja todo callado y sin nada a medias
 async function cantPlay(x) {
   const s = cantSong(x); if (x.t === 'k' && !s?.karaoke) { toast('⚠️ Ese karaoke ya no está en tu Librería'); return; }
   cantHalt(); const run = cant.run; cant.cur = { ...x };
+  if (x.t === 'y') { cant.played = [{ ...x }, ...cant.played.filter(y => !cantSame(x, y))].slice(0, 20); cantStore(); }
   if (S.playing) togglePlay();
   getCtx(); // se activa con la pulsación; después de una espera el navegador ya no dejaría
   cantTitle(); cantPhase('load'); cantList();
@@ -216,7 +222,7 @@ async function cantYouTube(run) {
           if (!cantOn()) return cant.yt.pauseVideo();
           cant.note = '';
           const d = cant.yt.getVideoData?.();
-          if (d?.title && d.video_id === cant.cur.id) for (const x of [cant.cur, ...cant.queue, ...cant.saved]) if (cantSame(x, cant.cur) && !x.title) Object.assign(x, { title: d.title, by: d.author || '', at: Date.now() });
+          if (d?.title && d.video_id === cant.cur.id) for (const x of [cant.cur, ...cant.queue, ...cant.saved, ...cant.played]) if (cantSame(x, cant.cur) && !x.title) Object.assign(x, { title: d.title, by: d.author || '', at: Date.now() });
           cantStore(); cantTitle(); cantSync(); cantList();
         }
         if (data === 0) cantEnded();
@@ -264,7 +270,8 @@ function cantRow(x, i, where) {
   return `<li class="cn-row${cantSame(x, cant.cur) && where !== 'queue' ? ' on' : ''}" data-i="${i}"><button class="cn-main" data-act="${todo ? 'fix' : 'play'}" aria-label="${todo ? 'Terminar' : 'Cantar'} ${name}"><span class="cn-pic">${pic}${x.sec ? `<em>${fmtT(x.sec)}</em>` : ''}</span><span class="cn-t"><b>${name}</b><small${todo ? ' class="warn"' : ''}>${esc(todo || cantBy(x))}</small></span></button>
     <span class="cn-acts">${where === 'queue' ? (i ? btn('up', 'arrow-up', 'Subir en la cola') : '') + btn('del', 'xmark', 'Quitar de la cola') : (todo ? '' : btn('add', 'plus', 'Añadir a la cola')) + (x.t === 'y' ? btn('keep', 'bookmark', kept ? 'Quitar de guardados' : 'Guardar', kept) : '')}</span></li>`;
 }
-function cantItems() { return cant.tab === 'queue' ? cant.queue : cant.tab === 'mine' ? cant.mine || [] : cant.found || cant.saved; }
+function cantItems() { return cant.tab === 'queue' ? cant.queue : cant.tab === 'mine' ? cant.mine || [] : cant.found || cantKept(); }
+const cantKept = () => [...cant.saved, ...cant.played.filter(x => !cant.saved.some(y => cantSame(x, y)))];
 let cantDraw = 0;
 async function cantList() {
   if (!cantOn()) return;
@@ -280,11 +287,13 @@ async function cantList() {
   const list = cantItems(), where = tab === 'yt' ? (cant.found ? 'found' : 'saved') : tab;
   const none = { queue: 'La cola está vacía. Añade canciones con el botón +', mine: 'Aquí aparecerán los karaokes que hagas', found: 'YouTube no encontró karaokes con ese nombre', saved: 'Busca una canción, o pega el enlace de un video' }[where];
   const html = list.length ? list.map((x, i) => cantRow(x, i, where)).join('') : `<li class="cn-none">${none}</li>`;
-  $('cantHead').hidden = tab !== 'yt' || !list.length; $('cantHeadTxt').textContent = cant.found ? 'Resultados de YouTube' : 'Guardados'; $('cantBack').hidden = !cant.found;
+  $('cantHead').hidden = tab !== 'yt' || !list.length; $('cantHeadTxt').textContent = cant.found ? 'Resultados de YouTube' : cant.saved.length ? 'Guardados y vistos hace poco' : 'Vistos hace poco'; $('cantBack').hidden = !cant.found;
+  const past = tab === 'yt' && !cant.found && $('cantTell').hidden ? TUBE.found : []; $('cantPast').hidden = !past.length;
+  $('cantPastList').innerHTML = past.map((x, i) => `<button class="st-chip sm" data-i="${i}"><i class="fas fa-magnifying-glass"></i> <span>${esc(x.q)}</span></button>`).join('');
   const box = $('cantList'), focus = box.contains(document.activeElement) && [document.activeElement.closest('li').dataset.i, document.activeElement.dataset.act];
   box.innerHTML = html;
   if (focus) (box.querySelector(`[data-i="${Math.min(focus[0], list.length - 1)}"] [data-act="${focus[1]}"]`) || box.querySelector('button'))?.focus({ preventScroll: true });
-  ytFill([...cant.queue, ...cant.saved]);
+  ytFill([...cant.queue, ...cant.saved, ...cant.played]);
   for (const [i, x] of list.entries()) if (x.t === 'k') { // las portadas se dibujan una vez por versión
     const s = cantSong(x), had = cant.covers.get(x.id); let c = had?.at === s.karaoke.at && had.c;
     if (!c) { c = document.createElement('canvas'); c.width = 320; c.height = 180; await karCover(c, s, keys.has(x.id + '/fondo')); cant.covers.set(x.id, { at: s.karaoke.at, c }); }
@@ -294,11 +303,12 @@ async function cantList() {
 }
 async function cantSearch(q) {
   const id = ytId(q), say = (html = '') => { $('cantTell').innerHTML = html; $('cantTell').hidden = !html; };
+  cant.q = null; store.set('pr_yt_q', q);
   if (!q) { cant.found = null; say(); return cantList(); }
   if (id) { cant.found = [{ t: 'y', id, at: Date.now() }]; say(); cantList(); await ytFill(cant.found); return; }
   if (/^https?:\/\//i.test(q)) return say('Ese enlace no es de un video de YouTube.');
   const out = `<a class="btn" href="${esc(ytSearchLink(q))}" target="_blank" rel="noopener"><i class="fas fa-up-right-from-square"></i> Buscar en YouTube</a>`;
-  if (!getAPIKey('youtube')) return say(`<p>Busca «${esc(q)}» en YouTube, copia el enlace del video y pégalo aquí.</p>${out}<p>Para ver los resultados aquí mismo, pon una clave gratis de Google. <button class="st-link" data-act="key">Ir a Ajustes</button></p>`);
+  if (!ytRecall(q) && !getAPIKey('youtube')) return say(`<p>Busca «${esc(q)}» en YouTube, copia el enlace del video y pégalo aquí.</p>${out}<p>Para ver los resultados aquí mismo, pon una clave gratis de Google. <button class="st-link" data-act="key">Ir a Ajustes</button></p>`);
   const run = cant.q = {}; say('<p>Buscando en YouTube…</p>');
   try { const list = await ytSearch(q); if (cant.q !== run) return; cant.found = list; say(); cantList(); }
   catch (e) { if (cant.q === run) say(`<p>${esc(e.message)}</p>${out}`); }
@@ -347,18 +357,26 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="seg" id="cantTabs" role="group" aria-label="Mostrar"><button data-v="mine">Mis karaokes</button><button data-v="yt">YouTube</button><button data-v="queue">Cola <span id="cantN"></span></button></div>
       <form class="cn-find" id="cantFind"><label class="st-search"><i class="fas fa-magnifying-glass"></i><input id="cantQ" type="search" placeholder="Canción o enlace de YouTube" aria-label="Canción o enlace de YouTube" autocomplete="off" maxlength="200"></label><button class="btn-pri">Buscar</button></form>
       <div class="cn-tell" id="cantTell" role="status" hidden></div>
-      <div class="cn-head" id="cantHead" hidden><b id="cantHeadTxt"></b><button class="st-link" id="cantBack">Ver guardados</button></div>
+      <div class="cn-past" id="cantPast" hidden><div class="cn-head"><b>Búsquedas recientes</b><button class="st-link" id="cantWipe">Borrar</button></div><div id="cantPastList"></div></div>
+      <div class="cn-head" id="cantHead" hidden><b id="cantHeadTxt"></b><button class="st-link" id="cantBack">Ver guardados y recientes</button></div>
       <ul id="cantList"></ul>
     </section>
   </div>`;
   $('page-master').after(page);
-  cant.queue = cantClean(store.get('pr_cola', [])); cant.saved = cantClean(store.get('pr_yt', []));
+  cant.queue = cantClean(store.get('pr_cola', [])); cant.saved = cantClean(store.get('pr_yt', [])); cant.played = cantClean(store.get('pr_yt_vistos', []));
+  TUBE.found = ytLoad(store.get('pr_yt_busq', [])); store.set('pr_yt_busq', TUBE.found);
+  // Al recargar, todo sigue como estaba: la pestaña y la última búsqueda.
+  const q = store.get('pr_yt_q', ''), tab = store.get('pr_cantar_tab', 'mine'), had = q && ytRecall(q);
+  if (['mine', 'yt', 'queue'].includes(tab)) cant.tab = tab;
+  if (had) { cant.found = had; $('cantQ').value = q; }
   $('ytSite').textContent = location.origin + '/*';
   const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
-  on('cantTabs', 'click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { cant.tab = v; $('cantTell').hidden = v !== 'yt' || !$('cantTell').innerHTML; cantList(); } });
+  on('cantTabs', 'click', e => { const v = e.target.closest('button')?.dataset.v; if (v) { cant.tab = v; store.set('pr_cantar_tab', v); $('cantTell').hidden = v !== 'yt' || !$('cantTell').innerHTML; cantList(); } });
   on('cantFind', 'submit', e => { e.preventDefault(); cantSearch(val('cantQ')); });
   on('cantQ', 'input', e => { if (!e.target.value) cantSearch(''); });
   on('cantTell', 'click', e => { if (e.target.closest('[data-act=key]')) { nav('settings'); $('youtubeKey').focus(); } });
+  on('cantPastList', 'click', e => { const x = TUBE.found[e.target.closest('button')?.dataset.i]; if (x) { $('cantQ').value = x.q; cantSearch(x.q); } });
+  on('cantWipe', 'click', () => { TUBE.found = []; store.set('pr_yt_busq', []); cantList(); });
   on('cantBack', 'click', () => { $('cantQ').value = ''; cantSearch(''); });
   on('cantList', 'click', cantAct);
   on('cantPlay', 'click', cantToggle); on('cantSkip', 'click', cantNext); on('cantGo', 'click', cantNext); on('cantGuide', 'click', cantGuide); on('cantFull', 'click', cantFull);
