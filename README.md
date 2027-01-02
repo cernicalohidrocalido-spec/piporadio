@@ -14,6 +14,7 @@ Estación de trabajo musical con IA. Genera canciones con calidad de estudio, pr
 - 🥁 **Batería con physical modeling** — kick con pitch-drop físico, snare con noise burst, hi-hats, congas, clave
 - 🎤 **Vocal Chain profesional** — 12 etapas: HPF → De-esser × 2 → Compresor dual → EQ 4 bandas → Harmonic Exciter → Plate Reverb → Limiter
 - 🧬 **DNA de estilo** — sube una canción de referencia y el sistema detecta BPM, tonalidad, género y produce un prompt preciso
+- 🧹 **Limpiar la pista** (`karaoke-limpiar.js`, `cleanTrack` en `mastering-engine.js`) — suaviza restos de la voz y pitidos agudos de las pistas separadas con IA, en Karaoke y en Mezclar; funciona mejor con la voz aparte
 - 🎚️ **Mezclar** (`mezclar.js`) — las pistas del ZIP de Suno, cada una con volumen, silenciar, oír sola, lado, graves, agudos, eco y repetición; empareja volúmenes midiendo cada pista, y guarda, descarga o pasa a Masterizar el resultado
 - 💿 **Masterización** — equilibrio tonal por género, compresor de 3 bandas, imagen estéreo, limitador true peak y volumen medido en LUFS (ITU-R BS.1770); exporta WAV 24-bit y MP3 320 kbps ([LAME](https://lame.sourceforge.net) vía lamejs, LGPL)
 - 📦 **Export WAV/ZIP** — stems individuales o mezcla final lossless

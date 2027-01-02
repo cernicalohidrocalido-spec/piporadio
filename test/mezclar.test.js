@@ -24,6 +24,6 @@ test('emparejar acerca cada pista a su sitio y no pasa de 6 dB', () => {
 });
 test('los ajustes guardados se leen sin confiar en ellos', () => {
   const s = MEZ.clean({ vol: 50, pan: 'x', mute: true, otro: 1 });
-  assert.deepEqual({ ...s }, { vol: 50, pan: 0, low: 0, high: 0, eco: 0, rep: 0, mute: true });
+  assert.deepEqual({ ...s }, { vol: 50, pan: 0, low: 0, high: 0, eco: 0, rep: 0, clean: 0, mute: true });
   assert.ok(MEZ.isFlat(MEZ.clean(undefined)));
 });

@@ -4,7 +4,7 @@
 // Las pistas subidas aquí van en karPut(id + '/mezcla'); los ajustes, en song.mezcla.
 // Usa karOpenFiles, karGet, karPut, karSlide… de karaoke.js y masterJob de index.html.
 const MEZ = {
-  FLAT: { vol: 100, pan: 0, low: 0, high: 0, eco: 0, rep: 0, mute: false },
+  FLAT: { vol: 100, pan: 0, low: 0, high: 0, eco: 0, rep: 0, clean: 0, mute: false },
   // Cómo se llama cada pista y a qué volumen suele ir respecto a la voz, en LU. Es criterio propio.
   PARTS: [
     [/back(ing|up)[\s_-]*voc|harmony|coros?(?![a-z])|segundas?[\s_-]*vo[cz]|choir/i, 'Coros', 'people-group', '#a855f7', -8],
@@ -35,7 +35,7 @@ const MEZ = {
     const mid = n ? (off[(n - 1) >> 1] + off[n >> 1]) / 2 : 0;
     return list.map(x => x.lufs > -69 ? Math.round(100 * 10 ** (Math.max(-6, Math.min(6, (x.aim + mid - x.lufs) * 0.7)) / 20)) : 100);
   },
-  clean(s) { const o = {}; for (const [k, v] of Object.entries(MEZ.FLAT)) o[k] = typeof s?.[k] === typeof v ? s[k] : v; return o; },
+  clean(s) { const o = {}; for (const [k, v] of Object.entries(MEZ.FLAT)) o[k] = typeof s?.[k] === typeof v ? s[k] : v; if (![0, 1, 2].includes(o.clean)) o.clean = 0; return o; },
   isFlat: s => Object.entries(MEZ.FLAT).every(([k, v]) => s[k] === v),
   // Sala y repetición, comunes a todas las pistas. El ruido es siempre el mismo: descargar dos veces da el mismo archivo.
   sends(ctx, out) {
@@ -159,16 +159,20 @@ const mezcla = {
 
   // ── Oír ──
   now() { const r = this.run; return r ? Math.max(0, Math.min(this.dur(), r.from + getCtx().currentTime - r.t0)) : this.at; },
-  play() {
+  async play() {
     if (!this.tracks.length || this.busy) return;
     if (this.run) return this.stop();
+    if (this.dirty().length) {
+      const at = this.at; await this.work('Limpiando', async say => { for (const t of this.dirty()) await this.tidy(t, t.buf, say); });
+      if (this.err || this.run || !$('page-mixer').classList.contains('active')) return; this.at = at;
+    }
     if (S.playing) togglePlay();
     const ctx = getCtx(); if (this.at >= this.dur() - 0.1) this.at = 0;
     const trim = ctx.createGain(), vol = ctx.createGain(), meter = ctx.createAnalyser(); meter.fftSize = 2048;
     trim.gain.value = this.trim; vol.gain.value = volume() || 0.8;
     trim.connect(meter); trim.connect(vol).connect(ctx.destination);
     const sends = MEZ.sends(ctx, trim), r = this.run = { from: this.at, t0: ctx.currentTime + 0.06, trim, vol, meter, data: new Float32Array(2048), level: 0 };
-    r.nodes = this.tracks.map(t => { const n = MEZ.chain(ctx, t.buf, trim, sends); this.put(n, t, 0); n.src.start(r.t0, Math.min(r.from, t.buf.duration)); return n; });
+    r.nodes = this.tracks.map(t => { const n = MEZ.chain(ctx, this.sound(t), trim, sends); this.put(n, t, 0); n.src.start(r.t0, Math.min(r.from, t.buf.duration)); return n; });
     const tick = () => {
       if (this.run !== r) return;
       if (S.playing) return this.stop(); // empezó a sonar el reproductor
@@ -196,13 +200,29 @@ const mezcla = {
     r.nodes.forEach((n, i) => this.put(n, this.tracks[i]));
   },
 
+  // ── Limpiar restos (karaoke-limpiar.js): cada pista, comparada con la voz ──
+  voice() { return this.tracks.find(t => t.label.startsWith('Voz')); },
+  sound(t, buf = t.buf) { return !this.raw && t.set.clean && karCleaned(buf, t.set.clean)?.buf || buf; },
+  dirty() { return this.raw ? [] : this.tracks.filter(t => t.set.clean && this.heard(t) && !karCleaned(t.buf, t.set.clean)); },
+  async tidy(t, buf, say) {
+    if (!t.set.clean) return buf;
+    const v = this.voice(), voz = !v || v === t ? null : v.buf.sampleRate === buf.sampleRate ? v.buf : await this.decode(v, buf.sampleRate);
+    return (await karCleanRun(buf, voz, t.set.clean, p => say?.('Limpiando ' + t.label + ', ' + Math.floor(p) + '%'))).buf;
+  },
+  // Cambiar de sonido con la canción en marcha: se prepara lo que falte y sigue donde iba.
+  async again(fn) { const on = !!this.run; this.stop(); fn(); this.store(); this.sync(); if (on) await this.play(); },
+  cleanAll() {
+    const list = this.tracks.filter(t => !/^(Voz|Coros)/.test(t.label)), on = list.some(t => !t.set.clean);
+    return this.again(() => { this.raw = false; for (const t of list) t.set.clean = on ? t.set.clean || 1 : 0; this.draw(); });
+  },
+
   // ── Crear la mezcla: una pista detrás de otra, para no llenar la memoria ──
   async render(flat, say) {
     const sr = 44100, on = this.tracks.filter(t => flat || this.heard(t)); if (!on.length) throw new Error('Todas las pistas están en silencio');
     const wet = !flat && on.some(t => t.set.eco || t.set.rep), len = Math.ceil((Math.max(...on.map(t => t.buf.duration)) + (wet ? 2.5 : 0)) * sr), sum = [new Float32Array(len), new Float32Array(len)];
     for (const [i, t] of on.entries()) {
       say?.('Mezclando ' + (i + 1) + ' de ' + on.length);
-      const buf = t.full || (t.buf.sampleRate === sr ? t.buf : await this.decode(t, sr)), ctx = new OfflineAudioContext(2, len, sr);
+      const src = t.full || (t.buf.sampleRate === sr ? t.buf : await this.decode(t, sr)), buf = flat ? src : await this.tidy(t, src, say), ctx = new OfflineAudioContext(2, len, sr);
       const set = flat ? MEZ.FLAT : t.set, n = MEZ.chain(ctx, buf, ctx.destination, MEZ.sends(ctx, ctx.destination));
       for (const [k, v] of Object.entries(MEZ.values(set, true))) n[k].value = v;
       n.src.start(); const out = await ctx.startRendering();
@@ -243,7 +263,7 @@ const mezcla = {
   },
   async reset() {
     if (!await ask('¿Volver a como venía?', { text: 'Se quitan todos los cambios de esta mezcla.', ok: 'Volver' })) return;
-    for (const t of this.tracks) { t.set = { ...MEZ.FLAT }; t.solo = false; } this.said = ''; this.levels(); this.store(); this.draw(); this.sync();
+    this.again(() => { for (const t of this.tracks) { t.set = { ...MEZ.FLAT }; t.solo = false; } this.said = ''; this.trim = 1; this.draw(); });
   },
   async rec() { const b = S.recBuffer || vsRecBuffer; if (b) this.upload([new File([await bufferToWAV(b)], 'Mi voz grabada.wav', { type: 'audio/wav' })]); },
   store() {
@@ -267,7 +287,7 @@ const mezcla = {
     <div class="kar-top"><button class="st-chip" data-do="leave"><i class="fas fa-chevron-left"></i> Otra canción</button><b id="mezName"></b></div>
     <div class="card kar-card mez-bar"><button class="btn" id="mezPlay" data-do="play"></button><span id="mezTime"></span><div class="mez-lv" title="Volumen de la mezcla"><i id="mezLv"></i></div>
       <div class="seg" id="mezRaw" role="group" aria-label="Qué se oye"><button data-v="0">Tu mezcla</button><button data-v="1">Como venía</button></div></div>
-    <div class="ed-tools mez-tools"><button class="btn" data-do="auto"><i class="fas fa-wand-magic-sparkles"></i> Emparejar volúmenes</button><button class="btn" id="mezReset" data-do="reset"><i class="fas fa-rotate-left"></i> Quitar los cambios</button><label class="btn st-up"><i class="fas fa-plus"></i> Añadir pista<input type="file" id="mezAdd" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label><button class="btn" id="mezRec" data-do="rec"><i class="fas fa-microphone"></i> Añadir mi grabación</button></div>
+    <div class="ed-tools mez-tools"><button class="btn" data-do="auto"><i class="fas fa-wand-magic-sparkles"></i> Emparejar volúmenes</button><button class="btn" id="mezClean" data-do="cleanAll" aria-pressed="false"><i class="fas fa-broom"></i> Limpiar restos</button><button class="btn" id="mezReset" data-do="reset"><i class="fas fa-rotate-left"></i> Quitar los cambios</button><label class="btn st-up"><i class="fas fa-plus"></i> Añadir pista<input type="file" id="mezAdd" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg"></label><button class="btn" id="mezRec" data-do="rec"><i class="fas fa-microphone"></i> Añadir mi grabación</button></div>
     <div class="opt-note" id="mezSaid" role="status"></div>
     <div id="mezList" role="list" aria-label="Pistas"></div>
     <div class="opt-note" id="mezQuiet"></div>
@@ -282,6 +302,7 @@ const mezcla = {
       <label class="mez-v"><input type="range" min="0" max="200" data-k="vol" value="${t.set.vol}" aria-label="Volumen de ${esc(t.label)}"><output>${t.set.vol}%</output></label>
       <div class="mez-b"><button class="st-chip sm" data-k="mute" aria-pressed="false">Silenciar</button><button class="st-chip sm" data-k="solo" aria-pressed="false">Oír sola</button><button class="st-chip sm" data-k="more" aria-expanded="${!!t.more}"><i class="fas fa-sliders"></i> Ajustes</button></div>
       <div class="mez-fx"${t.more ? '' : ' hidden'}>${this.SLIDERS.map(([k, n, a, b, f]) => `<label><span>${n} <output>${f(t.set[k])}</output></span><input type="range" min="${a}" max="${b}" data-k="${k}" value="${t.set[k]}"></label>`).join('')}
+        ${/^Voz/.test(t.label) ? '' : `<div class="kar-opt mez-cl"><span>Limpiar restos</span><div class="seg" role="group" aria-label="Limpiar restos de ${esc(t.label)}">${['No', 'Suave', 'Fuerte'].map((n, v) => `<button data-k="clean" data-v="${v}" class="${t.set.clean === v ? 'on' : ''}" aria-pressed="${t.set.clean === v}">${n}</button>`).join('')}</div></div>`}
         <div class="ed-tools"><button class="st-link" data-k="get">Descargar esta pista</button></div></div></div>`).join('');
   },
   paint() { // ondas
@@ -314,12 +335,14 @@ const mezcla = {
     $('mezRec').hidden = !(S.recBuffer || vsRecBuffer);
     $('mezName').textContent = this.song?.name || ''; $('mezPlay').innerHTML = '<i class="fas fa-' + (this.run ? 'pause' : 'play') + '"></i> ' + (this.run ? 'Pausa' : 'Escuchar');
     markSeg('mezRaw', this.raw ? '1' : '0'); $('mezReset').disabled = busy || this.tracks.every(t => MEZ.isFlat(t.set) && !t.solo);
+    const all = this.tracks.filter(t => !/^(Voz|Coros)/.test(t.label)), clean = all.length > 0 && all.every(t => t.set.clean);
+    $('mezClean').hidden = !all.length; $('mezClean').classList.toggle('on', clean); $('mezClean').setAttribute('aria-pressed', clean);
     $('mezSaid').textContent = this.said || ''; $('mezSaid').hidden = !this.said;
     $('mezQuiet').hidden = !this.silent; $('mezQuiet').textContent = this.silent === 1 ? 'Una pista venía en silencio y no se muestra.' : this.silent + ' pistas venían en silencio y no se muestran.';
     document.querySelectorAll('#mezList .mez-t').forEach((row, i) => {
       const t = this.tracks[i]; if (!t) return; row.classList.toggle('off', !this.heard(t));
       for (const [k, on] of [['mute', t.set.mute], ['solo', t.solo]]) { const b = row.querySelector(`[data-k=${k}]`); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
-      row.querySelector('[data-k=more]').classList.toggle('on', this.SLIDERS.some(([k]) => t.set[k]));
+      row.querySelector('[data-k=more]').classList.toggle('on', t.set.clean || this.SLIDERS.some(([k]) => t.set[k]));
     });
     this.head();
   },
@@ -341,6 +364,7 @@ const mezcla = {
       if (k === 'mute') this.change(t, 'mute', !t.set.mute);
       else if (k === 'solo') { t.solo = !t.solo; this.raw = false; this.levels(); this.sync(); }
       else if (k === 'more') { t.more = !t.more; row.querySelector('.mez-fx').hidden = !t.more; e.target.closest('button').setAttribute('aria-expanded', t.more); }
+      else if (k === 'clean') { const v = +e.target.closest('button').dataset.v; if (v !== t.set.clean) this.again(() => { this.raw = false; t.set.clean = v; this.draw(); }); }
       else if (k === 'get') (async () => { const ext = t.blob && /mpeg/.test(t.blob.type) ? 'mp3' : 'wav'; triggerDownload(ext === 'mp3' ? t.blob : await bufferToWAV(t.full || await this.decode(t, 44100)), this.song.name.replace(/[\\/:*?"<>|]/g, '_') + ' - ' + t.label + '.' + ext); })();
     });
     page.addEventListener('input', e => {
@@ -349,7 +373,7 @@ const mezcla = {
       this.change(t, k, v);
     });
     page.addEventListener('dblclick', e => { const k = e.target.dataset.k; if (e.target.type === 'range' && k) { e.target.value = MEZ.FLAT[k]; e.target.dispatchEvent(new Event('input', { bubbles: true })); } });
-    $('mezRaw').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.raw = b.dataset.v === '1'; this.levels(); this.sync(); });
+    $('mezRaw').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v === '1'; if (v === this.raw) return; if (this.tracks.some(t => t.set.clean)) return this.again(() => { this.raw = v; this.trim = 1; }); this.raw = v; this.levels(); this.sync(); });
     for (const id of ['mezUp', 'mezAdd']) $(id).addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; this.upload(f); });
     $('mezSong').addEventListener('change', e => { const s = songById(+e.target.value); if (s) this.open(s); });
     for (const ev of ['dragover', 'dragleave', 'drop']) $('mezDrop').addEventListener(ev, e => { if (!e.dataTransfer.types.includes('Files')) return; e.preventDefault(); $('mezDrop').classList.toggle('over', ev === 'dragover'); if (ev === 'drop') this.upload([...e.dataTransfer.files]); });

@@ -47,7 +47,7 @@ const lote = {
   load() {
     if (this.list) return;
     const s = store.get('pr_kar_lote', {}); this.list = (Array.isArray(s.list) ? s.list : []).filter(x => Number.isFinite(x?.id));
-    this.pick = { no: true, low: true, high: false, full: false, wide: true, tall: true, square: false, clip: 'part', to: 'zip', ...s.pick };
+    this.pick = { no: true, low: true, high: false, full: false, wide: true, tall: true, square: false, clean: false, clip: 'part', to: 'zip', ...s.pick };
     if (!window.showDirectoryPicker) this.pick.to = 'zip';
   },
   save() { store.set('pr_kar_lote', { list: this.list, pick: this.pick }); },
@@ -239,6 +239,7 @@ const lote = {
     if (kar?.song === song) karFlush();
     const { pick } = this, k = karBlank(song); say('Abriendo el audio'); await karFill(k); signal.throwIfAborted();
     if (!k.inst) throw new Error('Falta la pista sin voz');
+    if (pick.clean) k.set.clean ||= 1; // solo para este paquete: la canción conserva su ajuste
     if (pick.clip === 'all') k.part = null; // sin valor, el vertical y el cuadrado llevan el coro
     const voices = this.voices({ voc: !!k.voc }); if (!voices.length) throw new Error('No tiene voz de guía. Marca también «Sin voz», o súbela en «Revisar»');
     const folder = dir && await dir.getDirectoryHandle(name, { create: true }), files = [], videos = [];
@@ -299,6 +300,7 @@ const lote = {
   <div class="card kar-card" id="loteMake"><div class="kar-h"><b>2. Qué lleva cada paquete</b></div>
     <div class="kar-opt"><span>Voz principal</span>${KAR_VOICES.map(([k, t]) => box(k, t)).join('')}</div>
     <div class="kar-opt"><span>Formato</span>${Object.entries(KAR_FORM).map(([v, [t]]) => box(v, t)).join('')}<div class="seg" id="loteClip" role="group" aria-label="Duración del vertical y del cuadrado"><button data-v="part">Solo el coro</button><button data-v="all">Canción completa</button></div></div>
+    <div class="kar-opt"><span>Pista</span>${box('clean', 'Limpiar restos de voz y pitidos')}</div>
     <div class="kar-opt"><span>Artista o canal</span><input class="inp" id="loteArtist" maxlength="80" placeholder="Para todas las canciones"></div>
     <div class="kar-opt"><span>Logo</span><canvas id="loteLogo" width="160" height="80" hidden></canvas><label class="btn st-up"><i class="fas fa-image"></i> <span id="loteLogoTxt"></span><input type="file" id="loteLogoUp" accept="image/*"></label></div>
     <div class="kar-opt" id="loteToBox"><span>Entregar en</span><div class="seg" id="loteTo" role="group" aria-label="Entregar en"><button data-v="zip">Un ZIP por canción</button><button data-v="dir">Una carpeta</button></div></div>
