@@ -37,3 +37,4 @@ test('la cola guardada descarta lo que no entiende', () => {
   assert.deepEqual(plain(ctx.cantClean([{ t: 'k', id: 3 }, { t: 'y', id: ID }, { t: 'y', id: 'x' }, null, { t: 'z' }])), [{ t: 'k', id: 3 }, { t: 'y', id: ID }]);
   assert.deepEqual(plain(ctx.cantClean({})), []);
 });
+test('no choca con el nombre YT que declara el script de YouTube', () => assert.doesNotThrow(() => vm.runInContext("if (!window['YT']) var YT = { loading: 0 };", Object.assign(ctx, { window: {} }))));

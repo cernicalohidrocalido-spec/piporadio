@@ -8,7 +8,8 @@
 // ════════════════════════════════════════════
 // YOUTUBE: ENLACES Y BÚSQUEDA
 // ════════════════════════════════════════════
-const YT = { API: 'https://www.googleapis.com/youtube/v3/', FRESH: 30 * 864e5, found: new Map() };
+// No puede llamarse YT: ese nombre lo declara el script de YouTube y chocarían.
+const TUBE = { API: 'https://www.googleapis.com/youtube/v3/', FRESH: 30 * 864e5, found: new Map() };
 const ytOk = id => /^[\w-]{11}$/.test(id || '');
 // El video de un enlace, o '' si no es de YouTube. Una lista sin video no sirve.
 function ytId(text) {
@@ -33,20 +34,20 @@ function ytWhy(status, body) { // por qué falló, en palabras
   return 'YouTube no respondió a la búsqueda (error ' + status + ').';
 }
 async function ytGet(path, params, key = getAPIKey('youtube')) {
-  const r = await fetch(YT.API + path + '?' + new URLSearchParams(params), { headers: { 'x-goog-api-key': key } }).catch(() => { throw new Error('No se pudo conectar con YouTube. Revisa tu conexión.'); });
+  const r = await fetch(TUBE.API + path + '?' + new URLSearchParams(params), { headers: { 'x-goog-api-key': key } }).catch(() => { throw new Error('No se pudo conectar con YouTube. Revisa tu conexión.'); });
   const body = await r.json().catch(() => null);
   if (!r.ok || !body) throw new Error(ytWhy(r.status, body));
   return body;
 }
 async function ytSearch(q) {
-  const key = ytQuery(q).toLowerCase(); if (YT.found.has(key)) return YT.found.get(key); // repetirla gastaría otra de las 100
+  const key = ytQuery(q).toLowerCase(); if (TUBE.found.has(key)) return TUBE.found.get(key); // repetirla gastaría otra de las 100
   const { items = [] } = await ytGet('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 20, q: ytQuery(q) });
   const list = items.filter(x => ytOk(x.id?.videoId)).map(x => ({ t: 'y', id: x.id.videoId, title: ytPlain(x.snippet?.title), by: ytPlain(x.snippet?.channelTitle), at: Date.now() }));
   if (list.length) { // la duración va aparte; si falla, la lista sirve igual
     const more = await ytGet('videos', { part: 'contentDetails', id: list.map(x => x.id).join(',') }).catch(() => ({}));
     for (const v of more.items || []) { const x = list.find(y => y.id === v.id); if (x) x.sec = ytSeconds(v.contentDetails?.duration); }
   }
-  YT.found.set(key, list);
+  TUBE.found.set(key, list);
   return list;
 }
 async function testYouTubeKey() {
@@ -56,7 +57,7 @@ async function testYouTubeKey() {
 }
 // Pone o renueva el título de los videos que no lo tienen o lo tienen de hace más de 30 días.
 function ytStale(list, now = Date.now()) {
-  const old = list.filter(x => x.t === 'y' && (!x.title || now - x.at > YT.FRESH));
+  const old = list.filter(x => x.t === 'y' && (!x.title || now - x.at > TUBE.FRESH));
   for (const x of old) { delete x.title; delete x.by; delete x.sec; }
   return old;
 }
@@ -188,10 +189,10 @@ function cantGuide() { // la voz principal bajita, para quien no se sabe la canc
 }
 
 // ── YouTube ──
-const YT_ERRORS = { 2: 'El enlace de este video no es válido.', 5: 'Este video no se puede reproducir aquí.', 100: 'Este video ya no existe o es privado.', 101: 'Su dueño no deja verlo fuera de YouTube.', 150: 'Su dueño no deja verlo fuera de YouTube.', 153: 'YouTube no aceptó abrir el video en esta página.' };
+const TUBE_ERRORS = { 2: 'El enlace de este video no es válido.', 5: 'Este video no se puede reproducir aquí.', 100: 'Este video ya no existe o es privado.', 101: 'YouTube no deja ver este video aquí. Casi siempre es porque su dueño no lo permite.', 150: 'YouTube no deja ver este video aquí. Casi siempre es porque su dueño no lo permite.', 153: 'YouTube no aceptó abrir el video en esta página.' };
 function ytScript() {
-  return YT.script ||= new Promise((ok, no) => {
-    const fail = () => { YT.script = null; no(new Error('No se pudo abrir el reproductor de YouTube. Revisa tu conexión o si algo lo bloquea en el navegador.')); };
+  return TUBE.script ||= new Promise((ok, no) => {
+    const fail = () => { TUBE.script = null; no(new Error('No se pudo abrir el reproductor de YouTube. Revisa tu conexión o si algo lo bloquea en el navegador.')); };
     const s = document.createElement('script'), late = setTimeout(fail, 15000);
     window.onYouTubeIframeAPIReady = () => { clearTimeout(late); ok(); };
     s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { clearTimeout(late); s.remove(); fail(); }; document.head.append(s);
@@ -221,7 +222,7 @@ async function cantYouTube(run) {
         if (data === 0) cantEnded();
         cantBar();
       },
-      onError: ({ data }) => { if (cant.mute || cant.phase !== 'yt') return; cant.note = YT_ERRORS[data] || 'YouTube no pudo reproducir este video.'; cantSync(); },
+      onError: ({ data }) => { if (cant.mute || cant.phase !== 'yt') return; cant.note = TUBE_ERRORS[data] || 'YouTube no pudo reproducir este video.'; cantSync(); },
     },
   });
 }
