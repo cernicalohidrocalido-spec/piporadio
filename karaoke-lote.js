@@ -291,6 +291,7 @@ const lote = {
   <div class="card kar-card lote-up" id="loteDrop"><div class="kar-h"><b>1. Canciones</b><span id="loteN"></span></div>
     <div class="ed-tools"><label class="btn-pri st-up" id="loteUpBtn"><i class="fas fa-arrow-up-from-bracket"></i> Subir varias canciones<input type="file" id="loteUp" multiple accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.zip,application/zip,.txt,.lrc,text/plain"></label><select class="inp" id="loteLib" aria-label="Añadir de tu Librería"></select></div>
     <div class="opt-note">Elige o arrastra un ZIP de Suno por canción. El de Auto split trae también los coros. Si subes la letra en un archivo .txt con el mismo nombre que la canción, se acomoda sola.</div>
+    ${sunoGuide}
     <div class="opt-note lote-bad" id="loteLost" role="status" hidden></div>
     <div id="loteRows" role="list" aria-label="Canciones"></div>
     <div id="lotePrepBox"><button class="btn-pri" id="lotePrep"><i class="fas fa-wand-magic-sparkles"></i> <span id="lotePrepTxt"></span></button><span class="opt-note">Usa ElevenLabs y cuesta unos 2 centavos de dólar por canción.</span></div>

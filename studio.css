@@ -448,3 +448,7 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 .kar-res .on{border-color:var(--gold);background:var(--accent-soft)}
 .kar-res button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:560px){.kar-res{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kar-suno ol{margin:4px 0 10px;padding-left:22px;font-size:14px;line-height:1.55;color:var(--txt2)}
+.kar-suno li{margin-bottom:5px}
+.kar-suno a{color:inherit;text-decoration:underline}
+#loteDrop .kar-suno{background:var(--bg3);border:0;box-shadow:none;margin:10px 0 0}
