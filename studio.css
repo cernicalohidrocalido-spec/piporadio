@@ -279,6 +279,13 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 #page-karaoke .opt{background:var(--bg3);margin-top:10px}
 #karStale{color:var(--ne);font-weight:600}
 #karCanvas,#karPlayer{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;background:#000}
+#karCanvas.tall,#karPlayer.tall{aspect-ratio:9/16;width:auto;max-width:100%;height:min(62vh,560px);margin:0 auto}
+.kar-shape{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 12px}
+.kar-clip{width:100%}
+.kar-clip .two-col{margin:10px 0 6px}
+.kar-clip .opt-note{margin:0 2px}
+.kar-post .kar-h{margin:12px 0 6px}
+#page-karaoke .kar-post textarea{min-height:0;height:auto;resize:vertical}
 .kar-play{display:flex;align-items:center;gap:12px;margin:10px 0 12px}
 .kar-themes{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .kar-themes .st-chip{margin:0}
