@@ -205,3 +205,12 @@ test('textos para YouTube: dentro de los límites y sin signos que no acepta', (
   assert.ok(big.title.length <= 100 && big.title.endsWith('(Karaoke con letra)')); assert.ok(big.desc.length <= 5000 && big.desc.endsWith('#' + 'A'.repeat(80))); assert.ok(big.tags.length <= 500); assert.ok(!/[<>]/.test(big.title + big.desc));
   assert.equal(plain(ctx.karPostText({})).title, 'Karaoke (Karaoke con letra)');
 });
+test('varios videos: cada formato con sus voces, y sin la voz principal no hay versiones con guía', () => {
+  const plan = code => plain(vm.runInContext(code, ctx)).map(p => [p.tall, p.voices.map(v => v[0]).join()]);
+  assert.deepEqual(plan('karBatch.plan({ voc: {} })'), [[false, 'no,low,high']]);
+  assert.deepEqual(plan('karBatch.pick.tall = true; karBatch.plan({ voc: null })'), [[false, 'no'], [true, 'no']]);
+  assert.deepEqual(plan('karBatch.pick.no = false; karBatch.plan({ voc: null })'), []);
+  // La vista vertical no cambia la canción abierta y propone el coro si aún no se eligió tramo
+  ctx.song = { set: { lines: ['uno', 'dos', 'tres'].map((t, i) => ctx.karSpread(t, i * 4, i * 4 + 3)), lyrics: 'uno\n[Coro]\ndos\ntres' } };
+  assert.deepEqual(plain(vm.runInContext('(() => { const v = karBatch.view(song, true); return [v.tall, v.part, song.tall ?? null, song.part ?? null]; })()', ctx)), [true, [1, 2], null, null]);
+});
