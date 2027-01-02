@@ -1,0 +1,51 @@
+/* Canciones por ocasión */
+.oca{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:20px}
+.oca .card:hover{border-color:var(--border)}
+.oca h2{font-family:var(--fd);font-size:18px;margin-bottom:12px}
+.oca-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.oca-kinds button{display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:var(--bg1);color:var(--txt);font-size:14px;font-weight:600;line-height:1.25;text-align:left;cursor:pointer}
+.oca-kinds button:hover{border-color:var(--border2);background:var(--bg3)}
+.oca-kinds button.on{background:var(--accent-soft);border-color:var(--accent)}
+.oca-kinds svg,.oca-kinds i{width:18px;flex-shrink:0;color:var(--gold)}
+#ocaFields{border-top:1px solid var(--border);margin-top:18px;padding-top:18px}
+.oca .f{margin-bottom:14px;min-width:0}
+.oca .f>label,.oca .f>.l{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--txt);margin-bottom:6px}
+.oca .f small{font-weight:400;font-size:13px;color:var(--txt2)}
+.oca .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.oca .seg{display:flex;width:100%}
+.oca .seg button{flex:1;min-width:0;min-height:36px;padding:6px 4px}
+.oca .inp{min-height:42px}
+.oca-go{width:100%;justify-content:center;min-height:48px;font-size:16px}
+.oca-go:disabled{opacity:.7;cursor:default}
+.oca-note{font-size:13.5px;line-height:1.5;color:var(--txt2);margin-top:10px}
+.oca-note .st-link{padding:0;color:var(--gold)}
+.oca-warn{font-size:14px;line-height:1.5;background:var(--accent-soft);border-radius:12px;padding:11px 14px;margin-bottom:14px}
+.oca-warn .btn{margin-top:8px}
+#ocaResult{scroll-margin-top:12px}
+.oca-none{text-align:center;color:var(--txt2);padding:52px 16px;font-size:14.5px}
+.oca-none>svg,.oca-none>i{width:28px;height:28px;color:var(--gold);margin-bottom:12px}
+.oca .f .cp{margin-left:auto;padding:6px 12px}
+.oca-ver{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:13.5px;color:var(--txt2);margin:-4px 0 8px}
+.oca-ver button:disabled{opacity:.35;cursor:default}
+#ocaLyrics{min-height:380px;line-height:1.65}
+#ocaStyle{min-height:104px}
+#ocaIdea{min-height:190px}
+.oca-end{display:flex;flex-wrap:wrap;gap:8px}
+.oca-end>*{flex:1 1 180px;justify-content:center;min-height:46px;text-decoration:none}
+@media(max-width:1000px){.oca{grid-template-columns:minmax(0,1fr)}.oca-none{padding:28px 16px}}
+@media(max-width:820px){
+  .oca{gap:14px;margin-top:14px}
+  .oca .card{padding:14px}
+  .oca-kinds{grid-template-columns:1fr 1fr}
+  .oca .inp{font-size:16px}
+}
+@media(max-width:400px){.oca .two{grid-template-columns:1fr;gap:0}}
+
+/* Entrada desde Inicio */
+.home-oca{display:flex;align-items:center;gap:14px;width:100%;margin:-20px 0 36px;padding:14px 18px;border:1px solid var(--border);border-radius:16px;background:var(--bg1);color:var(--txt);text-align:left;cursor:pointer}
+.home-oca:hover{border-color:var(--border2);background:var(--bg3)}
+.home-oca>svg,.home-oca>i{width:20px;height:20px;flex-shrink:0;color:var(--gold)}
+.home-oca span{flex:1;min-width:0}
+.home-oca b{display:block;font-size:16px;font-weight:600}
+.home-oca small{display:block;font-size:13.5px;line-height:1.4;color:var(--txt2)}
+@media(max-width:820px){.home-oca{margin:-16px 0 30px;padding:14px}}
