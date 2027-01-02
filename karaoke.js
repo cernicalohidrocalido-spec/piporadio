@@ -1291,16 +1291,23 @@ function karMakeVideo() {
     toast('🎬 Video descargado, listo para subir' + (karClip.short(k) ? '' : ' a YouTube'), 6000);
   });
 }
+// La descarga en la computadora y deja una copia en la Librería, una sola vez mientras no cambie el audio.
 function karKeepTrack() {
   const k = kar;
   return karWork('Preparando la pista', async (say, signal) => {
-    const buffer = await karAudio(k, say, signal), { song } = k;
+    const buffer = await karAudio(k, say, signal), { song, out } = k, title = song.name + toneTag(k);
+    signal.throwIfAborted(); say('Creando el MP3');
+    const mp3 = out.mp3 ||= await masterJob('mp3', buffer).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; });
     signal.throwIfAborted();
-    const fresh = { id: Date.now(), name: song.name + toneTag(k), genre: song.genre, orchStyle: song.orchStyle, bpm: song.bpm, key: toneKey(song.key, k.set.tone), artSeed: song.artSeed, ws: song.ws, prompt: '', lyrics: '',
-      instrumental: true, source: 'karaoke', createdAt: new Date().toISOString(), buffer, duration: Math.round(buffer.duration),
-      audioBlob: await masterJob('mp3', buffer).then(p => new Blob(p, { type: 'audio/mpeg' })).catch(e => { console.warn('MP3:', e); return null; }) };
-    addSong(fresh);
-    await saveAndTell(fresh, '🎤 «' + fresh.name + '» está en tu Librería');
+    const name = title.replace(/[\\/:*?"<>|]/g, '_') + (mp3 ? '.mp3' : '.wav');
+    triggerDownload(mp3 || await bufferToWAV(buffer), name);
+    if (!S.songs.includes(out.fresh)) {
+      const fresh = { id: Date.now(), name: title, genre: song.genre, orchStyle: song.orchStyle, bpm: song.bpm, key: toneKey(song.key, k.set.tone), artSeed: song.artSeed, ws: song.ws, prompt: '', lyrics: '',
+        instrumental: true, source: 'karaoke', createdAt: new Date().toISOString(), buffer, duration: Math.round(buffer.duration), audioBlob: mp3 };
+      addSong(fresh); out.fresh = fresh;
+      if (await saveDB(fresh) !== 'ok') return toast('⚠️ «' + name + '» se descargó en tu computadora, pero no se pudo guardar la copia en la Librería', 9000);
+    }
+    toast('✅ «' + name + '» se descargó. Búscala en tu carpeta de Descargas', 6000);
   });
 }
 
@@ -1359,7 +1366,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <section data-step="video"><div class="card kar-card"><div class="kar-h"><b>Formato</b></div>
       ${karClip.html}
       ${karRes.html('karRes')}
-      <div class="ed-tools kar-go"><button class="btn-pri" id="karGo"><i class="fas fa-film"></i> Crear el video</button><button class="btn" id="karThumbGo"><i class="fas fa-image"></i> Miniatura</button><button class="btn" id="karKeep"><i class="fas fa-music"></i> Guardar solo la pista</button></div>
+      <div class="ed-tools kar-go"><button class="btn-pri" id="karGo"><i class="fas fa-film"></i> Crear el video</button><button class="btn" id="karThumbGo"><i class="fas fa-image"></i> Miniatura</button><button class="btn" id="karKeep"><i class="fas fa-download"></i> Descargar la pista (MP3)</button></div>
       <div class="opt-note" id="karNeed"></div>
       ${karBatch.html}
       <div id="karVideo" hidden><video id="karPlayer" controls playsinline></video><div class="ed-row"><span id="karSize"></span><span class="st-sp"></span><button class="st-chip sm" id="karDown"><i class="fas fa-download"></i> Descargar</button></div></div>
