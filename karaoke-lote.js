@@ -202,6 +202,10 @@ const lote = {
   // ── 3. Crear los paquetes ──
   voices(has) { return KAR_VOICES.filter(([v, , g]) => this.pick[v] && (!g || has.voc)); },
   formats() { return ['wide', 'tall'].filter(f => this.pick[f]); },
+  sec(it) { // lo que duran juntos todos los videos de una canción
+    const song = this.song(it), set = this.set(song), all = song.duration || 180, r = this.pick.clip === 'part' && set.lines?.length ? karClipTimes(set.lines, karChorus(set.lines, set.lyrics)) : [0, all];
+    return this.voices(this.info.get(it.id) || {}).length * this.formats().reduce((n, f) => n + (f === 'tall' ? r[1] - r[0] : all), 0);
+  },
   ready() { return this.items().filter(it => it.on && !this.state(it).need); },
   async go() {
     const list = this.ready(), { pick } = this; if (!list.length || this.busy) return;
@@ -250,7 +254,9 @@ const lote = {
     await put(thumb, pic);
     await put(name + ' (textos para YouTube).txt', new Blob([lotePosts({ ...k.set, title: k.set.title || song.name, genre: song.genre }, videos, thumb)], { type: 'text/plain' }));
     signal.throwIfAborted();
-    if (!folder) {
+    if (!folder && files.reduce((n, f) => n + f.blob.size, 0) > 3.9e9) { // un ZIP no llega a tanto: se entregan sueltos
+      for (const f of files) { triggerDownload(f.blob, f.name); await new Promise(r => setTimeout(r, 400)); }
+    } else if (!folder) {
       const zip = await karZip(files); this.keep(it.id, zip, name + ' (karaoke).zip'); triggerDownload(zip, name + ' (karaoke).zip');
       await new Promise(r => setTimeout(r, 400)); // seguidas, el navegador puede saltarse alguna
     }
@@ -295,6 +301,7 @@ const lote = {
     <div class="kar-opt"><span>Artista o canal</span><input class="inp" id="loteArtist" maxlength="80" placeholder="Para todas las canciones"></div>
     <div class="kar-opt"><span>Logo</span><canvas id="loteLogo" width="160" height="80" hidden></canvas><label class="btn st-up"><i class="fas fa-image"></i> <span id="loteLogoTxt"></span><input type="file" id="loteLogoUp" accept="image/*"></label></div>
     <div class="kar-opt" id="loteToBox"><span>Entregar en</span><div class="seg" id="loteTo" role="group" aria-label="Entregar en"><button data-v="zip">Un ZIP por canción</button><button data-v="dir">Una carpeta</button></div></div>
+    ${karRes.html('loteRes')}
     <div class="opt-note" id="loteSum"></div>
     <button class="btn-pri" id="loteGo"><i class="fas fa-film"></i> <span id="loteGoTxt"></span></button></div></div>`;
   },
@@ -343,7 +350,8 @@ const lote = {
     const logo = karBrand.now?.logo; put($('loteLogoTxt'), logo ? 'Cambiar logo' : 'Subir mi logo'); $('loteLogo').hidden = !logo;
     if (logo) { const g = $('loteLogo').getContext('2d'); g.clearRect(0, 0, 160, 80); karLogo(g, logo, 8, 8, 144, 64, 0.5, 0.5); }
     const ok = this.ready(), forms = this.formats().length, videos = ok.reduce((n, it) => n + this.voices(this.info.get(it.id) || {}).length * forms, 0), wait = list.filter(it => it.on).length - ok.length, mute = (pick.low || pick.high || pick.full) && ok.some(it => !this.info.get(it.id)?.voc);
-    put($('loteSum'), (ok.length && videos ? 'En total, ' + videos + (videos === 1 ? ' video' : ' videos') + ', más la miniatura y los textos para YouTube de cada canción. ' : 'Cada paquete lleva además la miniatura y los textos para YouTube. ')
+    const sec = ok.map(it => this.sec(it)); karRes.paint('loteRes', sec.reduce((a, b) => a + b, 0), !!busy || !!kar?.busy, !pick.wide && pick.tall);
+    put($('loteSum'), (ok.length && videos ? 'En total, ' + videos + (videos === 1 ? ' video' : ' videos') + ' (' + karRes.about(sec.reduce((a, b) => a + b, 0)) + '), más la miniatura y los textos para YouTube de cada canción. ' : 'Cada paquete lleva además la miniatura y los textos para YouTube. ')
       + (wait ? (wait === 1 ? 'A una canción marcada' : 'A ' + wait + ' canciones marcadas') + ' todavía le' + (wait === 1 ? '' : 's') + ' falta algo y no entra' + (wait === 1 ? '' : 'n') + '. ' : '') + (mute ? 'Las que no tienen voz de guía salen solo sin voz. ' : '')
       + 'Puedes dejarlo trabajando en otra pestaña, sin cerrar esta.' + (pick.to === 'zip' ? ' Si el navegador pregunta, permite descargar varios archivos.' : ' Chrome no deja elegir «Descargas» entera: crea una carpeta dentro.'));
     put($('loteGoTxt'), ok.length === 1 ? 'Crear 1 paquete' : 'Crear ' + ok.length + ' paquetes'); $('loteGo').disabled = !!busy || !videos;
