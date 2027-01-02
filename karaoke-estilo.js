@@ -1,7 +1,7 @@
 'use strict';
 // Tarjeta «3. Video» del Karaoke: letra, colores, dueto, logo, cierre y miniatura.
 // Lo que se dibuja está en karaoke.js. Lo de cada canción va en set; el logo y el cierre son
-// los mismos para todos los videos y se guardan aparte, en este navegador.
+// los mismos para todos los videos y se guardan aparte (pr_kar_brand); la nube también los lleva.
 
 const karBrand = {
   now: null, // { logo (imagen ya abierta), at, end } o null
@@ -14,7 +14,7 @@ const karBrand = {
   async save(change) { // false si no cupo
     const b = { ...this.saved(), ...change };
     try { localStorage.setItem('pr_kar_brand', JSON.stringify(b)); } catch (e) { return false; }
-    await this.load(); karStyle.sync(); karRefresh(); return true;
+    cloudTouch(); await this.load(); karStyle.sync(); karRefresh(); return true;
   },
   // Se guarda a un tamaño que se ve nítido en el video y ocupa poco.
   async pick(file) {

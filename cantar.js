@@ -318,7 +318,7 @@ function cantAct(e) {
   const act = b.dataset.act;
   if (act === 'fix') return openKaraoke(cantSong(x), 'letra');
   if (act === 'add') return cantAdd(x);
-  if (act === 'keep') { const at = cant.saved.findIndex(y => cantSame(x, y)); if (at < 0) cant.saved.unshift({ ...x }); else cant.saved.splice(at, 1); cantStore(); return cantList(); }
+  if (act === 'keep') { const at = cant.saved.findIndex(y => cantSame(x, y)); if (at < 0) cant.saved.unshift({ ...x }); else cant.saved.splice(at, 1); cantStore(); cloudTouch(); return cantList(); }
   if (cant.tab === 'queue') {
     cant.queue.splice(i, 1); if (act === 'up') cant.queue.splice(i - 1, 0, x);
     cantStore(); if (act !== 'play') { cantSync(); return cantList(); }
