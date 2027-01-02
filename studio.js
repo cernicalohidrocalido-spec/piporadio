@@ -259,14 +259,12 @@ async function clearCreate() {
   if (!await ask('¿Vaciar el formulario?', { ok: 'Vaciar' })) return;
   S.cover = null;
   ['songPrompt', 'songLyrics', 'songName', 'optExclude', 'insDesc', 'cusVocal', 'cusTags', 'cusRef'].forEach(id => { $(id).value = ''; });
-  $('orchStyle').value = 'auto'; $('bpmInput').value = 120; $('keyInput').selectedIndex = 0; $('insBpm').value = 90; $('insStyle').selectedIndex = 0;
+  $('orchStyle').value = 'auto'; $('bpmInput').value = 120; $('keyInput').value = 'C maj'; $('insBpm').value = 90; $('insStyle').selectedIndex = 0;
   ['songDur', 'optWeird', 'optStyleW'].forEach(resetOpt);
   markSeg('optGender', 'male'); markSeg('optMax', ''); markSeg('optVoice', '');
-  document.querySelectorAll('#promptTags .on,.tpl-card.sel').forEach(e => e.classList.remove('on', 'sel'));
-  $('tplActiveInfo').style.display = 'none';
+  markStyle(''); syncTags(); delete $('orchStyle').dataset.hand;
   clearAPB(); dismissLyrics(); setLM('manual'); lyCount($('songLyrics'));
-  if (S_DNA.ref) clearRef();
-  updateFusionBar();
+  refSong.clear(); syncCreate();
 }
 
 // ── Mejorar la descripción con Claude ──
@@ -281,7 +279,7 @@ async function improvePrompt() {
   btn.disabled = true; btn.classList.add('busy');
   try {
     const better = await askBetterPrompt(before);
-    if (ta.value.trim() === before) { ta.value = better; updateFusionBar(); syncCreate(); toast('✨ Descripción mejorada'); }
+    if (ta.value.trim() === before) { ta.value = better; syncTags(); syncCreate(); toast('✨ Descripción mejorada'); }
   } catch (e) { toast('⚠️ ' + e.message, 6000); }
   btn.disabled = false; btn.classList.remove('busy');
 }
@@ -396,11 +394,11 @@ function reuseSong(s) {
   set('songPrompt', s.prompt || ''); set('songLyrics', s.lyrics || ''); set('songName', s.name);
   set('orchStyle', o.orch || s.orchStyle); set('bpmInput', s.bpm); set('keyInput', s.key); set('optExclude', o.exclude || '');
   if (!$('orchStyle').value) $('orchStyle').value = 'auto';
-  if (!$('keyInput').value) $('keyInput').selectedIndex = 0;
+  if (!$('keyInput').value) $('keyInput').value = 'C maj';
   markSeg('optGender', o.gender ?? 'male'); markSeg('optMax', o.max ? '1' : '');
   [['songDur', o.duration], ['optWeird', o.weird == null ? null : o.weird * 100], ['optStyleW', o.styleWeight == null ? null : o.styleWeight * 100]]
     .forEach(([id, v]) => { resetOpt(id); if (v != null) { $(id).value = Math.round(v); if ('auto' in $(id).dataset) $(id).dataset.auto = '0'; } });
-  setLM(s.instrumental ? 'none' : 'manual'); lyCount($('songLyrics')); updateFusionBar();
+  setLM(s.instrumental ? 'none' : 'manual'); lyCount($('songLyrics')); markStyle(''); syncTags();
   nav('generate'); studioView('create');
   toast('♻️ Ajustes de «' + s.name + '» cargados');
 }
@@ -419,10 +417,10 @@ const SONG_ACTIONS = {
   edit: ['fa-scissors', 'Cortar, fundir y velocidad', s => openEditor(s)],
   details: ['fa-align-left', 'Letra y detalles', s => showDetails(s)],
   reuse: ['fa-recycle', 'Reutilizar ajustes', s => reuseSong(s)],
-  ref: ['fa-fingerprint', 'Usar como referencia', async s => { const f = await songFile(s); if (f) { nav('generate'); setCreateMode('advanced'); studioView('create'); $('dropZone').closest('details').open = true; analyzeRef(f); } }],
+  ref: ['fa-fingerprint', 'Usar como referencia', async s => { const f = await songFile(s); if (f) { nav('generate'); setCreateMode('advanced'); studioView('create'); $('refDrop').closest('details').open = true; await refSong.load(f); $('refBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); } }],
   sing: ['fa-microphone', 'Cantar con mi voz', s => openSing(s)],
   mix: ['fa-sliders', 'Mezclar', s => mixSong(s)],
-  master: ['fa-gauge-high', 'Masterizar', async s => { const f = await songFile(s); if (f) { nav('master'); masterLoadFile(f); } }],
+  master: ['fa-gauge-high', 'Masterizar', async s => { const f = await songFile(s); if (f) { nav('master'); masterLoadFile(f, s); } }],
   karaoke: ['fa-closed-captioning', 'Hacer karaoke', s => openKaraoke(s)],
   rename: ['fa-pen', 'Cambiar nombre', s => renameSong(s)],
   move: ['fa-folder', 'Mover a otro espacio', s => openMove(s)],
@@ -444,7 +442,7 @@ function closeMenu(refocus) {
   const m = $('songMenu'); if (!m?.classList.contains('on')) return;
   m.classList.remove('on'); if (refocus) m._from?.focus?.();
 }
-function openSongMenu(s, anchor) { popMenu(anchor, Object.values(SONG_ACTIONS).map(([i, t, f]) => [i, t, () => f(s)])); S.menuAt = anchor; }
+function openSongMenu(s, anchor) { popMenu(anchor, Object.entries(SONG_ACTIONS).filter(([k]) => k !== 'save' || !audioSizes.has(s.id)).map(([, a]) => a).map(([i, t, f]) => [i, t, () => f(s)])); S.menuAt = anchor; }
 function openMove(s) {
   const to = [{ id: '', name: 'Mi espacio' }, ...workspaces()].filter(w => w.id !== wsOf(s));
   if (!to.length) { toast('📁 Crea antes otro espacio con «Nuevo espacio»'); return; }

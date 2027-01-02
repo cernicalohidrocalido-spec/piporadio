@@ -121,7 +121,7 @@ Configúralas en **Ajustes** dentro de la app:
 ## 📁 Estructura
 
 - `index.html`: las pantallas y la masterización
-- `studio.js`, `suno-audio.js`, `remix.js`, `generation-engine.js`: crear canciones y covers
+- `studio.js`, `suno-audio.js`, `remix.js`, `crear.js`: crear canciones y covers
 - `voice.js`: voz clonada y separación de la voz
 - `karaoke.js`, `karaoke-estilo.js`, `karaoke-tono.js`, `tono-worker.js`, `karaoke-publicar.js`, `karaoke-lote.js`, `choir-edit.js`, `coros.mjs`: karaoke y videos
 - `inicio.js`, `inicio.css`: Inicio, Librería, menú del celular, avisos y preguntas

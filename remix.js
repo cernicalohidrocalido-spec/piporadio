@@ -114,7 +114,6 @@ function startCover(s) {
   reuseSong(s);
   if (!s.bpm) $('bpmInput').value = 120;
   if (!s.opts) { markSeg('optGender', ''); $('orchStyle').value = 'auto'; } // audio subido: no se sabe quién canta ni el estilo, los toma Suno del original
-  updateFusionBar();
   S.cover = { song: s, bpm: $('bpmInput').value, key: $('keyInput').value };
   $('cvName').textContent = s.name;
   resetOpt('cvSame');

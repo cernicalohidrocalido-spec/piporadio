@@ -208,7 +208,7 @@ async function ocaToCreate() {
   $('orchStyle').value = 'auto'; delete $('orchStyle').dataset.hand;
   $('bpmInput').value = OCA_GENEROS[f.genre].bpm[t.fast ? 1 : 0];
   markSeg('optGender', f.voice); resetOpt('songDur');
-  setLM('manual'); dismissLyrics(); lyCount($('songLyrics')); updateFusionBar(); syncCreate();
+  setLM('manual'); dismissLyrics(); lyCount($('songLyrics')); markStyle(''); syncCreate();
   toast('✅ La canción está en Crear. Revísala y pulsa «Crear»');
 }
 
