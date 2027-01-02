@@ -137,6 +137,7 @@ async function cantOwn(s, run) {
   if (!same) {
     const [files, pic, cor] = await Promise.all(['/pistas', '/fondo', '/coros'].map(x => karGet(s.id + x)));
     if (late()) return;
+    if (!files && cloudHas(s.id, 'pistas')) throw new Error('No se pudo bajar la música de la nube. Revisa tu conexión y vuelve a elegir la canción.');
     if (!files) throw new Error('Falta la pista sin voz de este karaoke en este navegador. Ábrelo en Karaoke para subirla.');
     k.image = pic ? await createImageBitmap(pic).catch(() => null) : null;
     if (cor) await karLoadChoir(k, cor).catch(e => console.warn('Segundas voces:', e));
