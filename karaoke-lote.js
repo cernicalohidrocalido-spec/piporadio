@@ -47,7 +47,7 @@ const lote = {
   load() {
     if (this.list) return;
     const s = store.get('pr_kar_lote', {}); this.list = (Array.isArray(s.list) ? s.list : []).filter(x => Number.isFinite(x?.id));
-    this.pick = { no: true, low: true, high: false, wide: true, tall: true, clip: 'part', to: 'zip', ...s.pick };
+    this.pick = { no: true, low: true, high: false, full: false, wide: true, tall: true, clip: 'part', to: 'zip', ...s.pick };
     if (!window.showDirectoryPicker) this.pick.to = 'zip';
   },
   save() { store.set('pr_kar_lote', { list: this.list, pick: this.pick }); },
@@ -165,13 +165,14 @@ const lote = {
   // ── 2. Preparar: quitar la voz donde haga falta y sincronizar ──
   todo() {
     const on = this.items().filter(it => it.on).map(it => ({ it, ...this.state(it) }));
-    return { split: on.filter(x => x.need === 'track' && x.has.ready), sync: on.filter(x => x.need === 'sync' || (x.need === 'track' && x.has.ready && karLyrics(x.set.lyrics).length && !x.set.lines?.length)) };
+    return { split: on.filter(x => x.need === 'track' && x.has.ready), sync: on.filter(x => x.need === 'sync') };
   },
-  async prepare() {
-    const { split, sync } = this.todo(), list = this.items().filter(it => [...split, ...sync].some(x => x.it === it)); if (!list.length || this.busy) return;
+  // remove: quitar la voz a las que no traen pista. Va aparte porque suena peor que las pistas de Suno.
+  async prepare(remove) {
+    const todo = this.todo(), split = remove ? todo.split : [], sync = remove ? todo.split.filter(x => karLyrics(x.set.lyrics).length && !x.set.lines?.length) : todo.sync, list = (remove ? split : sync).map(x => x.it); if (!list.length || this.busy) return;
     if (!getAPIKey('eleven')) { toast('🔑 Guarda primero tu clave de ElevenLabs. Sin ella, abre cada canción con «Revisar» y marca la letra a mano, que es gratis', 9000); return; }
     if (S.singing) { toast('⏳ Espera a que termine «' + S.singing.name + '»'); return; }
-    if (split.length && !await ask(split.length === 1 ? '¿Quitar la voz a una canción?' : '¿Quitar la voz a ' + split.length + ' canciones?', { text: split.slice(0, 5).map(x => '«' + x.song.name + '»').join(', ') + (split.length > 5 ? ' y otras' : '') + (split.length === 1 ? ' no trae' : ' no traen') + ' la pista sin voz. Se saca con tu saldo de ElevenLabs. Si tienes el ZIP de Suno, es mejor subirlo.', ok: 'Quitar la voz' })) return;
+    if (split.length && !await ask(split.length === 1 ? '¿Quitar la voz a una canción?' : '¿Quitar la voz a ' + split.length + ' canciones?', { text: split.slice(0, 5).map(x => '«' + x.song.name + '»').join(', ') + (split.length > 5 ? ' y otras' : '') + (split.length === 1 ? ' no trae' : ' no traen') + ' la pista sin voz. Al sacarla de la mezcla pueden quedar ruidos donde iba la voz. Con el ZIP de pistas de Suno suena mejor. Esto usa tu saldo de ElevenLabs.', ok: 'Quitarla de todos modos' })) return;
     return this.work('Preparando', async (say, signal) => {
       let bad; const head = i => list.length > 1 ? (i + 1) + ' de ' + list.length + ': ' : '';
       try {
@@ -194,7 +195,7 @@ const lote = {
           const box = this.rows.get(it.id); if (box && !it.resync) this.unfold(box, false); // ya no hace falta tenerla abierta
         });
       } finally { if (S.singing?.ctl === this.busy) S.singing = null; }
-      toast(bad ? '⚠️ ' + (bad === 1 ? 'Una canción no se pudo preparar' : bad + ' canciones no se pudieron preparar') + '. El motivo está en la lista' : '✅ Letras sincronizadas. Revísalas antes de crear los paquetes', 8000);
+      toast(bad ? '⚠️ ' + (bad === 1 ? 'Una canción no se pudo preparar' : bad + ' canciones no se pudieron preparar') + '. El motivo está en la lista' : remove ? '✅ Voz separada. Escucha cada pista antes de crear los paquetes' : '✅ Letras sincronizadas. Revísalas antes de crear los paquetes', 8000);
     });
   },
 
@@ -243,7 +244,7 @@ const lote = {
       catch (e) { console.warn('Carpeta:', e); throw Object.assign(new Error(e.name === 'QuotaExceededError' ? 'No queda espacio en el disco' : 'No se pudo escribir en la carpeta. Elígela otra vez'), { stop: true }); }
     };
     await karBatch.make(k, this.formats().map(f => ({ tall: f === 'tall', voices })), { say, signal, start() {}, step: (tall, part, done) => step(done),
-      file: async (tall, id, blob, file) => { videos.push({ tall, guide: id !== 'no', name: loteClean(file) }); await put(loteClean(file), blob); } });
+      file: async (tall, id, blob, file) => { videos.push({ tall, guide: id === 'full' ? 'full' : id !== 'no', name: loteClean(file) }); await put(loteClean(file), blob); } });
     say('Guardando el paquete'); k.out = null;
     const thumb = name + ' (miniatura).jpg', pic = await new Promise(ok => karThumb(karLook(k)).toBlob(ok, 'image/jpeg', 0.92)); if (!pic) throw new Error('No se pudo crear la miniatura');
     await put(thumb, pic);
@@ -286,7 +287,8 @@ const lote = {
     <div class="opt-note">Elige o arrastra un ZIP de Suno por canción. El de Auto split trae también los coros. Si subes la letra en un archivo .txt con el mismo nombre que la canción, se acomoda sola.</div>
     <div class="opt-note lote-bad" id="loteLost" role="status" hidden></div>
     <div id="loteRows" role="list" aria-label="Canciones"></div>
-    <div id="lotePrepBox"><button class="btn-pri" id="lotePrep"><i class="fas fa-wand-magic-sparkles"></i> <span id="lotePrepTxt"></span></button><span class="opt-note">Usa ElevenLabs. Sincronizar cuesta unos 2 centavos de dólar por canción.</span></div></div>
+    <div id="lotePrepBox"><button class="btn-pri" id="lotePrep"><i class="fas fa-wand-magic-sparkles"></i> <span id="lotePrepTxt"></span></button><span class="opt-note">Usa ElevenLabs y cuesta unos 2 centavos de dólar por canción.</span></div>
+    <div class="opt-note" id="loteSplitBox"><span id="loteSplitTxt"></span> Lo mejor es subir su ZIP de pistas de Suno. <button class="st-link" id="loteSplit">Quitar la voz aquí</button></div></div>
   <div class="card kar-card" id="loteMake"><div class="kar-h"><b>2. Qué lleva cada paquete</b></div>
     <div class="kar-opt"><span>Voz principal</span>${KAR_VOICES.map(([k, t]) => box(k, t)).join('')}</div>
     <div class="kar-opt"><span>Formato</span>${box('wide', 'Horizontal')}${box('tall', 'Vertical')}<div class="seg" id="loteClip" role="group" aria-label="Duración del vertical"><button data-v="part">Solo el coro</button><button data-v="all">Canción completa</button></div></div>
@@ -331,8 +333,8 @@ const lote = {
       put(q('open'), need === 'track' ? 'Subir la pista' : need ? 'Abrir' : 'Revisar'); q('zip').hidden = !this.zips.has(it.id); q('del').disabled = mine;
     }
     put($('loteN'), list.length ? list.length + (list.length === 1 ? ' canción' : ' canciones') : ''); $('loteMake').hidden = !list.length;
-    const { split, sync } = this.todo(); $('lotePrepBox').hidden = !split.length && !sync.length; $('lotePrep').disabled = !!busy;
-    put($('lotePrepTxt'), [split.length && 'Quitar la voz a ' + split.length, sync.length && (split.length ? 'sincronizar ' : 'Sincronizar ') + sync.length + (sync.length === 1 ? ' letra' : ' letras')].filter(Boolean).join(' y '));
+    const { split, sync } = this.todo(); $('lotePrepBox').hidden = !sync.length; $('loteSplitBox').hidden = !split.length; $('loteSplit').disabled = !!busy; put($('loteSplitTxt'), split.length === 1 ? 'A una canción le falta la pista sin voz.' : 'A ' + split.length + ' canciones les falta la pista sin voz.'); $('lotePrep').disabled = !!busy;
+    put($('lotePrepTxt'), 'Sincronizar ' + sync.length + (sync.length === 1 ? ' letra' : ' letras'));
     for (const e of document.querySelectorAll('#loteMake [data-pick]')) { e.checked = pick[e.dataset.pick]; e.disabled = !!busy; }
     for (const e of document.querySelectorAll('#loteClip button,#loteTo button')) e.disabled = !!busy;
     for (const id of ['loteUp', 'loteLib', 'loteArtist', 'loteLogoUp']) $(id).disabled = !!busy; $('loteUpBtn').classList.toggle('off', !!busy);
@@ -340,7 +342,7 @@ const lote = {
     if ($('loteArtist') !== document.activeElement) $('loteArtist').value = store.get('pr_kar_artist', '');
     const logo = karBrand.now?.logo; put($('loteLogoTxt'), logo ? 'Cambiar logo' : 'Subir mi logo'); $('loteLogo').hidden = !logo;
     if (logo) { const g = $('loteLogo').getContext('2d'); g.clearRect(0, 0, 160, 80); karLogo(g, logo, 8, 8, 144, 64, 0.5, 0.5); }
-    const ok = this.ready(), forms = this.formats().length, videos = ok.reduce((n, it) => n + this.voices(this.info.get(it.id) || {}).length * forms, 0), wait = list.filter(it => it.on).length - ok.length, mute = (pick.low || pick.high) && ok.some(it => !this.info.get(it.id)?.voc);
+    const ok = this.ready(), forms = this.formats().length, videos = ok.reduce((n, it) => n + this.voices(this.info.get(it.id) || {}).length * forms, 0), wait = list.filter(it => it.on).length - ok.length, mute = (pick.low || pick.high || pick.full) && ok.some(it => !this.info.get(it.id)?.voc);
     put($('loteSum'), (ok.length && videos ? 'En total, ' + videos + (videos === 1 ? ' video' : ' videos') + ', más la miniatura y los textos para YouTube de cada canción. ' : 'Cada paquete lleva además la miniatura y los textos para YouTube. ')
       + (wait ? (wait === 1 ? 'A una canción marcada' : 'A ' + wait + ' canciones marcadas') + ' todavía le' + (wait === 1 ? '' : 's') + ' falta algo y no entra' + (wait === 1 ? '' : 'n') + '. ' : '') + (mute ? 'Las que no tienen voz de guía salen solo sin voz. ' : '')
       + 'Puedes dejarlo trabajando en otra pestaña, sin cerrar esta.' + (pick.to === 'zip' ? ' Si el navegador pregunta, permite descargar varios archivos.' : ' Chrome no deja elegir «Descargas» entera: crea una carpeta dentro.'));
@@ -366,7 +368,7 @@ const lote = {
       if (k === 'zip') { const z = this.zips.get(it.id); if (z) triggerDownload(z.blob, z.name); }
       if (k === 'del') { this.list.splice(this.list.indexOf(it), 1); this.zips.delete(it.id); this.errs.delete(it.id); this.save(); this.paint(); toast('Quitada de la lista. Sigue en tu Librería'); }
     });
-    on('lotePrep', 'click', () => this.prepare()); on('loteGo', 'click', () => this.go()); on('loteStop', 'click', () => this.busy?.abort());
+    on('lotePrep', 'click', () => this.prepare(false)); on('loteSplit', 'click', () => this.prepare(true)); on('loteGo', 'click', () => this.go()); on('loteStop', 'click', () => this.busy?.abort());
     on('loteMake', 'change', e => { const k = e.target.dataset.pick; if (k) pick({ [k]: e.target.checked }); });
     on('loteClip', 'click', e => { const v = e.target.closest('button')?.dataset.v; if (v) pick({ clip: v }); }); on('loteTo', 'click', e => { const v = e.target.closest('button')?.dataset.v; if (v) pick({ to: v }); });
     on('loteArtist', 'change', e => { const artist = e.target.value.trim(); store.set('pr_kar_artist', artist); for (const it of this.items()) this.write(this.song(it), { artist }); });

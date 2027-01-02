@@ -82,7 +82,7 @@ const karClip = {
 
 // ── Varios videos de una vez ──
 // Cada formato se dibuja una vez y sirve para todas las voces: tres versiones tardan casi lo mismo que una.
-const KAR_VOICES = [['no', 'Sin voz', 0, 'sin voz'], ['low', 'Con guía bajita', 0.15, 'guía bajita'], ['high', 'Con guía fuerte', 0.5, 'guía fuerte']];
+const KAR_VOICES = [['no', 'Sin voz', 0, 'sin voz'], ['low', 'Con guía bajita', 0.15, 'guía bajita'], ['high', 'Con guía fuerte', 0.5, 'guía fuerte'], ['full', 'Con la voz completa', 1, 'con voz']];
 // Cuánto falta, según lo que ya se hizo desde at.
 function karLeft(at, done) { const left = done > 0.03 ? (Date.now() - at) / done * (1 - done) / 1000 : 0; return !left ? '' : left < 60 ? ', falta menos de un minuto' : ', faltan unos ' + Math.ceil(left / 60) + ' min'; }
 const karBatch = {
@@ -160,7 +160,7 @@ function karPostText({ title, artist, genre, lyrics, tone = 0, tall = false, gui
   const clean = s => (s || '').replace(/[<>]/g, '').replace(/[ \t]+/g, ' ').trim(), cap = (s, n) => s.length <= n ? s : s.slice(0, n - 1).trimEnd() + '…';
   title = clean(title) || 'Karaoke'; artist = clean(artist); genre = genre === 'Audio' ? '' : clean(genre);
   const hash = s => '#' + karWordsCap(s), key = tone ? ', ' + toneText(tone) : '', words = karLyrics(lyrics || '').map(clean);
-  const tail = ' (Karaoke' + (tall ? '' : ' con letra') + (guide ? (tall ? ' con' : ' y') + ' voz guía' : '') + key + ')', by = artist ? ' - ' + artist : '';
+  const tail = guide === 'full' ? ' (Letra' + key + ')' : ' (Karaoke' + (tall ? '' : ' con letra') + (guide ? (tall ? ' con' : ' y') + ' voz guía' : '') + key + ')', by = artist ? ' - ' + artist : '';
   const head = (title + by + tail).length <= 100 ? title + by + tail : cap(title, 100 - tail.length) + tail;
   const tags = ['#Karaoke', tall && '#Shorts', artist && hash(artist), genre && hash(genre)].filter(x => x && x.length > 1);
   const spanish = /[ñ¿¡]|\b(que|los|las|por|para|con|una|mi|tu)\b/i.test(words.join(' '));

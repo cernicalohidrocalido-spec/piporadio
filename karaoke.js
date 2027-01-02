@@ -7,6 +7,7 @@
 
 const KAR = {
   W: 1920, H: 1080, FPS: 30,
+  RATE: 8e6,    // lo que YouTube recomienda para 1080p a 30: https://support.google.com/youtube/answer/1722171
   LEAD: 4,      // cuánto antes aparece la letra
   REST: 8,      // una pausa más larga esconde la letra
   WIDE: 38,     // letras por renglón en la pantalla
@@ -1205,7 +1206,7 @@ async function karAudio(k, say, signal, guide) {
 }
 const karNew = fresh => ({ fresh, format: fresh() });
 async function karFormat(M, buffer, { W, H }) {
-  const v = { width: W, height: H, bitrate: 6e6, frameRate: KAR.FPS }, a = { numberOfChannels: buffer.numberOfChannels, sampleRate: buffer.sampleRate };
+  const v = { width: W, height: H, bitrate: KAR.RATE, frameRate: KAR.FPS }, a = { numberOfChannels: buffer.numberOfChannels, sampleRate: buffer.sampleRate };
   const ok = async (vc, ac, rate) => typeof VideoEncoder !== 'undefined' && await M.canEncodeVideo(vc, v) && await M.canEncodeAudio(ac, { ...a, bitrate: rate });
   if (await ok('avc', 'aac', 192e3)) return { ext: 'mp4', video: 'avc', audio: 'aac', rate: 192e3, ...karNew(() => new M.Mp4OutputFormat({ fastStart: 'in-memory' })) };
   for (const vc of ['vp9', 'vp8']) if (await ok(vc, 'opus', 160e3)) return { ext: 'webm', video: vc, audio: 'opus', rate: 160e3, ...karNew(() => new M.WebMOutputFormat()) };
@@ -1223,7 +1224,7 @@ async function karRender(k, buffers, say, signal) {
   const queue = [], onEncodedPacket = (packet, meta) => { if (buffers.length > 1) queue.push([packet, meta]); };
   const outs = buffers.map((buf, i) => {
     const out = new M.Output({ format: i ? f.fresh() : f.format, target: new M.BufferTarget() }), audio = new M.AudioBufferSource({ codec: f.audio, bitrate: f.rate });
-    const video = i ? new M.EncodedVideoPacketSource(f.video) : new M.CanvasSource(c, { codec: f.video, bitrate: 6e6, keyFrameInterval: 2, onEncodedPacket });
+    const video = i ? new M.EncodedVideoPacketSource(f.video) : new M.CanvasSource(c, { codec: f.video, bitrate: KAR.RATE, keyFrameInterval: 2, onEncodedPacket });
     out.addVideoTrack(video, { frameRate: FPS }); out.addAudioTrack(audio); return { out, video, audio, buf };
   });
   const [main, ...rest] = outs, share = async () => { while (queue.length) { const [packet, meta] = queue.shift(); for (const o of rest) await o.video.add(packet, meta); } };

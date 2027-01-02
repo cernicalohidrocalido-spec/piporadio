@@ -351,6 +351,7 @@ button.nav-item{border:none;background:none;text-align:left;width:calc(100% - 14
 #page-karaoke .lote-row .textarea{min-height:0;height:auto;resize:vertical;margin:10px 0 2px}
 #lotePrepBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;border-top:1px solid var(--border2);padding-top:14px}
 #lotePrepBox .opt-note{margin:0}
+#loteSplitBox{margin-top:12px}
 #loteArtist{flex:1;max-width:320px}
 #loteLogo{width:80px;height:40px;border-radius:8px;background:#16181d}
 .lote-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:14px;padding:10px 14px}

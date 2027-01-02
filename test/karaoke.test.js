@@ -226,7 +226,7 @@ test('reparte los archivos subidos entre sus canciones', () => {
 });
 test('la letra de un .lrc queda sin tiempos', () => assert.equal(vm.runInContext('loteLyrics("\uFEFF[ti:Amor]\\r\\n[00:12.50]Hola amor\\r\\n[Coro]\\r\\n[00:15.00]Ven")', ctx), 'Hola amor\n[Coro]\nVen'));
 test('los textos del paquete nombran cada video y avisan de la guía', () => {
-  ctx.files = [{ tall: false, guide: false, name: 'a.mp4' }, { tall: false, guide: true, name: 'b.mp4' }, { tall: true, guide: false, name: 'c.mp4' }];
+  ctx.files = [{ tall: false, guide: false, name: 'a.mp4' }, { tall: false, guide: true, name: 'b.mp4' }, { tall: true, guide: false, name: 'c.mp4' }, { tall: false, guide: 'full', name: 'd.mp4' }];
   const t = vm.runInContext('lotePosts({ title: "Amor", artist: "Pipo", lyrics: "hola\\namor" }, files, "m.jpg")', ctx);
-  for (const x of ['Archivo: a.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra)', 'Archivo: b.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra y voz guía)', 'Miniatura: m.jpg', 'Archivo: c.mp4', '#Shorts']) assert.ok(t.includes(x), x);
+  for (const x of ['Archivo: a.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra)', 'Archivo: b.mp4\r\nTítulo: Amor - Pipo (Karaoke con letra y voz guía)', 'Archivo: d.mp4\r\nTítulo: Amor - Pipo (Letra)', 'Miniatura: m.jpg', 'Archivo: c.mp4', '#Shorts']) assert.ok(t.includes(x), x);
 });
