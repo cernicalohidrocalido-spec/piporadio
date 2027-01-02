@@ -79,12 +79,10 @@ summary{font-weight:600;font-size:18px;padding:14px 0;cursor:pointer}details p{p
 footer{background:var(--ink);color:#d5d9e0;font-size:15px;padding-block:30px!important}
 @media(max-width:820px){.hero,.f{grid-template-columns:minmax(0,1fr)}ol{grid-template-columns:minmax(0,1fr)}.pack{grid-template-columns:1fr 1fr}.tall{grid-column:2}.more{grid-template-columns:1fr 1fr}.stagebox{height:auto;grid-template-rows:auto}.stage{width:100%;height:auto}.stage.v{width:auto;height:430px}.f img{order:2}}
 @media(max-width:480px){.pack{grid-template-columns:minmax(0,1fr)}.tall{grid-area:auto}.tall .scr{width:200px;font-size:20px}.more{grid-template-columns:minmax(0,1fr)}.hero .btn,.mail .btn{width:100%}}
-.demo{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center}.demo p{color:var(--soft);margin-top:14px}
-.demo a{color:#1d4fc4}.play{width:100%;margin-inline:auto;aspect-ratio:16/9;border:0;border-radius:18px;overflow:hidden;background:var(--night);display:block}
-button.play{display:grid;place-content:center;justify-items:center;gap:18px;padding:20px;color:#fff;font:600 clamp(24px,3.4vw,40px)/1.15 Fredoka,Figtree,sans-serif;background:radial-gradient(circle at 25% 20%,#4a2f9a,transparent 65%),var(--night)}
-.play span{display:inline-flex;align-items:center;gap:10px;font:600 17px/1 Figtree,sans-serif;background:var(--amber);color:var(--ink);border-radius:12px;padding:16px 22px}.play svg{width:16px;height:16px;fill:currentColor}
-@media(max-width:820px){.demo{grid-template-columns:minmax(0,1fr)}}
-.cmp button{background:#eceef2;flex:1 1 auto}.pair{display:grid}.pair>*{grid-area:1/1}.pair .off{visibility:hidden}
+.demo{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center}.demo p{color:var(--soft);margin:14px 0 22px}
+.cmp{margin-top:10px}.cmp button{background:#eceef2;flex:1 1 auto;flex-direction:column}.cmp small{font-size:13px;font-weight:500;margin-top:3px}
+.pair{position:relative;aspect-ratio:16/9;overflow:hidden}.play{height:100%;aspect-ratio:16/9;max-width:100%;margin-inline:auto;border-radius:18px;background:var(--night);display:block}.play.v{aspect-ratio:9/16}.play.off{position:absolute;inset:0;visibility:hidden}
+@media(max-width:820px){.demo{grid-template-columns:minmax(0,1fr)}.pair{aspect-ratio:auto}.play{width:100%;height:auto}.play.v{width:min(100%,300px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
 <header class="band">
@@ -103,7 +101,14 @@ button.play{display:grid;place-content:center;justify-items:center;gap:18px;padd
 <p class="hint">Muestra sin sonido. Toca los botones para probar.</p>
 </div></div></header>
 
-<section class="band" id="muestra"><div class="demo"><div><h2>Escucha una muestra</h2><p>Un tramo de «Tragos de recuerdo», de Pipo Román. Cambia de versión mientras suena: sigue en el mismo punto de la canción.</p></div><div><div class="pair"><video class="play off" id="mo" controls playsinline preload="none" poster="/canta/muestra.jpg" src="/canta/muestra-original.mp4" aria-label="Tragos de recuerdo, canción original"></video><video class="play" id="mk" controls playsinline preload="none" poster="/canta/muestra.jpg" src="/canta/muestra-karaoke.mp4" aria-label="Tragos de recuerdo, karaoke con segundas voces"></video></div><div class="ctl cmp" role="group" aria-label="Versión"><button id="vo" aria-pressed="false">Canción original</button><button id="vk" aria-pressed="true">Karaoke con segundas voces</button></div></div></div></section>
+<section class="band" id="muestra"><div class="demo"><div><h2>Escucha una muestra</h2><p>Un tramo de «Tragos de recuerdo», de Pipo Román. Cambia de versión o de formato mientras suena: sigue en el mismo punto de la canción.</p>
+<div class="ctl cmp" role="group" aria-label="Versión"><button id="vo" aria-pressed="false">Canción original</button><button id="vk" aria-pressed="true">Karaoke con segundas voces</button></div>
+<div class="ctl cmp" role="group" aria-label="Formato"><button id="fh" aria-pressed="true">Horizontal<small>YouTube</small></button><button id="fv" aria-pressed="false">Vertical<small>Shorts, TikTok y Reels</small></button></div></div>
+<div class="pair" id="pair"><video class="play off" controls playsinline preload="none" poster="/canta/muestra.jpg" src="/canta/muestra-original.mp4" aria-label="Tragos de recuerdo, canción original"></video>
+<video class="play" controls playsinline preload="none" poster="/canta/muestra.jpg" src="/canta/muestra-karaoke.mp4" aria-label="Tragos de recuerdo, karaoke con segundas voces"></video>
+<video class="play v off" controls playsinline preload="none" poster="/canta/muestra-vertical.jpg" src="/canta/muestra-original-vertical.mp4" aria-label="Tragos de recuerdo, canción original, vertical"></video>
+<video class="play v off" controls playsinline preload="none" poster="/canta/muestra-vertical.jpg" src="/canta/muestra-karaoke-vertical.mp4" aria-label="Tragos de recuerdo, karaoke con segundas voces, vertical"></video>
+</div></div></section>
 
 <section class="band night"><h2>Conserva las segundas voces</h2>
 <div class="f"><div><p class="big">Trabajamos con las pistas separadas de tu canción: se apaga la voz principal y siguen sonando la música y los coros.</p><p class="small">El resultado depende de tus pistas: si traen ruidos o restos de voz, pueden oírse en el karaoke. Las segundas voces se conservan cuando vienen en su propia pista.</p></div>
@@ -156,14 +161,17 @@ tog($('duo'),v=>{$('who').hidden=!v;B.forEach((b,i)=>b.classList.toggle('dos',v&
 const C=['','mar','vino'];let c=0;
 $('color').onclick=()=>{if(C[c])$('stage').classList.remove(C[c]);c=(c+1)%3;if(C[c])$('stage').classList.add(C[c])};
 $('tracks').innerHTML=[['Música','Suena',1,()=>.45],['Segundas voces','Suenan',2,x=>Math.max(0,Math.sin(x/7))*.8],['Voz principal','Apagada',3,x=>Math.abs(Math.sin(x/5))*.7]].map(([n,e,k,f])=>`<div class="tr${k===3?' off':''}"><span>${n}<em>${e}</em></span><svg viewBox="0 0 400 44" preserveAspectRatio="none">${Array.from({length:80},(_,x)=>{const h=2+f(x)*(24+18*Math.sin(x*k*2.3)*Math.cos(x*1.7));return`<rect x="${x*5}" y="${(22-h/2).toFixed(1)}" width="3" height="${h.toFixed(1)}" rx="1.5"/>`}).join('')}</svg></div>`).join('');
-let A=$('mk');const M=[$('mo'),$('mk')];
-const pon=n=>{const b=M[n],a=A;if(a===b)return;A=b;$('vo').setAttribute('aria-pressed',n===0);$('vk').setAttribute('aria-pressed',n===1);
-const pos=()=>{b.currentTime=a.currentTime};const ver=()=>{if(A!==b)return b.pause();M.forEach(x=>{x.classList.toggle('off',x!==b);if(x!==b)x.pause()})};
+// Muestra: M = original y karaoke, primero en horizontal y luego en vertical. S: el que se ve; A: el que se pidió.
+const M=[...$('pair').children];let S=M[1],A=S,ver=1,fmt=0;
+const pon=()=>{const b=A=M[fmt*2+ver],a=S;
+[['vo',!ver],['vk',ver],['fh',!fmt],['fv',fmt]].forEach(([i,v])=>$(i).setAttribute('aria-pressed',!!v));
+if(a===b)return M.forEach(x=>x!==b&&x.pause());
+const pos=()=>{b.currentTime=a.currentTime},sale=()=>{if(A!==b)return b.pause();S=b;M.forEach(x=>{x.classList.toggle('off',x!==b);if(x!==b)x.pause()})};
 b.volume=a.volume;b.muted=a.muted;
-if(a.currentTime===0&&a.paused)return ver();
+if(!a.currentTime&&a.paused)return sale();
 b.readyState?pos():b.addEventListener('loadedmetadata',pos,{once:true});
-if(a.paused){b.addEventListener('seeked',ver,{once:true});if(!b.readyState){b.preload='auto';b.load()}}
-else{b.addEventListener('playing',ver,{once:true});b.play().catch(()=>{pos();ver()})}};
-$('vo').onclick=()=>pon(0);$('vk').onclick=()=>pon(1);
+if(a.paused){b.addEventListener('seeked',sale,{once:true});if(!b.readyState){b.preload='auto';b.load()}}
+else{b.addEventListener('playing',sale,{once:true});b.play().catch(()=>{if(A===b){pos();sale()}})}};
+$('vo').onclick=()=>{ver=0;pon()};$('vk').onclick=()=>{ver=1;pon()};$('fh').onclick=()=>{fmt=0;pon()};$('fv').onclick=()=>{fmt=1;pon()};
 label();draw();if(on)requestAnimationFrame(step);
 }</script></body></html>
